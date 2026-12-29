@@ -17,6 +17,7 @@ while the board, the miniatures and the surprises stay on the table.
 ![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline_first-3d2c4c)
 ![Cost](https://img.shields.io/badge/running_cost-%240-2e7d32)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-8d7499)](LICENSE)
 
 <br>
 
@@ -26,7 +27,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 </div>
 
-> **Status:** the design, the rules and the architecture are done; the code starts at milestone 0. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestone 0 is being finished: the app shell runs, with the visual theme, the settings, the shared components, offline install and automatic deployment. Campaigns, characters and fights come in the next milestones. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -135,7 +136,19 @@ The project was specified before the first line of code. The documents are in Po
 
 ## 🚀 Getting started
 
-There is nothing to run yet. Setup instructions arrive with milestone 0.
+Requires Node.js 22.12 or newer.
+
+```bash
+npm install
+npm run dev       # development server
+npm run check     # lint, tests, type check and production build: must pass before any change is done
+npm run build     # production build in dist/
+npm run preview   # serves dist/ locally, with the service worker
+```
+
+Every push to `main` runs `npm run check` on GitHub Actions and publishes `dist/` to GitHub Pages.
+
+So far the app has the four tabs, the settings (font, text size, candle color, screen and vibration preferences, applied live and stored on the device), an *About* page with the credits, and a component showcase under *Configurações → Vitrine de componentes*.
 
 ## 💸 Keeping it free
 
@@ -148,7 +161,7 @@ Candlehaven is designed to run at **zero cost**:
 ## 🗺️ Roadmap
 
 - [x] **Design & specification** — visual identity, screens, rules, architecture
-- [ ] **0. Foundation** — project setup, theme and settings, installable PWA, automatic deployment
+- [ ] **0. Foundation** *(in progress)* — project setup, theme and settings, installable PWA, automatic deployment
 - [ ] **1. Game data & spoiler lock** — data import, the single door to it and its tests
 - [ ] **2. Fights** — a full scenario without paper
 - [ ] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, backup
@@ -158,11 +171,13 @@ Candlehaven is designed to run at **zero cost**:
 - [ ] **7. City & road** — events, donations, envelopes, retirement
 - [ ] **8. Polish** — whatever gets in the way during real sessions
 
-## 📜 Credits and legal
+## 📜 License and credits
+
+The code is licensed under the [GNU AGPL v3](LICENSE): you may use, study and change it, and if you distribute or host a modified version, you must share its source under the same license. The license does not cover Gloomhaven content.
 
 Candlehaven is an unofficial, non-commercial fan project, not affiliated with or endorsed by Cephalofair Games. Gloomhaven and all related properties, images and text are owned by [Cephalofair Games](https://cephalofair.com/). All rights reserved. You need the board game to play.
 
-Game data will come from [Gloomhaven Secretariat](https://github.com/Lurkars/gloomhavensecretariat), a community project.
+Game data will come from [Gloomhaven Secretariat](https://github.com/Lurkars/gloomhavensecretariat), a community project. Full credits are in [`NOTICE.md`](NOTICE.md).
 
 <div align="center">
 <br>

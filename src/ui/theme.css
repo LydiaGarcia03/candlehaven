@@ -1,0 +1,120 @@
+/*
+ * Design tokens. See docs/design.md. Components never hard-code colors, fonts or sizes: they use these variables.
+ * Sizes are in rem so the "Tamanho do texto" setting only changes the root font size.
+ */
+/* `static`: every variable is emitted, also those only read through var() in components and settings. */
+@theme static {
+  --color-*: initial;
+  --color-ground: #2a1d36; /* fundo */
+  --color-surface: #3d2c4c; /* blocos */
+  --color-sunken: #1f1529; /* campo de texto */
+  --color-line: #5c4870; /* divisória interna, só decorativa */
+  --color-outline: #8d7499; /* contorno de botão e campo, toco de vela */
+  --color-ink: #f6ecdd; /* texto, cera */
+  --color-ink-soft: #dccde3; /* texto secundário */
+  --color-accent: #f2b84b; /* trocado pela opção "Cor da vela" */
+  --color-on-accent: #2a1d36; /* texto sobre destaque ou cera */
+  --color-elite: #e9c97a; /* monstro de elite */
+  --color-poison: #35592f;
+  --color-on-poison: #f4fbef;
+  --color-live: #a9d18b; /* chama "ao vivo" */
+  --color-on: #5e8f55; /* chave ligada */
+  --color-flame-core: #fff6e0; /* miolo da chama */
+  --color-candle-amber: #f2b84b; /* opções de "Cor da vela" */
+  --color-candle-rose: #f29cb0;
+  --color-candle-green: #a9d18b;
+  --color-candle-blue: #8fc9ec;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-fire: #ff7a4d;
+  --color-water: #8fd6f5;
+  --color-air: #d5dde6;
+  --color-earth: #a6cf6e;
+  --color-light: #ffe06b;
+  --color-dark: #b58bf0;
+
+  --font-*: initial;
+  --font-display: 'Grenze Gotisch', serif;
+  --font-body: 'Alegreya Sans', sans-serif;
+  --font-gothic: 'Grenze Gotisch', serif;
+  --font-classic: 'Alegreya', serif;
+  --font-simple: 'Alegreya Sans', sans-serif;
+  --font-legible: 'Atkinson Hyperlegible', sans-serif;
+
+  --radius-base: 6px;
+  --radius-hero: 6px 6px 28px 6px;
+  --radius-main: 6px 6px 22px 6px;
+
+  /* Type scale (design.md, "Tipografia"), as size / line height at the medium text size. */
+  --text-*: initial;
+  --text-hp-turn: 4.75rem; /* 76/64 vida da figura do turno */
+  --text-hp-turn--line-height: 4rem;
+  --text-reveal: 3.75rem; /* 60/58 título de revelação */
+  --text-reveal--line-height: 3.625rem;
+  --text-sheet: 3rem; /* 48/46 nome na ficha */
+  --text-sheet--line-height: 2.875rem;
+  --text-title: 2.4375rem; /* 39/40 título de tela */
+  --text-title--line-height: 2.5rem;
+  --text-hero-name: 2.375rem; /* 38/38 nome em bloco de destaque */
+  --text-hero-name--line-height: 2.375rem;
+  --text-hp: 2.5rem; /* 40/38 vida em bloco comum */
+  --text-hp--line-height: 2.375rem;
+  --text-name: 1.625rem; /* 26/28 nome em bloco comum */
+  --text-name--line-height: 1.75rem;
+  --text-main: 1.25rem; /* 20/24 botão principal */
+  --text-main--line-height: 1.5rem;
+  --text-strong: 1.0625rem; /* 17/22 botão, marcador, rótulo forte */
+  --text-strong--line-height: 1.375rem;
+  --text-body: 1.125rem; /* 18/25 texto corrido */
+  --text-body--line-height: 1.5625rem;
+  --text-support: max(14px, 1rem); /* 16/21 texto de apoio */
+  --text-support--line-height: 1.3125rem;
+  --text-small: max(14px, 0.875rem); /* 14/17 elemento, menu inferior. Nada abaixo de 14 px. */
+  --text-small--line-height: 1.0625rem;
+
+  /* Touch sizes in px: they must not shrink with the "Menor" text size. */
+  --spacing-touch: 48px;
+  --spacing-hp-button: 60px;
+  --spacing-main: 56px;
+  --spacing-reveal: 76px;
+  --spacing-screen: 18px;
+
+  --animate-none: none;
+}
+
+/* "Fonte" setting: changes display and body together. */
+:root[data-font='classic'] {
+  --font-display: 'Alegreya', serif;
+  --font-body: 'Alegreya', serif;
+}
+:root[data-font='simple'] {
+  --font-display: 'Alegreya Sans', sans-serif;
+  --font-body: 'Alegreya Sans', sans-serif;
+}
+:root[data-font='legible'] {
+  --font-display: 'Atkinson Hyperlegible', sans-serif;
+  --font-body: 'Atkinson Hyperlegible', sans-serif;
+}
+
+/* "Tamanho do texto" setting: menor 14,5 px, médio 16 px, maior 18,5 px. */
+:root {
+  font-size: 16px;
+}
+:root[data-size='small'] {
+  font-size: 14.5px;
+}
+:root[data-size='large'] {
+  font-size: 18.5px;
+}
+
+/* "Cor da vela" setting. Every option passes 7:1 against --color-on-accent. */
+:root[data-candle='rose'] {
+  --color-accent: var(--color-candle-rose);
+}
+:root[data-candle='green'] {
+  --color-accent: var(--color-candle-green);
+}
+:root[data-candle='blue'] {
+  --color-accent: var(--color-candle-blue);
+}

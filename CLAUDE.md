@@ -14,6 +14,8 @@ e revela cada informação só quando ela é descoberta na mesa. Mapa, miniatura
 - Regra ou dado do jogo vem de `docs/regras.md` ou de `src/data/gh/`. Se não estiver em nenhum dos dois, pergunte; não preencha de memória.
 - Não adicione dependências fora da stack sem me perguntar e explicar o motivo.
 - Ao terminar uma fase, marque-a no roteiro e diga o que devo testar no celular.
+- O `README.md` é em inglês e é lido por recrutadores. Ao terminar uma fase, atualize nele o status, o roadmap, os comandos e as imagens.
+  Nunca descreva como pronto o que ainda não existe, nem mostre conteúdo do jogo que seja spoiler.
 
 ## Revelar só o que já foi descoberto (regra mais importante)
 
@@ -64,11 +66,12 @@ Fonte: repositório `Lurkars/gloomhavensecretariat`, pasta `data/gh/`, commit
 
 ## Licença e créditos
 
-- `LICENSE`: AGPL-3.0 para o código, a mesma da fonte dos dados.
-- `NOTICE.md`, `README.md` e a tela "Sobre": projeto de fã, pessoal, não oficial e sem fins lucrativos. Gloomhaven e todas as
-  propriedades, imagens e textos relacionados pertencem à Cephalofair Games, com todos os direitos reservados, e não são
-  cobertos pela licença do código. Créditos ao Gloomhaven Secretariat e às fontes listadas no README dele,
-  incluindo o Creator Pack de Isaac Childres (CC BY-NC-SA 4.0).
+- `LICENSE` (AGPL-3.0) e `NOTICE.md` já existem. Não altere o texto da `LICENSE`. No `package.json`: `"license": "AGPL-3.0-only"`.
+- Ao incluir dados, imagens, ícones ou fontes de terceiros, atualize a tabela do `NOTICE.md` no mesmo commit, com origem e licença.
+  Sem licença clara, pergunte antes de incluir.
+- A tela "Sobre" repete o essencial: projeto de fã, pessoal, não oficial e sem fins lucrativos; Gloomhaven e todas as propriedades,
+  imagens e textos relacionados pertencem à Cephalofair Games, com todos os direitos reservados. Inclui o link do código-fonte,
+  que a AGPL pede, e os créditos do `NOTICE.md`.
 - Inclua `<meta name="robots" content="noindex">`: o app é para nós, não para ser divulgado.
 
 ## Stack
@@ -161,7 +164,7 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
 
 ## Roteiro
 
-- [ ] **0. Fundação**: projeto Vite, Tailwind, rotas, PWA, tema, componentes de `docs/design.md`, configurações, script `check`, licença e avisos, workflow de deploy.
+- [ ] **0. Fundação**: projeto Vite, Tailwind, rotas, PWA, tema, componentes de `docs/design.md`, configurações, script `check`, tela "Sobre", workflow de deploy.
   Pronto quando: abre pelo endereço do Pages, instala no celular e abre em modo avião.
 - [ ] **1. Dados e revelação**: `import-data.mjs`, tipos, `src/reveal/` com testes e a regra de lint.
   Pronto quando: um teste prova que nenhum conteúdo bloqueado sai de `src/reveal/`.

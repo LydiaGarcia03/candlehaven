@@ -1,0 +1,35 @@
+# Notice
+
+## The code
+
+Candlehaven
+Copyright (C) 2026 Lydia Garcia
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. It comes without any warranty. The full text is in [`LICENSE`](LICENSE).
+
+The license covers what was made for this project: the source code, the documentation, the interface design and the icon. **It does not cover the Gloomhaven content described below.**
+
+## Gloomhaven
+
+Gloomhaven and all related properties, images and text are owned by [Cephalofair Games](https://cephalofair.com). All rights reserved.
+
+Candlehaven is a personal, non-commercial fan project. It is not affiliated with, sponsored by or endorsed by Cephalofair Games, and nothing here grants permission to use their material. You need the board game to play.
+
+If you represent a rights holder and want something changed or removed, please open an issue in this repository.
+
+## Third-party material
+
+Included in the app:
+
+| Source | Use | License |
+| --- | --- | --- |
+| [Grenze Gotisch](https://fonts.google.com/specimen/Grenze+Gotisch), [Alegreya](https://fonts.google.com/specimen/Alegreya), [Alegreya Sans](https://fonts.google.com/specimen/Alegreya+Sans), [Atkinson Hyperlegible](https://fonts.google.com/specimen/Atkinson+Hyperlegible), bundled through the [Fontsource](https://fontsource.org) packages | Fonts | SIL Open Font License 1.1 |
+
+Planned, not in the repository yet. This list is updated as each one is added:
+
+| Source | Use | License |
+| --- | --- | --- |
+| [Gloomhaven Secretariat](https://github.com/Lurkars/gloomhavensecretariat) | Structured game data and its Portuguese translation | AGPL-3.0 for its source code; the game content belongs to Cephalofair Games |
+| [Creator Pack by Isaac Childres](https://boardgamegeek.com/thread/1733586/files-creation) | Game icons, if used | CC BY-NC-SA 4.0 |
+
+Gloomhaven Secretariat builds on other community projects, credited in [its README](https://github.com/Lurkars/gloomhavensecretariat#copyright--license).
