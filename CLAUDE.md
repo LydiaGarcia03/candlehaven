@@ -170,7 +170,12 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
   Pronto quando: um teste prova que nenhum conteúdo bloqueado sai de `src/reveal/`.
 - [ ] **2. Combate**: escolher cenário e personagens; monstros preenchidos por sala, nível e nº de jogadores; PV, condições com
   prazo, iniciativa, rodada, elementos, baús, XP, moedas, desfazer. Pronto quando: jogamos um cenário inteiro sem papel.
+  Andamento: código pronto e no ar (2a–2d e o redesenho das telas). Falta a partida completa na mesa para marcar.
 - [ ] **3. Campanha e personagens**: ficha, evolução, loja, cenários liberados, encerrar cenário aplicando recompensas, backup.
+  Andamento: 3a (regras e banco), 3b (campanhas e cenários) e 3c (personagens, ficha, subir de nível, combate da campanha)
+  prontas e no ar. Falta: 3d loja e baús da campanha (mocks antes de codificar) e 3e encerrar cenário aplicando recompensas e backup.
+  Em aberto: texto em pt-BR dos privilégios especiais (`%game.custom.perks.*%`, hoje "Privilégio especial: veja o tabuleiro da
+  classe") e confirmar "Cura N", "+1 alvo" e "recarrega um item", que não estão no glossário.
 - [ ] **4. Compartilhar**: convite por link e QR, acompanhar ao vivo, jogar junto. Siga `docs/compartilhamento.md`.
   Pronto quando: um toque em um celular aparece no outro, e os testes das regras de segurança passam.
 - [ ] **5. Regras rápidas**: consulta com busca e atalhos a partir do combate.

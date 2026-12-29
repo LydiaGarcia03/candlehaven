@@ -27,7 +27,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 </div>
 
-> **Status:** milestones 0 and 1 are done. The app is live, installs on a phone and works offline, with the visual theme, the settings and the shared components. Under the hood, the game data is imported and validated, and a single module guards it, with tests proving that nothing locked gets out. Fights, campaigns and characters come in the next milestones. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is under way: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks and hand cards already work; the shop, applying scenario rewards and backups come next. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -172,8 +172,8 @@ Candlehaven is designed to run at **zero cost**:
 - [x] **Design & specification** — visual identity, screens, rules, architecture
 - [x] **0. Foundation** — project setup, theme and settings, installable PWA, automatic deployment
 - [x] **1. Game data & spoiler lock** — data import, the single door to it and its tests
-- [ ] **2. Fights** — a full scenario without paper
-- [ ] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, backup
+- [ ] **2. Fights** — a full scenario without paper *(built; waiting for a full game at the table)*
+- [ ] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, backup *(in progress: campaigns, scenarios and character sheets done; shop, rewards and backup next)*
 - [ ] **4. Sharing** — invites, live view, playing together
 - [ ] **5. Quick rules** — searchable reference
 - [ ] **6. Card decks** *(optional)* — attack modifiers and monster abilities
