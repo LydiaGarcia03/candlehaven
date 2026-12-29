@@ -148,7 +148,7 @@ export function NewCharacter() {
           />
           <p className="text-support text-ink-soft">
             Começa com {xpForLevel(level)} XP e {startingGold(level)} de ouro.
-            {level > 1 ? ` As cartas e os privilégios dos níveis acima de 1 ficam para escolher na ficha.` : ''}
+            {level > 1 ? ` As cartas e as vantagens adicionais dos níveis acima de 1 ficam para escolher na ficha.` : ''}
           </p>
         </Panel>
       )}

@@ -128,7 +128,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** "2 normais e 1 elite de Bandido Guardião", per monster type. */
+/** "2 normais e 1 elite de Guarda Bandido", per monster type. */
 function describeSpawns(room: RoomInfo, label: (id: string) => string): string {
   if (room.spawns.length === 0) return 'Sem monstros para este número de heróis.'
   const byMonster = new Map<string, Record<string, number>>()

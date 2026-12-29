@@ -188,16 +188,16 @@ function PerksBlock({ character: c, toMark, onOpen }: { character: CharacterRow;
   const first = perksFromCheckmarks(c.checkmarks) === 0
   const line =
     missing === undefined
-      ? 'As marcas já deram todos os privilégios'
-      : `Falta${missing === 1 ? '' : 'm'} ${missing} ${missing === 1 ? 'marca' : 'marcas'} para o ${first ? 'primeiro' : 'próximo'}`
+      ? 'As marcas já deram todas as vantagens adicionais'
+      : `Falta${missing === 1 ? '' : 'm'} ${missing} ${missing === 1 ? 'marca' : 'marcas'} para a ${first ? 'primeira' : 'próxima'}`
   return (
     <button type="button" onClick={onOpen} className="flex items-center gap-3 rounded-base bg-surface px-4 py-3 text-left text-ink">
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-name font-bold">Privilégios</span>
+        <span className="block font-display text-name font-bold">Vantagens adicionais</span>
         <span className="block text-support text-ink-soft">{line}</span>
         {toMark > 0 && (
           <span className="mt-1 block text-support font-bold text-accent">
-            {toMark} {toMark === 1 ? 'privilégio para marcar' : 'privilégios para marcar'}
+            {toMark} {toMark === 1 ? 'vantagem para marcar' : 'vantagens para marcar'}
           </span>
         )}
       </span>

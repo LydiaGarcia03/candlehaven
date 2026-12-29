@@ -62,7 +62,7 @@ export function ShowcaseScreen() {
 
       <Panel className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-display text-name font-medium">Bandido Guardião</h2>
+          <h2 className="font-display text-name font-medium">Guarda Bandido</h2>
           <span className="text-strong font-bold text-accent">Iniciativa 30</span>
         </div>
         <div className="grid grid-cols-3 gap-2">
@@ -83,7 +83,7 @@ export function ShowcaseScreen() {
       </Panel>
 
       <Panel className="flex flex-col gap-3">
-        <h2 className="font-display text-name font-medium">Tece-Mágicas</h2>
+        <h2 className="font-display text-name font-medium">Tecelã Arcana</h2>
         <div className="flex flex-wrap gap-2">
           <Chip on>{CONDITION_LABELS.strengthen}</Chip>
           <Chip>XP 2</Chip>

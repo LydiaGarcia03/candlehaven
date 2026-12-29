@@ -3,8 +3,8 @@ import { renderMarkup } from './markup.ts'
 
 describe('markup in game texts', () => {
   it('uses the glossary for conditions, elements and terms', () => {
-    expect(renderMarkup('Aplique %game.condition.wound% e %game.element.ice%.')).toBe('Aplique Ferimento e Água.')
-    expect(renderMarkup('%game.action.shield:2%, %game.action.retaliate:1%')).toBe('Escudo 2, Retaliação 1')
+    expect(renderMarkup('Aplique %game.condition.wound% e %game.element.ice%.')).toBe('Aplique Ferimento e Gelo.')
+    expect(renderMarkup('%game.action.shield:2%, %game.action.retaliate:1%')).toBe('Escudo 2, Retaliar 1')
   })
 
   it('writes damage with its value', () => {
@@ -13,7 +13,7 @@ describe('markup in game texts', () => {
 
   it('writes the marks of item cards', () => {
     expect(renderMarkup('Adicione %game.action.move.valueSign:2% ao movimento.')).toBe('Adicione +2 ao movimento.')
-    expect(renderMarkup('Recupere %game.card.recover% uma carta e %game.action.heal:3%.')).toBe('Recupere uma carta e Cura 3.')
+    expect(renderMarkup('Recupere %game.card.recover% uma carta e %game.action.heal:3%.')).toBe('Recupere uma carta e Curar 3.')
     expect(renderMarkup('Um %game.attackmodifier.double% vira %game.attackmodifier.plus0%.')).toBe('Um 2x vira +0.')
     expect(renderMarkup('Consuma %game.element.consume.fire%.')).toBe('Consuma Fogo.')
   })

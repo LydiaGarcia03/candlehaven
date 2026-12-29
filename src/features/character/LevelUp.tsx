@@ -31,7 +31,7 @@ export function LevelUpSheet({ character: c, view, onClose }: { character: Chara
       }
     >
       <p className="text-body">
-        Vida máxima passa de {before ?? '–'} para {after ?? '–'}. O XP continua {c.xp}. Depois, marque um privilégio.
+        Vida máxima passa de {before ?? '–'} para {after ?? '–'}. O XP continua {c.xp}. Depois, marque uma vantagem adicional.
       </p>
       <CardChoices title={`Uma carta nova, de nível ${level} ou menor`} choices={choices} value={cardId} onChange={setCardId} />
     </Sheet>

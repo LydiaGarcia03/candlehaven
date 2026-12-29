@@ -1,21 +1,21 @@
 import type { ElementId, ElementState } from '../rules/elements.ts'
 
 /**
- * Game terms as printed in our box (docs/regras.md, "Glossário"). The app always uses these.
+ * Game terms as in the Portuguese rulebook (docs/regras.md, "Glossário"). The app always uses these.
  * They win over the translation in the game data.
  */
 export const ELEMENT_LABELS: Record<ElementId, string> = {
   fire: 'Fogo',
-  ice: 'Água',
+  ice: 'Gelo',
   air: 'Ar',
   earth: 'Terra',
   light: 'Luz',
-  dark: 'Trevas',
+  dark: 'Escuridão',
 }
 
 export const ELEMENT_STATE_LABELS: Record<ElementState, string> = {
   strong: 'Forte',
-  waning: 'Diminuindo',
+  waning: 'Enfraquecendo',
   inert: 'Inerte',
 }
 
@@ -23,13 +23,13 @@ export const CONDITION_LABELS = {
   poison: 'Veneno',
   wound: 'Ferimento',
   immobilize: 'Imobilizar',
-  disarm: 'Desarme',
+  disarm: 'Desarmar',
   stun: 'Atordoar',
-  muddle: 'Confusão',
-  curse: 'Amaldiçoado',
-  bless: 'Abençoado',
+  muddle: 'Confundir',
+  curse: 'Maldição',
+  bless: 'Bênção',
   invisible: 'Invisível',
-  strengthen: 'Fortalecimento',
+  strengthen: 'Fortalecer',
 } as const
 
 export type ConditionId = keyof typeof CONDITION_LABELS
@@ -59,15 +59,20 @@ export const SLOT_LABELS: Record<string, string> = {
 
 export const TERM_LABELS = {
   shield: 'Escudo',
-  retaliate: 'Retaliação',
+  retaliate: 'Retaliar',
   pierce: 'Perfurar',
   push: 'Empurrar',
   pull: 'Puxar',
   loot: 'Saquear',
-  perk: 'Privilégio',
+  heal: 'Curar',
+  jump: 'Salto',
+  fly: 'Voo',
+  addTarget: 'Adicionar alvo',
+  refreshItem: 'Renovar item',
+  perk: 'Vantagem adicional',
   personalQuest: 'Missão pessoal',
   battleGoal: 'Objetivo de batalha',
-  rollingModifier: 'Modificador de rolagem',
-  enhancement: 'Aprimoramento',
+  rollingModifier: 'Modificador adicional',
+  enhancement: 'Melhoria',
   retirement: 'Aposentadoria',
 } as const

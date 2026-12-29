@@ -13,8 +13,8 @@ import { useHpBuzz } from './device.ts'
 import { Stepper } from './Stepper.tsx'
 
 const STANCE_TEXT = {
-  advantage: 'Vantagem (Fortalecimento): comprem 2 cartas e o app usa a melhor.',
-  disadvantage: 'Desvantagem (Confusão): comprem 2 cartas e o app usa a pior.',
+  advantage: 'Vantagem (Fortalecer): comprem 2 cartas e o app usa a melhor.',
+  disadvantage: 'Desvantagem (Confundir): comprem 2 cartas e o app usa a pior.',
 } as const
 
 const COMMON_CARDS = MODIFIER_BUTTONS.filter((b) => !b.card.rolling)
@@ -144,7 +144,7 @@ export function AttackSheet({ attacker: opener, onClose }: { attacker: Figure; o
             tone="ink"
             onClick={() => {
               setRetaliations((list) => list.filter((_, i) => i !== index))
-              act(`${attackerName}: ${TERM_LABELS.retaliate.toLowerCase()} ${r.value}`, (s) => damage(s, attacker.key, r.value))
+              act(`${attackerName}: retaliação ${r.value}`, (s) => damage(s, attacker.key, r.value))
             }}
           >
             Aplicar
@@ -243,7 +243,7 @@ export function AttackSheet({ attacker: opener, onClose }: { attacker: Figure; o
               )}
             </div>
             <CardGrid buttons={COMMON_CARDS} disabled={!result.needsCards} onCard={(card) => setCards((list) => [...list, card])} />
-            <Disclosure label="Cartas de rolagem" open={showRolling} onToggle={() => setShowRolling((v) => !v)}>
+            <Disclosure label="Modificadores adicionais" open={showRolling} onToggle={() => setShowRolling((v) => !v)}>
               <CardGrid buttons={ROLLING_CARDS} disabled={!result.needsCards} onCard={(card) => setCards((list) => [...list, card])} />
             </Disclosure>
             <Disclosure

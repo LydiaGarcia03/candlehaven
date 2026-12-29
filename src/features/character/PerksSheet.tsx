@@ -19,7 +19,7 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
   const resolve = (key: string) => view.perkLabels[key]
 
   return (
-    <Sheet title="Privilégios" onClose={onClose}>
+    <Sheet title="Vantagens adicionais" onClose={onClose}>
       {following ? (
         <p className="text-body font-bold">Marcas de objetivo: {c.checkmarks}</p>
       ) : <div className="flex flex-col gap-1 rounded-base bg-ground p-3">
@@ -29,11 +29,11 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
           min={minCheckmarks(c.checkmarks)}
           max={CHECKMARKS_PER_PERK * MAX_CHECKMARK_PERKS}
           onChange={(checkmarks) => void updateCharacter(c.id, () => ({ checkmarks }))}
-          note={missing === undefined ? 'As marcas já deram os 6 privilégios.' : `A cada ${CHECKMARKS_PER_PERK}, um privilégio. Faltam ${missing}.`}
+          note={missing === undefined ? 'As marcas já deram as 6 vantagens.' : `A cada ${CHECKMARKS_PER_PERK}, uma vantagem. Faltam ${missing}.`}
         />
       </div>}
       <p className="text-support text-ink-soft" role="status">
-        Marcados {marked} de {earned}: {fromLevel} pelo nível, {fromMarks} pelas marcas.
+        Marcadas {marked} de {earned}: {fromLevel} pelo nível, {fromMarks} pelas marcas.
       </p>
       <ul className="border-t border-line">
         {view.perks.map((perk, index) => {
@@ -47,7 +47,7 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
                   const blocked = !on && marked >= earned
                   if (following) {
                     return (
-                      <span key={box} role="img" aria-label={on ? 'Marcado' : 'Não marcado'} className={`flex size-11 items-center justify-center rounded-base border-2 font-bold ${on ? 'border-accent bg-accent text-on-accent' : 'border-outline'}`}>
+                      <span key={box} role="img" aria-label={on ? 'Marcada' : 'Não marcada'} className={`flex size-11 items-center justify-center rounded-base border-2 font-bold ${on ? 'border-accent bg-accent text-on-accent' : 'border-outline'}`}>
                         {on ? '✓' : ''}
                       </span>
                     )
@@ -75,7 +75,7 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
         })}
       </ul>
       {!following && marked >= earned && marked < view.perks.reduce((s, p) => s + p.count, 0) && (
-        <p className="text-support text-ink-soft">Para marcar outro, suba de nível ou junte marcas de objetivo.</p>
+        <p className="text-support text-ink-soft">Para marcar outra, suba de nível ou junte marcas de objetivo.</p>
       )}
     </Sheet>
   )

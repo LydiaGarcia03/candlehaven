@@ -1,6 +1,6 @@
 /**
  * A perk written out in pt-BR from its data: "Remova 2 cartas −1", "Troque 1 carta −1 por 1 carta +1",
- * "Adicione 2 cartas +1 de rolagem com Empurrar 1". Terms come from the glossary (docs/regras.md).
+ * "Adicione 2 modificadores adicionais +1 com Empurrar 1". Terms come from the glossary (docs/regras.md).
  * A custom perk is a label reference, written through the markup.
  */
 import { CONDITION_LABELS, ELEMENT_LABELS, MODIFIER_LABELS, TERM_LABELS } from '../../content/glossary.ts'
@@ -36,11 +36,11 @@ function effectText(effect: ModifierEffect): string {
     case 'shield':
       return `${TERM_LABELS[effect.type]} ${value ?? ''}`.trim()
     case 'heal':
-      return `Cura ${value ?? ''}`.trim()
+      return `${TERM_LABELS.heal} ${value ?? ''}`.trim()
     case 'target':
-      return `+${value ?? 1} alvo`
+      return Number(value ?? 1) > 1 ? `Adicionar ${value} alvos` : TERM_LABELS.addTarget
     case 'refreshItem':
-      return 'recarrega um item'
+      return TERM_LABELS.refreshItem
     default:
       return effect.type
   }
@@ -48,20 +48,29 @@ function effectText(effect: ModifierEffect): string {
 
 function cardText(card: PerkCard): string {
   const m = card.attackModifier
-  const parts = [`${card.count} ${card.count === 1 ? 'carta' : 'cartas'} ${MODIFIER_LABELS[m.type] ?? m.type}`]
-  if (m.rolling) parts.push(`de ${TERM_LABELS.rollingModifier.split(' ').slice(-1)[0]?.toLowerCase()}`)
+  const one = card.count === 1
+  const kind = m.rolling ? (one ? 'modificador adicional' : 'modificadores adicionais') : one ? 'carta' : 'cartas'
+  const parts = [`${card.count} ${kind} ${MODIFIER_LABELS[m.type] ?? m.type}`]
   const effects = (m.effects ?? []).map(effectText).filter(Boolean)
   if (effects.length > 0) parts.push(`com ${effects.join(' e ')}`)
   return parts.join(' ')
 }
 
-export const SPECIAL_PERK = 'Privilégio especial: veja o tabuleiro da classe'
+export const SPECIAL_PERK = 'Vantagem especial: veja a folha do personagem'
+
+/** Special perks that the data only names. The first one is in the rulebook, page 44; the second follows its wording. */
+const CUSTOM_PERKS: Record<string, string> = {
+  ignoreNegativeItem: 'Ignore efeitos negativos de itens',
+  ignoreNegativeScenario: 'Ignore efeitos negativos de cenário',
+}
 
 export function perkText(perk: PerkData, resolveData?: (key: string) => string | undefined): string {
   const cards = perk.cards ?? []
   const options = resolveData ? { resolveData } : {}
   if (perk.custom) {
-    // Game terms of special perks (`%game.custom.perks.x%`) have no text in the data nor in docs/regras.md yet.
+    const special = CUSTOM_PERKS[/%game\.custom\.perks\.([^%\s]+)%/.exec(perk.custom)?.[1] ?? '']
+    if (special) return cards.length > 0 ? `${special} e adicione ${cards.map(cardText).join(' e ')}` : special
+    // Any other `%game.custom.…%` has no text in the data nor in docs/regras.md.
     const known = perk.custom.replace(/%game\.custom\.[^%\s]+%/g, '')
     return renderMarkup(known, options) || SPECIAL_PERK
   }

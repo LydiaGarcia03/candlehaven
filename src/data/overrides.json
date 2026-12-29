@@ -1,9 +1,24 @@
 {
   "labels": {
-    "data.character.gh.spellweaver": "Tece-Mágicas",
+    "data.character.gh.spellweaver": "Tecelã Arcana",
     "data.character.gh.scoundrel": "Malandra",
-    "data.character.gh.cragheart": "Alma Estilhaçado",
-    "data.character.gh.mindthief": "Ladrão Mental",
-    "data.monster.bandit-guard": "Bandido Guardião"
+    "data.character.gh.cragheart": "Coração de Pedra",
+    "data.character.gh.mindthief": "Ladra de Mentes",
+    "data.monster.bandit-guard": "Guarda Bandido",
+    "data.monster.bandit-archer": "Arqueira Bandida",
+    "data.items.gh-6": "Binóculos de Águia",
+    "data.ability.Sweeping Blow": "Golpe Arrebatador",
+    "data.ability.Provoking Roar": "Rugido Provocante",
+    "data.ability.Grab and Go": "Pegar e Sair",
+    "data.ability.Warding Strength": "Força de Proteção",
+    "data.ability.Shield Bash": "Batida de Escudo",
+    "data.ability.Leaping Cleave": "Salto de Fenda",
+    "data.ability.Spare Dagger": "Adaga Sobressalente",
+    "data.ability.Wall of Doom": "Parede da Perdição",
+    "data.ability.Gnawing Horde": "Horda de Roedores",
+    "data.ability.Single Out": "Separar",
+    "data.ability.Frost Armor": "Armadura Congelada",
+    "data.ability.Flame Strike": "Golpe Flamejante",
+    "data.globalAchievements.the-power-of-enhancement": "O Poder da Melhoria"
   }
 }

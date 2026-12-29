@@ -36,7 +36,7 @@ describe('a new character', () => {
     const { router, id } = await newBrute()
     expect(router.state.location.pathname).toBe(`/personagens/${id}`)
     expect(await db.characters.get(id)).toMatchObject({ player: 'Ana', name: 'Bruto', classId: 'brute', level: 1, xp: 0, gold: 30 })
-    expect(screen.getByText('Faltam 3 marcas para o primeiro')).toBeInTheDocument()
+    expect(screen.getByText('Faltam 3 marcas para a primeira')).toBeInTheDocument()
   })
 
   it('levels up with a new card once the XP reaches the next level', async () => {
@@ -53,8 +53,8 @@ describe('a new character', () => {
 
   it('marks a perk only when one is earned', async () => {
     const { id } = await newBrute()
-    fireEvent.click(screen.getByRole('button', { name: /^Privilégios/ }))
-    const sheet = await screen.findByRole('dialog', { name: 'Privilégios' })
+    fireEvent.click(screen.getByRole('button', { name: /^Vantagens adicionais/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Vantagens adicionais' })
     const firstBox = within(sheet).getAllByRole('button', { name: /^Marcar: / })[0]!
     expect(firstBox).toBeDisabled()
     for (let i = 1; i <= 3; i++) {

@@ -4,7 +4,7 @@
  */
 import type { ActiveCondition } from './conditions.ts'
 
-/** A modifier card as drawn. Abençoado counts as 2x, Amaldiçoado as Nulo. */
+/** A modifier card as drawn. Bênção counts as 2x, Maldição as Nulo. */
 export interface ModifierCard {
   value: number | 'double' | 'null'
   rolling?: boolean
@@ -12,7 +12,7 @@ export interface ModifierCard {
 
 export type Stance = 'normal' | 'advantage' | 'disadvantage'
 
-/** Fortalecimento gives advantage, Confusão disadvantage; both cancel out. */
+/** Fortalecer gives advantage, Confundir disadvantage; both cancel out. */
 export function stanceFrom(attacker: readonly ActiveCondition[]): Stance {
   const strong = attacker.some((c) => c.id === 'strengthen')
   const muddled = attacker.some((c) => c.id === 'muddle')
@@ -51,7 +51,7 @@ function applyCards(attack: number, group: readonly ModifierCard[]): { value: nu
   const rolling = group.filter(isRolling).reduce((sum, c) => sum + (c.value as number), 0)
   const final = group.find((c) => !isRolling(c))
   const steps: string[] = []
-  if (rolling !== 0) steps.push(`${signed(rolling)} rolagem`)
+  if (rolling !== 0) steps.push(`${signed(rolling)} adicional`)
   if (!final) return { value: attack + rolling, steps }
   if (final.value === 'null') return { value: 0, steps: [...steps, 'nulo'] }
   // Sums come before the double: the attacker chooses the order, and this is the best for them (docs/regras.md).
@@ -114,9 +114,9 @@ export const MODIFIER_BUTTONS: readonly { label: string; card: ModifierCard }[] 
   { label: '−2', card: { value: -2 } },
   { label: 'Nulo', card: { value: 'null' } },
   { label: '2x', card: { value: 'double' } },
-  { label: 'Abençoado', card: { value: 'double' } },
-  { label: 'Amaldiçoado', card: { value: 'null' } },
-  { label: '+1 rolagem', card: { value: 1, rolling: true } },
-  { label: '+2 rolagem', card: { value: 2, rolling: true } },
-  { label: '+0 rolagem', card: { value: 0, rolling: true } },
+  { label: 'Bênção', card: { value: 'double' } },
+  { label: 'Maldição', card: { value: 'null' } },
+  { label: '+1 adicional', card: { value: 1, rolling: true } },
+  { label: '+2 adicional', card: { value: 2, rolling: true } },
+  { label: '+0 adicional', card: { value: 0, rolling: true } },
 ]

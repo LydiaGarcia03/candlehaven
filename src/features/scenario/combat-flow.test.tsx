@@ -39,7 +39,7 @@ describe('an attack in "com cálculo"', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Atacar' }))
     const sheet = await screen.findByRole('dialog', { name: 'Ataque de Bruto' })
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Bandido Guardião, elite/ }))
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Guarda Bandido, elite/ }))
     for (let i = 0; i < 3; i++) fireEvent.click(within(sheet).getByRole('button', { name: 'Aumentar ataque' }))
     fireEvent.click(within(sheet).getByRole('button', { name: 'Comprar cartas' }))
     fireEvent.click(within(sheet).getByRole('button', { name: '+1' }))
@@ -61,7 +61,7 @@ describe('a fight in "só marcação"', () => {
   it('starts scenario 1, asks initiatives, plays a turn and undoes it', async () => {
     renderCombat()
     fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Tece-Mágicas' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tecelã Arcana' }))
     fireEvent.click(screen.getByRole('button', { name: 'Começar combate' }))
 
     // The first room is open: its monsters wait for their initiative.
@@ -74,7 +74,7 @@ describe('a fight in "só marcação"', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Carta da iniciativa/ })[0]!)
     await typeOnPad('18', /Iniciativa 18/)
     await typeOnPad('40', /Iniciativa 40/)
-    fireEvent.click(screen.getByRole('button', { name: 'Descanso longo de Tece-Mágicas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Descanso longo de Tecelã Arcana' }))
     fireEvent.click(screen.getAllByRole('button', { name: /^Iniciativa de .+: –$/ })[0]!)
     await typeOnPad('30', /Iniciativa 30/)
 
@@ -90,7 +90,7 @@ describe('a fight in "só marcação"', () => {
     await waitFor(async () => expect((await currentRun())?.state.figures[0]?.hp).toBe(10))
 
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar turno de Bruto' }))
-    expect(await screen.findByRole('button', { name: 'Encerrar turno de Bandido Guardião' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Encerrar turno de Guarda Bandido' })).toBeInTheDocument()
     // Bruto's turn is over: one line, health still one tap away.
     expect(screen.getByRole('button', { name: 'Tirar 1 de vida de Bruto' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mais de Bruto' })).toBeNull()

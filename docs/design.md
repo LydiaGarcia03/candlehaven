@@ -21,8 +21,8 @@ A mesa é escura e o app é a luz de velas sobre ela. A vela é o único enfeite
 
 | Uso | Inteira, acesa | Pela metade, acesa | Toco apagado |
 |---|---|---|---|
-| Elemento | Forte | Diminuindo | Inerte |
-| Marca de prosperidade ou de privilégio | Conquistada | não se aplica | Falta conquistar |
+| Elemento | Forte | Enfraquecendo | Inerte |
+| Marca de prosperidade ou de vantagem adicional | Conquistada | não se aplica | Falta conquistar |
 | Conexão | Ao vivo (chama verde) | não se aplica | Sem internet |
 
 Só um bloco por tela usa a cor de destaque como fundo: a figura do turno, o cenário em andamento, a ficha aberta.
@@ -115,7 +115,7 @@ const y = TOP[state]
 ```
 
 - Elemento: 44 × 104 px, nome embaixo, a coluna toda é o botão. No rodapé do combate, no tamanho de conexão. Marca: 36 × 76 px, sem nome. Conexão: 26 × 54 px.
-- Toque no elemento: inerte → forte → diminuindo → inerte. Fim da rodada diminui todos juntos.
+- Toque no elemento: inerte → forte → enfraquecendo → inerte. Fim da rodada enfraquece todos juntos.
 - `aria-label` com nome e estado: "Fogo: forte".
 
 **`HeroPanel`**: fundo `accent`, texto `on-accent`, `--radius-hero`. **`Panel`**: fundo `surface`, raio 6 px.
@@ -163,7 +163,7 @@ No bloco do turno, as opções ficam no ícone ⋯ ao lado do nome; embaixo, só
 ⋯ abre mais opções, lixeira remove, ⌫ apaga a última carta. Ações que mudam o jogo continuam com texto.
 
 **Ataque (modo com cálculo)**: painel em dois passos. 1: quem ataca (monstros), alvos agrupados por tipo, ataque e bônus; Perfurar
-só se pedido. 2: para cada alvo, escudo, o dano em destaque com a conta, as 9 cartas comuns; rolagem e condições ficam recolhidas.
+só se pedido. 2: para cada alvo, escudo, o dano em destaque com a conta, as 9 cartas comuns; modificadores adicionais e condições ficam recolhidas.
 
 **Iniciativa**: uma linha por herói, com duas caixas de número (a primeira marcada, é a que vale) e o botão "99" do descanso longo;
 uma linha por tipo de monstro, com uma caixa.
@@ -181,11 +181,11 @@ Velas da prosperidade: uma por marca do nível atual; tocar acende até ela, toc
 **Cenários da campanha**: grupos "Para jogar", "Vencidos" e "Bloqueados", com número, nome e de onde veio. Bloqueado diz só
 "Falta cumprir um requisito". Embaixo, fixo, "Liberar cenário pelo número": teclado e `HoldToReveal`, com "Desfazer" depois.
 
-**Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; privilégios em velas; itens com "Ir à loja";
+**Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; vantagens adicionais em velas; itens com "Ir à loja";
 missão pessoal tracejada, com "Segure para ver".
 
-Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; o privilégio se
-marca depois). As velas dos privilégios são as marcas de objetivo, 3 por privilégio. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
+Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; a vantagem se
+marca depois). As velas das vantagens são as marcas de objetivo, 3 por vantagem. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
 
 **Loja** (de um personagem): ouro em destaque; um botão "Mostrar: todos os itens" que abre as opções por lugar do corpo; uma linha por item com nome, duas linhas do efeito e o preço com
 a moeda, em `ink` quando dá para comprar. Senão, "Já tem", "faltam N" ou "sem cópias". Tocar abre a carta completa, a conta do preço e

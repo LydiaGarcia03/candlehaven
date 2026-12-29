@@ -12,6 +12,7 @@ e revela cada informação só quando ela é descoberta na mesa. Mapa, miniatura
 - Antes de criar ou mudar uma tela, leia `docs/design.md` e abra a imagem dela em `docs/telas/`. Antes de mexer em regra ou termo do
   jogo, leia `docs/regras.md`. Antes de mexer em `src/sync/`, leia `docs/compartilhamento.md`.
 - Regra ou dado do jogo vem de `docs/regras.md` ou de `src/data/gh/`. Se não estiver em nenhum dos dois, pergunte; não preencha de memória.
+  Se discordarem, vale o manual em português, já resumido em `docs/regras.md`.
 - Não adicione dependências fora da stack sem me perguntar e explicar o motivo.
 - Ao terminar uma fase, marque-a no roteiro e diga o que devo testar no celular.
 - O `README.md` é em inglês e é lido por recrutadores. Ao terminar uma fase, atualize nele o status, o roadmap, os comandos e as imagens.
@@ -31,7 +32,7 @@ ele mostra o conteúdo e oferece aplicar a recompensa.
 | Cenário | Não aparece na lista | Liberado por outro cenário, baú, evento ou manualmente pelo número | Nome, local, regras especiais e todas as salas, com os monstros de cada uma |
 | Recompensa de cenário | "Há recompensa" | Marcar vitória | Recompensas, conquistas e cenários liberados |
 | Monstro e chefe | Não aparece | Estar em um cenário liberado | Atributos, ataques e habilidades completos |
-| Classe bloqueada | Só o símbolo da caixa | "Abrimos a caixa" | Nome, atributos, cartas, privilégios |
+| Classe bloqueada | Só o símbolo da caixa | "Abrimos a caixa" | Nome, atributos, cartas, vantagens adicionais |
 | Item | Não aparece | Prosperidade, projeto de item ou baú | Carta completa na loja |
 | Missão pessoal | Só o dono vê, com toque para mostrar | Cumprir a missão | O que ela libera |
 | Evento | Número da carta e as opções | Escolher a opção | Resultado |
@@ -125,7 +126,7 @@ No banco ficam só o progresso e IDs. O conteúdo vem sempre de `src/data/gh/`.
 
 - **Campaign**: nome, reputação, prosperidade, doações, conquistas globais e do grupo, anotações.
 - **Reveal**: campanha, tipo (`chest`, `scenario`, `class`, `item`, `event`, `envelope`...), ID do conteúdo, data, origem.
-- **Character**: campanha, jogador, nome, classe, nível, XP, ouro, privilégios (perks) e marcas, itens, cartas escolhidas,
+- **Character**: campanha, jogador, nome, classe, nível, XP, ouro, vantagens adicionais (perks) e marcas, itens, cartas escolhidas,
   missão pessoal, anotações, situação (`active` | `retired`). PV e tamanho da mão vêm da classe e do nível.
 - **ScenarioProgress**: ID do cenário, situação (`available` | `completed` | `blocked`), anotações.
 - **ScenarioRun**: combate em andamento. `campaignId` é opcional, para jogar cenário avulso. Guarda nível, nº de jogadores,
@@ -138,7 +139,7 @@ No banco ficam só o progresso e IDs. O conteúdo vem sempre de `src/data/gh/`.
 
 A direção está aprovada e detalhada em `docs/design.md`: cores, tipografia, componentes e cada tela. O essencial:
 
-- A vela é a linguagem do app: inteira é forte, pela metade é diminuindo, toco apagado é inerte. Marcas também são velas.
+- A vela é a linguagem do app: inteira é forte, pela metade é enfraquecendo, toco apagado é inerte. Marcas também são velas.
 - Cores, fontes e tamanhos saem das variáveis de `src/ui/theme.css`, nunca fixos em componente.
 - Só um bloco por tela usa a cor de destaque como fundo. Sem sombras, gradientes ou emojis.
 - Tela sem desenho: proponha com os componentes existentes e espere meu ok.
@@ -175,15 +176,15 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
   Andamento: código pronto e no ar (2a–2d e o redesenho das telas). Falta a partida completa na mesa para marcar.
 - [x] **3. Campanha e personagens**: ficha, evolução, loja, cenários liberados, encerrar cenário aplicando recompensas, backup.
   Andamento: 3a a 3e prontas (3e: encerrar cenário aplicando recompensas e os baús do combate, e backup).
-  Em aberto: texto em pt-BR dos privilégios especiais (`%game.custom.perks.*%`, hoje "Privilégio especial: veja o tabuleiro da
-  classe") e confirmar "Cura N", "+1 alvo" "recarrega um item", "Salto" e "Voo", que não estão no glossário, e a
-  recompensa `battleGoal` dos baús, lida como marcas de objetivo.
+  Em aberto: confirmar a recompensa `battleGoal` dos baús, lida como marcas de objetivo.
 - [x] **4. Compartilhar**: convite por link e QR, acompanhar ao vivo, jogar junto. Siga `docs/compartilhamento.md`.
   Pronto quando: um toque em um celular aparece no outro, e os testes das regras de segurança passam.
   Andamento: 4a (regras de segurança testadas, banco versão 5, diferença e junção das mudanças),
   4b (convite por link e QR, entrar, remover, parar, mudanças ao vivo), 4c (acompanhar sem botões de alterar, "Acabou de acontecer")
   e 4d (jogar junto: Desfazer só do próprio toque, recompensas aplicadas uma vez só, avisos de envio parado e de limite do dia) prontas.
 - [ ] **5. Regras rápidas**: consulta com busca e atalhos a partir do combate.
+  Andamento: 5a (nomes do manual no app inteiro e textos das regras em `src/content/rules.ts`) pronta.
+  Falta: 5b (tela e busca) e 5c (painel por cima do combate).
 - [ ] **6. Decks (opcional, desligados por padrão)**: modificadores de ataque e cartas de habilidade dos monstros.
 - [ ] **7. Cidade e estrada**: eventos, doações, envelopes, aposentadoria.
 - [ ] **8. Ajustes**: o que incomodou nas partidas reais.

@@ -45,7 +45,7 @@ describe('ElementCandle', () => {
 
   it('uses the glossary names', () => {
     render(<ElementCandle element="ice" state="waning" onTap={() => {}} />)
-    expect(screen.getByRole('button', { name: 'Água: diminuindo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Gelo: enfraquecendo' })).toBeInTheDocument()
   })
 })
 

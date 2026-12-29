@@ -155,7 +155,7 @@ export function roomMonsters(
 const RANK_LABELS: Record<MonsterRank, string> = { normal: 'Normal', elite: 'Elite', boss: 'Chefe' }
 export const rankLabel = (rank: MonsterRank) => RANK_LABELS[rank]
 
-/** How a figure is called on screen and in the undo notice: "Bruto", "Bandido Guardião, elite 2". */
+/** How a figure is called on screen and in the undo notice: "Bruto", "Guarda Bandido, elite 2". */
 export function figureName(gate: Gate, figure: Figure): string {
   if (figure.kind === 'monster') return `${monsterLabel(gate, figure.monsterId)}, ${rankLabel(figure.rank).toLowerCase()} ${figure.standee}`
   return figure.name

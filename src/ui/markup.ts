@@ -17,12 +17,12 @@ const ACTION_LABELS: Record<string, string> = {
   push: TERM_LABELS.push,
   pull: TERM_LABELS.pull,
   loot: TERM_LABELS.loot,
-  move: 'Movimento',
+  move: 'Mover',
   attack: 'Ataque',
   range: 'Alcance',
-  heal: 'Cura',
-  jump: 'Salto',
-  fly: 'Voo',
+  heal: TERM_LABELS.heal,
+  jump: TERM_LABELS.jump,
+  fly: TERM_LABELS.fly,
 }
 
 export function renderMarkup(text: string, options: MarkupOptions = {}): string {
