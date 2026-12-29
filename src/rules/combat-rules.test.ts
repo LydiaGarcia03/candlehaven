@@ -163,7 +163,8 @@ describe('conditions', () => {
 describe('end of the scenario', () => {
   it('keeps XP and gold on defeat; bonus XP only on victory', () => {
     const heroes = [{ id: 'a', xp: 7, coins: 3 }]
-    expect(scenarioResults(heroes, 2, false)).toEqual([{ id: 'a', xp: 7, bonusXp: 0, totalXp: 7, coins: 3, gold: 9 }])
+    expect(scenarioResults(heroes, 2, false)).toEqual([{ id: 'a', xp: 7, bonusXp: 0, totalXp: 7, coins: 3, coinGold: 9, gold: 9 }])
     expect(scenarioResults(heroes, 2, true)[0]).toMatchObject({ bonusXp: 8, totalXp: 15, gold: 9 })
+    expect(scenarioResults([{ id: 'a', xp: 0, coins: 2, gold: 10 }], 0, true)[0]?.gold).toBe(14)
   })
 })

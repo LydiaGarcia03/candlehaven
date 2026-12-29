@@ -2,7 +2,6 @@ import type { RouteObject } from 'react-router'
 import { CampaignScreen } from '../features/campaign/CampaignScreen.tsx'
 import { CharactersScreen } from '../features/character/CharactersScreen.tsx'
 import { RulesScreen } from '../features/reference/RulesScreen.tsx'
-import { CombatScreen } from '../features/scenario/CombatScreen.tsx'
 import { NotFound, PageLayout, RootLayout, TabsLayout } from './layouts.tsx'
 import { StartRedirect } from './StartRedirect.tsx'
 
@@ -17,7 +16,10 @@ export const routes: RouteObject[] = [
           { index: true, element: <StartRedirect /> },
           { path: 'campanha', element: <CampaignScreen /> },
           { path: 'personagens', element: <CharactersScreen /> },
-          { path: 'combate', element: <CombatScreen /> },
+          {
+            path: 'combate',
+            lazy: async () => ({ Component: (await import('../features/scenario/CombatScreen.tsx')).CombatScreen }),
+          },
           { path: 'regras', element: <RulesScreen /> },
         ],
       },
@@ -31,6 +33,10 @@ export const routes: RouteObject[] = [
           {
             path: 'sobre',
             lazy: async () => ({ Component: (await import('../features/settings/AboutScreen.tsx')).AboutScreen }),
+          },
+          {
+            path: 'combate/bau/:id',
+            lazy: async () => ({ Component: (await import('../features/scenario/ChestScreen.tsx')).ChestScreen }),
           },
           {
             path: 'vitrine',

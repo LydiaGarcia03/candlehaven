@@ -1,12 +1,54 @@
-import { Panel } from '../../ui/Panel.tsx'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useCallback, useMemo } from 'react'
+import { act as saveAction, currentRun } from '../../db/runs.ts'
+import { heroes, type CombatState } from '../../rules/combat.ts'
 import { Screen } from '../../ui/Screen.tsx'
+import { CombatBoard } from './CombatBoard.tsx'
+import { CombatContext, type CombatContextValue } from './combat-context.ts'
+import { CombatSummary } from './CombatSummary.tsx'
+import { runDiscoveries, useGate } from './content.ts'
+import { InitiativeStep } from './InitiativeStep.tsx'
+import { StartCombat } from './StartCombat.tsx'
 
+const LOADING = 'loading'
+
+/** The combat tab: start a fight, ask initiatives, play turns, or show the summary of the last one. */
 export function CombatScreen() {
+  const run = useLiveQuery(async () => (await currentRun()) ?? null, [], LOADING)
+  if (run === LOADING) return <Loading />
+  if (run === null) return <StartCombat />
+  return <RunView run={run} />
+}
+
+function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRun>>> }) {
+  const state = run.state
+  const gate = useGate(useMemo(() => runDiscoveries(state.reveals), [state.reveals]))
+  const runId = run.id
+  const act = useCallback((label: string, change: (s: CombatState) => CombatState) => {
+    void saveAction(runId, label, change)
+  }, [runId])
+
+  if (!gate) return <Loading />
+  const value: CombatContextValue = {
+    run,
+    state,
+    gate,
+    act,
+    monsterContext: { level: state.level, solo: state.solo, characterCount: Math.max(1, heroes(state).length) },
+  }
+  return (
+    <CombatContext.Provider value={value}>
+      {state.phase === 'ended' ? <CombatSummary /> : state.phase === 'initiative' ? <InitiativeStep /> : <CombatBoard />}
+    </CombatContext.Provider>
+  )
+}
+
+function Loading() {
   return (
     <Screen title="Combate">
-      <Panel>
-        <p className="text-body">Nenhum combate em andamento. Começar um cenário chega na próxima versão do app.</p>
-      </Panel>
+      <p className="text-body text-ink-soft" role="status">
+        Carregando…
+      </p>
     </Screen>
   )
 }

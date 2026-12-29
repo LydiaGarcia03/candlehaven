@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { db } from '../db/database.ts'
 import { startRun } from '../db/runs.ts'
+import { createCombat } from '../rules/combat.ts'
 import { readSettings } from '../db/settings.ts'
 import { routes } from './routes.tsx'
 
@@ -33,7 +34,7 @@ describe('navigation', () => {
   })
 
   it('opens straight into combat while a fight is under way', async () => {
-    await startRun({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes: [] })
+    await startRun(createCombat({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes: [] }))
     const router = renderAt('/')
     await waitFor(() => expect(router.state.location.pathname).toBe('/combate'))
   })

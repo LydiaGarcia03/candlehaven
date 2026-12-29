@@ -15,8 +15,11 @@ export interface SettingsRow extends Partial<Settings> {
 export interface RunRow {
   id: string
   campaignId?: string
-  /** 'active' while being played; 'ended' after victory or defeat. Indexed to open straight into combat. */
-  status: 'active' | 'ended'
+  /**
+   * 'active' while being played; 'ended' after victory or defeat, showing the summary; 'archived' once the
+   * table starts another fight. Indexed to open straight into combat.
+   */
+  status: 'active' | 'ended' | 'archived'
   createdAt: number
   updatedAt: number
   state: CombatState

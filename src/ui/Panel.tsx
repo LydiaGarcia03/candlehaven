@@ -4,10 +4,13 @@ type PanelProps<T extends ElementType> = {
   as?: T
 } & ComponentPropsWithoutRef<T>
 
-/** A block on the ground: surface background, 6 px radius. */
-export function Panel<T extends ElementType = 'section'>({ as, className = '', ...rest }: PanelProps<T>) {
+/**
+ * A block on the ground: surface background, 6 px radius.
+ * `inset`: a block inside a surface (a sheet or another block), on the ground color.
+ */
+export function Panel<T extends ElementType = 'section'>({ as, className = '', inset = false, ...rest }: PanelProps<T> & { inset?: boolean }) {
   const Tag: ElementType = as ?? 'section'
-  return <Tag className={`rounded-base bg-surface p-4 text-ink ${className}`} {...rest} />
+  return <Tag className={`rounded-base p-4 text-ink ${inset ? 'bg-ground' : 'bg-surface'} ${className}`} {...rest} />
 }
 
 /**

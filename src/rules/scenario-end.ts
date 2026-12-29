@@ -8,6 +8,8 @@ export interface HeroTally {
   id: string
   xp: number
   coins: number
+  /** Gold from chests, besides the coins. */
+  gold?: number
 }
 
 export interface HeroResult {
@@ -16,6 +18,9 @@ export interface HeroResult {
   bonusXp: number
   totalXp: number
   coins: number
+  /** Coins converted to gold. */
+  coinGold: number
+  /** Coin gold plus chest gold. */
   gold: number
 }
 
@@ -29,7 +34,8 @@ export function scenarioResults(heroes: readonly HeroTally[], level: number, vic
       bonusXp,
       totalXp: hero.xp + bonusXp,
       coins: hero.coins,
-      gold: hero.coins * effects.goldPerCoin,
+      coinGold: hero.coins * effects.goldPerCoin,
+      gold: hero.coins * effects.goldPerCoin + (hero.gold ?? 0),
     }
   })
 }

@@ -20,6 +20,9 @@
   --color-live: #a9d18b; /* chama "ao vivo" */
   --color-on: #5e8f55; /* chave ligada */
   --color-flame-core: #fff6e0; /* miolo da chama */
+  --color-chest: #6b4428; /* madeira do baú (tela de revelação) */
+  --color-glow: #4a3658; /* halo da vela, anel externo */
+  --color-glow-in: #7a5560; /* halo da vela, anel interno */
   --color-candle-amber: #f2b84b; /* opções de "Cor da vela" */
   --color-candle-rose: #f29cb0;
   --color-candle-green: #a9d18b;

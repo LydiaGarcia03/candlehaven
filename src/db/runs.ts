@@ -2,7 +2,7 @@
  * The only functions that write fights. Every tap saves at once, keeping the state before it for Desfazer
  * (the last UNDO_LIMIT actions per run).
  */
-import { createCombat, type CombatSetup, type CombatState } from '../rules/combat.ts'
+import type { CombatState } from '../rules/combat.ts'
 import { db as defaultDb, type CandlehavenDb, type RunRow } from './database.ts'
 
 export const UNDO_LIMIT = 50
@@ -13,10 +13,11 @@ function newId(): string {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 }
 
-export async function startRun(setup: CombatSetup, campaignId?: string, db: CandlehavenDb = defaultDb): Promise<string> {
+/** Stores a new fight, already set up (rules/combat.ts createCombat, with the first rooms open). */
+export async function startRun(state: CombatState, campaignId?: string, db: CandlehavenDb = defaultDb): Promise<string> {
   const id = newId()
   const now = Date.now()
-  const row: RunRow = { id, status: 'active', createdAt: now, updatedAt: now, state: createCombat(setup) }
+  const row: RunRow = { id, status: 'active', createdAt: now, updatedAt: now, state }
   if (campaignId !== undefined) row.campaignId = campaignId
   await db.runs.add(row)
   return id
@@ -49,6 +50,17 @@ export async function act(
     const ids = (await db.runHistory.where('runId').equals(runId).primaryKeys()).filter((k): k is number => k !== undefined)
     if (ids.length > UNDO_LIMIT) await db.runHistory.bulkDelete(ids.sort((a, b) => a - b).slice(0, ids.length - UNDO_LIMIT))
   })
+}
+
+/** The fight to show on the combat tab: the one under way, or the last one ended (its summary). */
+export async function currentRun(db: CandlehavenDb = defaultDb): Promise<RunRow | undefined> {
+  const shown = await db.runs.where('status').anyOf('active', 'ended').toArray()
+  return shown.sort((a, b) => b.updatedAt - a.updatedAt)[0]
+}
+
+/** After the summary: the fight leaves the combat tab, kept in the database. */
+export async function archiveRun(runId: string, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.runs.update(runId, { status: 'archived' })
 }
 
 /** Desfazer: goes back to the state before the last action. Returns what was undone, or undefined if nothing. */

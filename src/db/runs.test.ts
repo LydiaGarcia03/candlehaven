@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { changeHp, endScenario, setElement, type CombatSetup } from '../rules/combat.ts'
+import { changeHp, createCombat, endScenario, setElement } from '../rules/combat.ts'
 import { createDb } from './database.ts'
-import { act, activeRun, deleteRun, startRun, undo, undoCount, UNDO_LIMIT } from './runs.ts'
+import { act, activeRun, archiveRun, currentRun, deleteRun, startRun, undo, undoCount, UNDO_LIMIT } from './runs.ts'
 
 let counter = 0
 const dbs: ReturnType<typeof createDb>[] = []
@@ -14,14 +14,14 @@ afterEach(async () => {
   await Promise.all(dbs.splice(0).map((db) => db.delete()))
 })
 
-const setup: CombatSetup = {
+const setup = createCombat({
   scenarioId: '1',
   mode: 'tracking',
   level: 1,
   difficulty: 'normal',
   solo: false,
   heroes: [{ classId: 'a', name: 'Ana', level: 1, maxHp: 10 }],
-}
+})
 
 const hp = async (db: ReturnType<typeof createDb>, id: string) => (await db.runs.get(id))?.state.figures[0]?.hp
 
@@ -67,8 +67,18 @@ describe('fights in the database', () => {
     const id = await startRun(setup, undefined, db)
     await act(id, 'vitória', (s) => endScenario(s, 'victory'), db)
     expect(await activeRun(db)).toBeUndefined()
+    expect((await currentRun(db))?.id).toBe(id)
     await undo(id, db)
     expect((await activeRun(db))?.id).toBe(id)
+  })
+
+  it('an archived fight leaves the combat tab but stays stored', async () => {
+    const db = freshDb()
+    const id = await startRun(setup, undefined, db)
+    await act(id, 'vitória', (s) => endScenario(s, 'victory'), db)
+    await archiveRun(id, db)
+    expect(await currentRun(db)).toBeUndefined()
+    expect(await db.runs.count()).toBe(1)
   })
 
   it('deletes a fight with its history', async () => {

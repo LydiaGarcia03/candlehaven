@@ -4,7 +4,7 @@
  * stats) comes resolved from src/reveal/: these functions only see numbers and IDs.
  */
 import type { ConditionId } from '../content/glossary.ts'
-import { applyCondition, endTurn as endConditionTurn, removeCondition, type ActiveCondition } from './conditions.ts'
+import { applyCondition, endTurn as endConditionTurn, heal, removeCondition, type ActiveCondition } from './conditions.ts'
 import { INERT_BOARD, waneAll, type ElementBoard, type ElementId, type ElementState } from './elements.ts'
 import { LONG_REST_INITIATIVE, standeeOrder, turnOrder, type HeroTurn, type MonsterTurn } from './initiative.ts'
 import type { MonsterRank } from './monsters.ts'
@@ -38,6 +38,8 @@ export interface HeroFigure extends FigureBase {
   tieBreak: number
   xp: number
   coins: number
+  /** Gold from chests, besides the coins. */
+  gold: number
   exhausted: boolean
 }
 
@@ -85,7 +87,10 @@ export interface CombatState {
    */
   activeTurn?: string
   elements: ElementBoard
-  openedRooms: number[]
+  /** Rooms opened, as `${place}:${roomNumber}`: the scenario or section ID and the room number. */
+  openedRooms: string[]
+  /** Chests whose reward was already applied. */
+  appliedChests: string[]
   figures: Figure[]
   monsterGroups: Record<string, MonsterGroup>
   /** Discoveries of this run. For a one-off scenario they never touch a campaign. */
@@ -135,6 +140,7 @@ export function createCombat(setup: CombatSetup): CombatState {
     acted: [],
     elements: INERT_BOARD,
     openedRooms: [],
+    appliedChests: [],
     figures: setup.heroes.map((h, index) => ({
       kind: 'hero',
       key: `hero-${index + 1}`,
@@ -148,6 +154,7 @@ export function createCombat(setup: CombatSetup): CombatState {
       tieBreak: index,
       xp: 0,
       coins: 0,
+      gold: 0,
       exhausted: false,
     })),
     monsterGroups: {},
@@ -159,6 +166,8 @@ export function createCombat(setup: CombatSetup): CombatState {
 // ------------------------------------------------------------------ queries
 
 export const heroes = (state: CombatState) => state.figures.filter((f): f is HeroFigure => f.kind === 'hero')
+/** What each hero takes from the fight, for rules/scenario-end.ts. */
+export const heroTallies = (state: CombatState) => heroes(state).map((h) => ({ id: h.key, xp: h.xp, coins: h.coins, gold: h.gold }))
 export const monsters = (state: CombatState) => state.figures.filter((f): f is MonsterFigure => f.kind === 'monster')
 export const summonsOf = (state: CombatState, heroKey: string) =>
   state.figures.filter((f): f is SummonFigure => f.kind === 'summon' && f.summonerKey === heroKey)
@@ -227,6 +236,39 @@ export function changeHp(state: CombatState, key: string, delta: number): Combat
   return updateFigure(state, key, (f) => ({ ...f, hp: Math.min(f.maxHp, Math.max(0, f.hp + delta)) }))
 }
 
+/**
+ * Damage already worked out by the table. A monster or summon at 0 is defeated and leaves the board;
+ * a hero stays at 0 until the table marks them exhausted.
+ */
+export function damage(state: CombatState, key: string, amount: number): CombatState {
+  const next = changeHp(state, key, -Math.max(0, amount))
+  const figure = next.figures.find((f) => f.key === key)
+  return figure && figure.kind !== 'hero' && figure.hp <= 0 ? removeFigure(next, key) : next
+}
+
+/** A heal: with Veneno it only removes the poison; it also removes Ferimento (docs/regras.md). */
+export function healFigure(state: CombatState, key: string, amount: number): CombatState {
+  return updateFigure(state, key, (f) => {
+    const healed = heal(f.hp, f.maxHp, Math.max(0, amount), f.conditions)
+    return { ...f, hp: healed.health, conditions: healed.conditions }
+  })
+}
+
+/** Applies an opened chest to the hero who looted it: gold and XP go to them; items and scenarios become discovered. */
+export function applyChest(
+  state: CombatState,
+  chestId: string,
+  heroKey: string,
+  reward: { gold?: number; xp?: number; reveals?: readonly RevealRefState[] },
+): CombatState {
+  if (state.appliedChests.includes(chestId)) return state
+  let next = updateFigure(state, heroKey, (f) =>
+    f.kind === 'hero' ? { ...f, gold: f.gold + (reward.gold ?? 0), xp: f.xp + (reward.xp ?? 0) } : f,
+  )
+  for (const r of reward.reveals ?? []) next = addReveal(next, r.kind, r.id)
+  return { ...next, appliedChests: [...next.appliedChests, chestId] }
+}
+
 export function setCondition(state: CombatState, key: string, id: ConditionId, on: boolean): CombatState {
   const duringOwnTurn = isActing(state, key)
   return updateFigure(state, key, (f) => ({
@@ -235,7 +277,7 @@ export function setCondition(state: CombatState, key: string, id: ConditionId, o
   }))
 }
 
-export function changeHeroTally(state: CombatState, key: string, field: 'xp' | 'coins', delta: number): CombatState {
+export function changeHeroTally(state: CombatState, key: string, field: 'xp' | 'coins' | 'gold', delta: number): CombatState {
   return updateFigure(state, key, (f) => (f.kind === 'hero' ? { ...f, [field]: Math.max(0, f[field] + delta) } : f))
 }
 
@@ -253,6 +295,19 @@ export function setHeroInitiative(
     if (choice === 'longRest') return { ...f, longRest: true, initiative: undefined, secondInitiative: undefined }
     return { ...f, longRest: false, initiative: choice.initiative, secondInitiative: choice.secondInitiative }
   })
+}
+
+/** One of the two cards: 1 is the card that sets the initiative, 2 the other one (for ties). */
+export function setHeroCard(state: CombatState, key: string, card: 1 | 2, value: number): CombatState {
+  return updateFigure(state, key, (f) => {
+    if (f.kind !== 'hero') return f
+    return card === 1 ? { ...f, longRest: false, initiative: value } : { ...f, longRest: false, secondInitiative: value }
+  })
+}
+
+/** Changed their mind about the long rest: the initiative is asked again. */
+export function cancelLongRest(state: CombatState, key: string): CombatState {
+  return updateFigure(state, key, (f) => (f.kind === 'hero' ? { ...f, longRest: false } : f))
 }
 
 export function setMonsterInitiative(state: CombatState, monsterId: string, initiative: number): CombatState {
@@ -308,9 +363,9 @@ function endRound(state: CombatState): CombatState {
  * "Abrimos a porta": puts the room's monsters in play, each with the next free standee number of its type.
  * Monsters beyond the standees in the box are not placed (the table is out of standees too).
  */
-export function openRoom(state: CombatState, roomNumber: number, newMonsters: readonly NewMonster[]): CombatState {
-  if (state.openedRooms.includes(roomNumber)) return state
-  return addMonsters({ ...state, openedRooms: [...state.openedRooms, roomNumber] }, newMonsters)
+export function openRoom(state: CombatState, roomId: string, newMonsters: readonly NewMonster[]): CombatState {
+  if (state.openedRooms.includes(roomId)) return state
+  return addMonsters({ ...state, openedRooms: [...state.openedRooms, roomId] }, newMonsters)
 }
 
 export function addMonsters(state: CombatState, newMonsters: readonly NewMonster[]): CombatState {

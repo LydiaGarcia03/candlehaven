@@ -11,6 +11,9 @@ import {
   openRoom,
   removeFigure,
   roundOrder,
+  applyChest,
+  damage,
+  healFigure,
   setCondition,
   setElement,
   setExhausted,
@@ -33,7 +36,7 @@ function fight(): CombatState {
       { classId: 'b', name: 'Bia', level: 1, maxHp: 6 },
     ],
   })
-  return openRoom(state, 1, [
+  return openRoom(state, '1:1', [
     { monsterId: 'imp', rank: 'elite', adjustment: '', maxHp: 7, standees: 6 },
     { monsterId: 'imp', rank: 'normal', adjustment: '', maxHp: 5, standees: 6 },
   ])
@@ -56,7 +59,7 @@ describe('a fight', () => {
   it('opening a door puts its monsters in play with standee numbers, once', () => {
     const state = fight()
     expect(state.figures.filter((f) => f.kind === 'monster').map((m) => m.key)).toEqual(['imp#1', 'imp#2'])
-    expect(openRoom(state, 1, [{ monsterId: 'imp', rank: 'normal', adjustment: '', maxHp: 5, standees: 6 }])).toBe(state)
+    expect(openRoom(state, '1:1', [{ monsterId: 'imp', rank: 'normal', adjustment: '', maxHp: 5, standees: 6 }])).toBe(state)
   })
 
   it('does not place more monsters than standees in the box', () => {
@@ -77,7 +80,7 @@ describe('a fight', () => {
 
   it('a monster entering mid-turn does not take the turn away', () => {
     let state = startTurns(withInitiatives(fight()))
-    state = openRoom(state, 2, [{ monsterId: 'bat', rank: 'normal', adjustment: '', maxHp: 3, standees: 4 }])
+    state = openRoom(state, '1:2', [{ monsterId: 'bat', rank: 'normal', adjustment: '', maxHp: 3, standees: 4 }])
     state = setMonsterInitiative(state, 'bat', 5)
     expect(currentTurn(state)?.id).toBe('hero-1')
     expect(currentTurn(endTurn(state))?.id).toBe('bat')
@@ -101,6 +104,27 @@ describe('a fight', () => {
     const state = fight()
     expect(changeHp(state, 'hero-1', -15).figures[0]?.hp).toBe(0)
     expect(changeHp(state, 'hero-1', 5).figures[0]?.hp).toBe(10)
+  })
+
+  it('damage defeats a monster at 0 but leaves a hero at 0 until exhausted', () => {
+    let state = damage(fight(), 'imp#2', 9)
+    expect(state.figures.some((f) => f.key === 'imp#2')).toBe(false)
+    state = damage(state, 'hero-2', 9)
+    expect(state.figures.find((f) => f.key === 'hero-2')?.hp).toBe(0)
+  })
+
+  it('a heal on a poisoned figure only removes the poison', () => {
+    let state = setCondition(damage(fight(), 'hero-1', 4), 'hero-1', 'poison', true)
+    state = healFigure(state, 'hero-1', 3)
+    expect(state.figures[0]).toMatchObject({ hp: 6, conditions: [] })
+    expect(healFigure(state, 'hero-1', 3).figures[0]?.hp).toBe(9)
+  })
+
+  it('applies a chest once: gold and XP to the hero, items discovered', () => {
+    let state = applyChest(fight(), '7', 'hero-2', { gold: 10, xp: 2, reveals: [{ kind: 'item', id: '4' }] })
+    state = applyChest(state, '7', 'hero-2', { gold: 10 })
+    expect(state.figures.find((f) => f.key === 'hero-2')).toMatchObject({ gold: 10, xp: 2 })
+    expect(state.reveals).toEqual([{ kind: 'item', id: '4' }])
   })
 
   it('a long rest acts at 99', () => {
