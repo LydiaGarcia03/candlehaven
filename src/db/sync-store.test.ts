@@ -49,7 +49,7 @@ async function table() {
   const [ana, bia] = [newDb(), newDb()]
   const server = fakeServer()
   const campaign = await createCampaign('Mesa', ana)
-  const hero = await createCharacter(campaign, { player: 'Ana', name: 'Bruto', classId: 'brute', level: 1, personalQuest: '500' }, ana)
+  const hero = await createCharacter(campaign, { player: 'Ana', name: 'Bruto', classId: 'brute', level: 1, personalQuest: 'made-up-quest' }, ana)
   const state = addMonsters(createCombat({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes: [{ ...brute, characterId: hero }] }), [goblin])
   const run = await startRun(state, campaign, ana)
   await startShare({ campaignId: campaign, remoteId: 'r', memberName: '', uid: 'ana', role: 'owner' }, ana)
@@ -113,12 +113,12 @@ describe('sharing a campaign', () => {
 
   it('never sends the personal quest, and its owner keeps it', async () => {
     const { ana, bia, server, hero, campaign, sync } = await table()
-    await addCampaignReveal(campaign, { kind: 'personalQuest', id: '500' }, 'number', ana)
+    await addCampaignReveal(campaign, { kind: 'personalQuest', id: 'made-up-quest' }, 'number', ana)
     await updateCharacter(hero, (c) => ({ gold: c.gold + 1 }), bia)
     await sync()
     expect(JSON.stringify(server.all())).not.toContain('personalQuest')
-    expect(JSON.stringify(server.all())).not.toContain('500')
-    expect(await ana.characters.get(hero)).toMatchObject({ personalQuest: '500', gold: 31 })
+    expect(JSON.stringify(server.all())).not.toContain('made-up-quest')
+    expect(await ana.characters.get(hero)).toMatchObject({ personalQuest: 'made-up-quest', gold: 31 })
     expect((await bia.characters.get(hero))?.personalQuest).toBeUndefined()
   })
 

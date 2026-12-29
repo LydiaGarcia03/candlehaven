@@ -33,6 +33,13 @@ export const MoreIcon = () => (
   </Icon>
 )
 
+/** A line that opens something. */
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="M9 6l6 6-6 6" />
+  </Icon>
+)
+
 export const TrashIcon = () => (
   <Icon>
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />

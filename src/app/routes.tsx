@@ -1,6 +1,5 @@
 import type { RouteObject } from 'react-router'
 import { CampaignList } from '../features/campaign/CampaignList.tsx'
-import { RulesScreen } from '../features/reference/RulesScreen.tsx'
 import { NotFound, PageLayout, RootLayout, TabsLayout } from './layouts.tsx'
 import { StartRedirect } from './StartRedirect.tsx'
 
@@ -54,7 +53,24 @@ export const routes: RouteObject[] = [
             path: 'combate',
             lazy: async () => ({ Component: (await import('../features/scenario/CombatScreen.tsx')).CombatScreen }),
           },
-          { path: 'regras', element: <RulesScreen /> },
+          {
+            path: 'regras',
+            lazy: async () => ({ Component: (await import('../features/reference/RulesScreen.tsx')).RulesLayout }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({ Component: (await import('../features/reference/RulesScreen.tsx')).RulesScreen }),
+              },
+              {
+                path: 'assunto/:topicId',
+                lazy: async () => ({ Component: (await import('../features/reference/RulesScreen.tsx')).TopicScreen }),
+              },
+              {
+                path: ':ruleId',
+                lazy: async () => ({ Component: (await import('../features/reference/RulesScreen.tsx')).RuleScreen }),
+              },
+            ],
+          },
         ],
       },
       {

@@ -220,7 +220,11 @@ número da carta de missão pessoal, sem mostrar o texto.
 
 **Cartas da mão**: lista com caixas de marcar, filtro "Todas / Na mão / Fora" e o contador fixo embaixo.
 
-**Regras**: busca, categorias e a regra aberta em destaque, com "Agora: Bruto está envenenado" quando se aplica ao combate.
+**Regras**: busca no topo e, embaixo, a lista dos 8 assuntos (nome e uma linha de apoio), no lugar dos botões da imagem. Digitar troca a
+lista pelas regras encontradas; quando a busca bate com outro nome, a linha diz "Também: desarme". Sem resultado, oferece os assuntos.
+A regra aberta tem o nome, os textos curtos, a tabela se houver, "Veja também" e a página do manual. Condição abre em bloco com a cor dela
+(`poison` nas negativas, `ink` nas positivas). Voltar cai no mesmo ponto da lista ou da busca.
+No combate, com "Agora: Bruto está envenenado" quando se aplica.
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
 

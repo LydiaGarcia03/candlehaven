@@ -60,6 +60,11 @@ export function minCheckmarks(checkmarks: number): number {
   return perksFromCheckmarks(checkmarks) * CHECKMARKS_PER_PERK
 }
 
+/** Total prosperity marks the city needs to be at this level. */
+export function prosperityMarks(level: number): number {
+  return MARKS_FOR_PROSPERITY[clampLevel(level) - 1] ?? 0
+}
+
 /** Prosperity level for the marks on the city track. */
 export function prosperityLevel(marks: number): number {
   let level = 1
