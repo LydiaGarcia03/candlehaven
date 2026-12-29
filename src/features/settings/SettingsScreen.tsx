@@ -2,13 +2,13 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { saveSettings } from '../../db/settings.ts'
 import type { Settings } from '../../db/settings-schema.ts'
-import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { Swatch } from '../../ui/Swatch.tsx'
 import { Toggle } from '../../ui/Toggle.tsx'
+import { BackupPanel } from './BackupPanel.tsx'
 import { CANDLE_COLOR_CHOICES, FONT_CHOICES, TEXT_SIZE_CHOICES } from './options.ts'
 import { canVibrate, useSettings } from './useSettings.ts'
 
@@ -83,24 +83,14 @@ export function SettingsScreen() {
         )}
       </Panel>
 
+      <BackupPanel />
+
       <Link to="/sobre" className={`${buttonClasses({ variant: 'text' })} self-start`}>
         Sobre o app
       </Link>
       <Link to="/vitrine" className={`${buttonClasses({ variant: 'text' })} self-start`}>
         Vitrine de componentes
       </Link>
-
-      <div className="mt-auto flex flex-col gap-2 pt-6 pb-safe">
-        <p className="text-support text-ink-soft">O backup chega junto com as campanhas.</p>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" disabled>
-            Exportar backup
-          </Button>
-          <Button variant="secondary" disabled>
-            Importar backup
-          </Button>
-        </div>
-      </div>
     </Screen>
   )
 }

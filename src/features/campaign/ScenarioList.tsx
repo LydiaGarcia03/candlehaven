@@ -80,7 +80,7 @@ export function ScenarioList() {
         )
       })}
 
-      <div className="sticky bottom-0 mt-auto border-t border-line bg-ground pt-3">
+      <div className="sticky bottom-(--nav-height) z-10 mt-auto border-t border-line bg-ground pt-3">
         <Button variant="secondary" className="w-full" onClick={() => setAsking({ step: 'number' })}>
           Liberar cenário pelo número
         </Button>

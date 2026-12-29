@@ -19,6 +19,7 @@ function originNote(origin: string): string {
   if (origin === ORIGIN_BY_NUMBER) return 'Liberado pelo número'
   const [kind, id] = origin.split(':')
   if (kind === 'chest' && id) return `Liberado pelo baú ${id}`
+  if (kind === 'scenario' && id) return `Liberado pelo cenário ${id}`
   if (kind === 'event' && id) return `Liberado pelo evento ${id}`
   return 'Liberado'
 }
@@ -34,7 +35,7 @@ export function campaignScenarioRows(gate: Gate, completed: readonly string[], r
     for (const next of [...rewards.content.unlocks, ...rewards.content.links]) if (!unlockedBy.has(next)) unlockedBy.set(next, id)
     for (const b of rewards.content.blocks) blocked.add(b)
   }
-  const achievements = new Set(gate.listAchievements().map((a) => a.id))
+  const achievements = gate.achievementCounts()
   const origins = new Map(reveals.map((r) => [r.contentId, r.origin]))
 
   return gate.listScenarios().map(({ id, content }) => {

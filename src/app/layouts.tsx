@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, Outlet, useLocation } from 'react-router'
-import { activeRun } from '../db/runs.ts'
+import { useEffect, useRef } from 'react'
+import { currentRun } from '../db/runs.ts'
 import { useApplySettings } from '../features/settings/useSettings.ts'
 import { BottomNav } from '../ui/BottomNav.tsx'
 import { buttonClasses } from '../ui/buttonClasses.ts'
@@ -18,18 +19,37 @@ export function RootLayout() {
 
 /**
  * Screens with the bottom navigation. It stays at the bottom, within reach of the thumb.
- * During a fight it gives way to "Encerrar turno"; the way back is the round title.
+ * During a fight, and while its ending is being applied, it gives way to the fixed button; the way back is the round title.
  */
 export function TabsLayout() {
   const { pathname } = useLocation()
-  const fighting = useLiveQuery(async () => (await activeRun()) !== undefined, [], false)
+  const fighting = useLiveQuery(
+    async () => {
+      const run = await currentRun()
+      return run !== undefined && (run.status === 'active' || run.campaignId !== undefined)
+    },
+    [],
+    false,
+  )
   const hideNav = pathname === '/combate' && fighting
+  const nav = useRef<HTMLDivElement>(null)
+  // Fixed footers sit right above the navigation, whose height follows the text size and the phone's safe area.
+  useEffect(() => {
+    const element = nav.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--nav-height', `${element.offsetHeight}px`))
+    observer.observe(element)
+    return () => {
+      observer.disconnect()
+      document.documentElement.style.removeProperty('--nav-height')
+    }
+  }, [])
   return (
     <>
       <main className="flex flex-1 flex-col">
         <Outlet />
       </main>
-      <div className={`sticky bottom-0 bg-ground ${hideNav ? 'hidden' : ''}`}>
+      <div ref={nav} className={`sticky bottom-0 bg-ground ${hideNav ? 'hidden' : ''}`}>
         <div className="mx-auto w-full max-w-[480px] px-screen pt-2 pb-3">
           <BottomNav />
         </div>

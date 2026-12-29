@@ -69,6 +69,12 @@ export function prosperityLevel(marks: number): number {
   return level
 }
 
+/** Prosperity marks gained or lost. Losing never goes below the minimum of the current level. */
+export function addProsperity(marks: number, change: number): number {
+  const floor = MARKS_FOR_PROSPERITY[prosperityLevel(marks) - 1] ?? 0
+  return change >= 0 ? marks + change : Math.max(floor, marks + change)
+}
+
 /** The marks of the current prosperity level: from its first mark to the next level's (undefined at level 9). */
 export function prosperityRange(marks: number): { level: number; from: number; to: number | undefined } {
   const level = prosperityLevel(marks)

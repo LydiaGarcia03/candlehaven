@@ -99,7 +99,13 @@ export async function removeCampaignReveal(campaignId: string, ref: RevealRef, d
 export async function setScenarioStatus(campaignId: string, scenarioId: string, status: ScenarioStatus, db: CandlehavenDb = defaultDb): Promise<void> {
   await db.transaction('rw', db.scenarioProgress, async () => {
     const current = await db.scenarioProgress.get([campaignId, scenarioId])
-    await db.scenarioProgress.put({ campaignId, scenarioId, status, notes: current?.notes ?? '' })
+    await db.scenarioProgress.put({
+      campaignId,
+      scenarioId,
+      status,
+      notes: current?.notes ?? '',
+      ...(status === 'completed' ? { wonAt: current?.wonAt ?? Date.now() } : {}),
+    })
   })
 }
 
@@ -112,7 +118,10 @@ export async function campaignDiscoveries(campaignId: string, db: CandlehavenDb 
   ])
   return {
     reveals: reveals.map((r) => ({ kind: r.kind, id: r.contentId })),
-    completedScenarios: progress.filter((p) => p.status === 'completed').map((p) => p.scenarioId),
+    completedScenarios: progress
+      .filter((p) => p.status === 'completed')
+      .sort((a, b) => (a.wonAt ?? 0) - (b.wonAt ?? 0))
+      .map((p) => p.scenarioId),
     prosperity: prosperityLevel(campaign?.prosperityMarks ?? 0),
   }
 }

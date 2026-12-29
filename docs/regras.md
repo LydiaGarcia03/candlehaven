@@ -24,7 +24,7 @@ Termos do manual em português, os mesmos da nossa caixa. O app usa sempre estes
 | `push` / `pull` | Empurrar / Puxar | *enhancement* | Aprimoramento |
 | *loot* | Saquear | *retirement* | Aposentadoria |
 
-Classes iniciais: Bruto (`brute`), Engenhoqueiro (`tinkerer`), Tece-Mágicas (`spellweaver`), Arruaceira (`scoundrel`),
+Classes iniciais: Bruto (`brute`), Engenhoqueiro (`tinkerer`), Tece-Mágicas (`spellweaver`), Malandra (`scoundrel`),
 Alma Estilhaçado (`cragheart`), Ladrão Mental (`mindthief`). Monstro do cenário 1: Bandido Guardião (`bandit-guard`).
 
 - O `pt_BR.json` da fonte de dados usa outra tradução (por exemplo, "Sangramento" para `wound`). O glossário vence:
@@ -102,6 +102,12 @@ forem de rolagem, siga comprando e some tudo. Com desvantagem, ignore os de rola
 
 **Fim do cenário**: XP e ouro obtidos ficam, mesmo na derrota. XP bônus, recompensas e marcas de objetivo de batalha,
 só na vitória. Moedas não coletadas são perdidas.
+- Herói exausto também recebe tudo se o grupo vencer: XP, ouro, recompensas e objetivo de batalha (pesquisado: Dized).
+- Ouro e XP de recompensa são para cada personagem, a menos que ela diga que é do grupo. Item de recompensa: o grupo decide quem
+  fica; se a pessoa já tem, ou não sobrou cópia, vale a venda na hora, como nos baús.
+- Perder prosperidade nunca baixa o nível: as marcas param no mínimo do nível atual (pesquisado: Dized).
+- Conquista global com tipo ("Tipo: nome"): só uma de cada tipo; a nova substitui a antiga. Sem tipo, pode se repetir, e há
+  requisito que pede mais de uma (pesquisado: Dized). Vale a ordem das vitórias.
 
 **Evolução**
 - XP total por nível, do 2 ao 9: 45, 95, 150, 210, 275, 345, 420, 500. Só se sobe de nível na cidade.

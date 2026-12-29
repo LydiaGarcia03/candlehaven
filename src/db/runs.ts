@@ -19,7 +19,12 @@ export async function startRun(state: CombatState, campaignId?: string, db: Cand
   const now = Date.now()
   const row: RunRow = { id, status: 'active', createdAt: now, updatedAt: now, state }
   if (campaignId !== undefined) row.campaignId = campaignId
-  await db.runs.add(row)
+  await db.transaction('rw', db.runs, async () => {
+    // A summary with nothing left to do gives way to the new fight; one still to apply waits for its turn.
+    const done = (await db.runs.where('status').equals('ended').toArray()).filter((r) => r.campaignId === undefined || r.applied)
+    for (const r of done) await db.runs.update(r.id, { status: 'archived' })
+    await db.runs.add(row)
+  })
   return id
 }
 
@@ -68,7 +73,8 @@ export async function undo(runId: string, db: CandlehavenDb = defaultDb): Promis
   return db.transaction('rw', db.runs, db.runHistory, async () => {
     const run = await db.runs.get(runId)
     const last = await db.runHistory.where('runId').equals(runId).last()
-    if (!run || !last?.id) return undefined
+    // Once in the campaign, the ending is taken back first (undoEnding).
+    if (!run || run.applied || !last?.id) return undefined
     await db.runs.put({ ...run, state: last.before, status: last.before.phase === 'ended' ? 'ended' : 'active', updatedAt: Date.now() })
     await db.runHistory.delete(last.id)
     return last.label

@@ -95,6 +95,8 @@ export interface CombatState {
   openedRooms: string[]
   /** Chests whose reward was already applied. */
   appliedChests: string[]
+  /** Who each applied chest went to, by hero key. Absent in fights started before this was kept. */
+  chestOwners?: Record<string, string>
   figures: Figure[]
   monsterGroups: Record<string, MonsterGroup>
   /** Discoveries of this run. For a one-off scenario they never touch a campaign. */
@@ -274,7 +276,7 @@ export function applyChest(
     f.kind === 'hero' ? { ...f, gold: f.gold + (reward.gold ?? 0), xp: f.xp + (reward.xp ?? 0) } : f,
   )
   for (const r of reward.reveals ?? []) next = addReveal(next, r.kind, r.id)
-  return { ...next, appliedChests: [...next.appliedChests, chestId] }
+  return { ...next, appliedChests: [...next.appliedChests, chestId], chestOwners: { ...next.chestOwners, [chestId]: heroKey } }
 }
 
 export function setCondition(state: CombatState, key: string, id: ConditionId, on: boolean): CombatState {

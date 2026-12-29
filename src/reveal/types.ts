@@ -29,7 +29,7 @@ export interface RevealRef {
 /** Everything the gate needs to know about a campaign (or a one-off run). */
 export interface Discoveries {
   reveals: readonly RevealRef[]
-  /** IDs of scenarios won. Their rewards and what they unlock are revealed automatically. */
+  /** IDs of scenarios won, oldest first. Their rewards and what they unlock are revealed automatically. */
   completedScenarios: readonly string[]
   /** Prosperity level: items up to it are in the shop. */
   prosperity: number
@@ -82,6 +82,12 @@ export interface SectionView {
 export interface ScenarioRewardsView {
   id: string
   rewards: NonNullable<GameScenario['rewards']>
+  /** The cards of the reward items and designs. */
+  items: ItemView[]
+  /** The reward written out, when the data has no field for it. */
+  text: string | undefined
+  /** The class unlocked, by name. */
+  className: string | undefined
   /** Scenarios unlocked by the victory. */
   unlocks: string[]
   links: string[]

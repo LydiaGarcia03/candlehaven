@@ -76,13 +76,31 @@ export function createGate(data: GameData, discoveries: Discoveries) {
     ...wonRewards.flatMap((r) => [...(r.items ?? []), ...(r.itemDesigns ?? [])].map(firstNumber)),
   ])
 
-  const earnedAchievements = new Set<string>([
-    ...revealed('achievement'),
-    ...wonRewards.flatMap((r) => [
-      ...(r.globalAchievements ?? []).map((a) => `global:${a}`),
-      ...(r.partyAchievements ?? []).map((a) => `party:${a}`),
-    ]),
-  ])
+  /**
+   * How many of each achievement the campaign holds, going through the wins in order. A global one written
+   * "Type: name" replaces the one of the same type; the others add up. Party ones are held or lost.
+   */
+  const earnedAchievements = new Map<string, number>()
+  const globalType = (id: string) => {
+    const name = label(`data.globalAchievements.${id}`, '')
+    return name.includes(':') ? name.split(':')[0] : undefined
+  }
+  const earn = (key: string) => {
+    const [kind, id = ''] = key.split(':')
+    const type = kind === 'global' ? globalType(id) : undefined
+    if (type !== undefined) {
+      for (const held of [...earnedAchievements.keys()]) {
+        if (held.startsWith('global:') && globalType(held.slice('global:'.length)) === type) earnedAchievements.delete(held)
+      }
+    }
+    earnedAchievements.set(key, kind === 'global' && type === undefined ? (earnedAchievements.get(key) ?? 0) + 1 : 1)
+  }
+  for (const key of revealed('achievement')) earn(key)
+  for (const r of wonRewards) {
+    for (const a of r.globalAchievements ?? []) earn(`global:${a}`)
+    for (const a of r.partyAchievements ?? []) earn(`party:${a}`)
+    for (const a of r.lostPartyAchievements ?? []) earnedAchievements.delete(`party:${a}`)
+  }
 
   const openedEnvelopes = new Set<string>([
     ...revealed('envelope'),
@@ -188,6 +206,12 @@ export function createGate(data: GameData, discoveries: Discoveries) {
       return open(id, {
         id,
         rewards,
+        items: [...(rewards.items ?? []), ...(rewards.itemDesigns ?? [])]
+          .map((ref) => Number(firstNumber(ref)))
+          .filter((itemId) => data.items.some((i) => i.id === itemId))
+          .map(itemView),
+        text: typeof rewards.custom === 'string' ? label(rewards.custom.replaceAll('%', ''), rewards.custom) : undefined,
+        className: rewards.unlockCharacter ? label(`data.character.gh.${rewards.unlockCharacter}`, rewards.unlockCharacter) : undefined,
         unlocks: s.unlocks ?? [],
         links: s.links ?? [],
         blocks: s.blocks ?? [],
@@ -315,7 +339,11 @@ export function createGate(data: GameData, discoveries: Discoveries) {
     // ------------------------------------------------------------ achievements and envelopes
     /** Earned achievements only. ID: `global:${id}` or `party:${id}`. */
     listAchievements(): Unlocked<AchievementView>[] {
-      return [...earnedAchievements].sort().map((key) => open(key, achievementView(key)))
+      return [...earnedAchievements.keys()].sort().map((key) => open(key, achievementView(key)))
+    },
+    /** How many times each achievement is held, for the scenario requirements. */
+    achievementCounts(): ReadonlyMap<string, number> {
+      return earnedAchievements
     },
     achievement(key: string): Revealed<AchievementView> {
       return earnedAchievements.has(key) ? open(key, achievementView(key)) : lock(key)

@@ -75,7 +75,7 @@ export function HandScreen() {
           )
         })}
       </ul>
-      <div className="sticky bottom-0 mt-auto flex items-center gap-3 border-t border-line bg-ground pt-3" role="status">
+      <div className="sticky bottom-(--nav-height) z-10 mt-auto flex items-center gap-3 border-t border-line bg-ground pt-3" role="status">
         <span className="flex-1 text-strong font-bold">
           {hand.length} de {view.handSize} na mão
         </span>

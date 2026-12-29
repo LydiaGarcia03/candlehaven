@@ -1,7 +1,7 @@
 /**
  * Whether a scenario on the list can be played (pure: the screen passes what the campaign has earned).
  * Requirements are alternatives: one is enough. Each lists party and global achievements; a "!" in front means
- * the achievement must NOT have been earned.
+ * the achievement must NOT have been earned, and ":2" after it asks for it twice.
  */
 
 export interface ScenarioRequirement {
@@ -10,8 +10,8 @@ export interface ScenarioRequirement {
 }
 
 export interface Earned {
-  /** Earned achievements, as `party:${id}` or `global:${id}`. */
-  achievements: ReadonlySet<string>
+  /** How many times each achievement is held, by `party:${id}` or `global:${id}`. */
+  achievements: ReadonlyMap<string, number>
   /** Scenarios won. */
   completed: ReadonlySet<string>
   /** Scenarios blocked by a victory elsewhere. */
@@ -20,13 +20,17 @@ export interface Earned {
 
 export type ScenarioSituation = 'open' | 'won' | 'blocked'
 
-function alternativeMet(requirement: ScenarioRequirement, achievements: ReadonlySet<string>): boolean {
-  const check = (kind: 'party' | 'global') => (id: string) =>
-    id.startsWith('!') ? !achievements.has(`${kind}:${id.slice(1)}`) : achievements.has(`${kind}:${id}`)
+function alternativeMet(requirement: ScenarioRequirement, achievements: Earned['achievements']): boolean {
+  const check = (kind: 'party' | 'global') => (requirement: string) => {
+    // The data writes a few of them with spaces and capitals.
+    const [id = '', times = '1'] = requirement.replace(/^!/, '').toLowerCase().replaceAll(' ', '-').split(':')
+    const held = (achievements.get(`${kind}:${id}`) ?? 0) >= Number(times)
+    return requirement.startsWith('!') ? !held : held
+  }
   return (requirement.party ?? []).every(check('party')) && (requirement.global ?? []).every(check('global'))
 }
 
-export function requirementsMet(requirements: readonly ScenarioRequirement[], achievements: ReadonlySet<string>): boolean {
+export function requirementsMet(requirements: readonly ScenarioRequirement[], achievements: Earned['achievements']): boolean {
   return requirements.length === 0 || requirements.some((r) => alternativeMet(r, achievements))
 }
 

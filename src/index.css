@@ -17,6 +17,10 @@
 @import '@fontsource/atkinson-hyperlegible/latin-700.css';
 
 @layer base {
+  :root {
+    /* Set by TabsLayout while the navigation shows, so fixed footers stay above it. */
+    --nav-height: 0px;
+  }
   html {
     background-color: var(--color-ground);
     color: var(--color-ink);

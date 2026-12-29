@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, openCampaign, updateCampaign } from '../../db/campaigns.ts'
-import { activeRun } from '../../db/runs.ts'
+import { currentRun } from '../../db/runs.ts'
 import { MAX_REPUTATION, MIN_REPUTATION, nextLevelXp, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
@@ -23,8 +23,8 @@ export function CampaignHome() {
   const counts = useLiveQuery(() => campaignCounts(campaignId), [campaignId])
   const characters = useLiveQuery(() => campaignCharacters(campaignId), [campaignId])
   const run = useLiveQuery(async () => {
-    const active = await activeRun()
-    return active?.campaignId === campaignId ? active : null
+    const current = await currentRun()
+    return current?.campaignId === campaignId && !current.applied ? current : null
   }, [campaignId])
   const [options, setOptions] = useState(false)
   // Opening a campaign makes it the current one (Personagens follows it).
@@ -40,6 +40,7 @@ export function CampaignHome() {
     )
   }
   if (!campaign || !counts || !characters || run === undefined) return null
+  const ended = run?.state.phase === 'ended'
 
   return (
     <Screen
@@ -60,10 +61,10 @@ export function CampaignHome() {
         <HeroPanel className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-hero-name font-bold">Cenário {run.state.scenarioId}</h2>
-            <span className="text-strong font-bold">Rodada {run.state.round}</span>
+            <span className="text-strong font-bold">{ended ? (run.state.outcome === 'victory' ? 'Vitória' : 'Derrota') : `Rodada ${run.state.round}`}</span>
           </div>
           <Link to="/combate" className={buttonClasses({ tone: 'ground' })}>
-            Voltar ao combate
+            {ended ? 'Aplicar à campanha' : 'Voltar ao combate'}
           </Link>
         </HeroPanel>
       ) : (

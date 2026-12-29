@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { undo, undoCount } from '../../db/runs.ts'
 import { RoundLink } from '../../ui/Screen.tsx'
+import { StickyFooter } from '../../ui/StickyFooter.tsx'
 import { useCombat } from './combat-context.ts'
 import { ScenarioSheet } from './ScenarioSheet.tsx'
 
@@ -62,12 +63,7 @@ export function CombatFrame({ title, children, footer }: { title?: string; child
         )}
         {children}
       </div>
-      {footer && (
-        // The line on top marks where the list ends, so a block cut by the footer reads as "scroll for more".
-        <div className="sticky bottom-0 border-t border-line bg-ground">
-          <div className="pb-safe mx-auto flex w-full max-w-[480px] flex-col gap-2 px-screen pt-2 pb-3">{footer}</div>
-        </div>
-      )}
+      {footer && <StickyFooter>{footer}</StickyFooter>}
       {sheet && <ScenarioSheet onClose={() => setSheet(false)} />}
     </div>
   )

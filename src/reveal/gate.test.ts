@@ -99,6 +99,30 @@ describe('scenario reward', () => {
   })
 })
 
+describe('achievements held', () => {
+  /** Invented wins on top of the fixture: 1 and 2 win the same untyped one; 2 and 3 are of one type. */
+  const held = (...completedScenarios: string[]) => {
+    const data = fakeData()
+    const rewards = [
+      { globalAchievements: ['first-win'], partyAchievements: ['friends'] },
+      { globalAchievements: ['first-win', 'mood-good'] },
+      { globalAchievements: ['mood-bad'], lostPartyAchievements: ['friends'] },
+    ]
+    data.scenarios = data.scenarios.map((s, i) => ({ ...s, rewards: rewards[i] }))
+    Object.assign(data.labels, { 'data.globalAchievements.mood-good': 'Humor: bom', 'data.globalAchievements.mood-bad': 'Humor: ruim' })
+    return Object.fromEntries(createGate(data, { ...NO_DISCOVERIES, completedScenarios }).achievementCounts())
+  }
+
+  it('add up, and one of a type replaces the other', () => {
+    expect(held('1', '2')).toEqual({ 'global:first-win': 2, 'party:friends': 1, 'global:mood-good': 1 })
+    expect(held('1', '2', '3')).toEqual({ 'global:first-win': 2, 'global:mood-bad': 1 })
+  })
+
+  it('follow the order of the wins', () => {
+    expect(held('3', '1', '2')).toEqual({ 'global:first-win': 2, 'party:friends': 1, 'global:mood-good': 1 })
+  })
+})
+
 describe('monster and boss', () => {
   it('do not appear until they are in an unlocked scenario', () => {
     const gate = gateWith()

@@ -69,7 +69,7 @@ export function BottomNav() {
             <NavLink
               to={item.to}
               className={({ isActive }) =>
-                `flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-base px-1 text-small font-bold ${
+                `flex min-h-[56px] flex-col items-center justify-center gap-0.5 rounded-base text-nav font-bold ${
                   isActive ? 'bg-accent text-on-accent' : 'text-ink-soft'
                 }`
               }

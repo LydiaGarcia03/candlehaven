@@ -3,6 +3,7 @@ import { useCallback } from 'react'
 import { act as saveAction, currentRun } from '../../db/runs.ts'
 import { heroes, type CombatState } from '../../rules/combat.ts'
 import { Screen } from '../../ui/Screen.tsx'
+import { CampaignEnding } from './CampaignEnding.tsx'
 import { CombatBoard } from './CombatBoard.tsx'
 import { CombatContext, type CombatContextValue } from './combat-context.ts'
 import { CombatSummary } from './CombatSummary.tsx'
@@ -38,7 +39,13 @@ function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRu
   }
   return (
     <CombatContext.Provider value={value}>
-      {state.phase === 'ended' ? <CombatSummary /> : state.phase === 'initiative' ? <InitiativeStep /> : <CombatBoard />}
+      {state.phase === 'ended' ? (
+        run.campaignId === undefined ? (
+          <CombatSummary />
+        ) : (
+          <CampaignEnding run={run} campaignId={run.campaignId} gate={gate} />
+        )
+      ) : state.phase === 'initiative' ? <InitiativeStep /> : <CombatBoard />}
     </CombatContext.Provider>
   )
 }

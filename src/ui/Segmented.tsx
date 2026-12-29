@@ -34,6 +34,8 @@ export function Segmented<T extends string>({
   className = '',
   optionClassName = 'bg-surface text-ink',
 }: SegmentedProps<T>) {
+  // With nothing chosen yet, the first option is the way in for the keyboard.
+  const noneSelected = !options.some((o) => o.value === value)
   const refs = useRef<(HTMLButtonElement | null)[]>([])
 
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -66,7 +68,7 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={selected}
             aria-label={option.ariaLabel}
-            tabIndex={selected ? 0 : -1}
+            tabIndex={selected || (noneSelected && index === 0) ? 0 : -1}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             style={option.style}

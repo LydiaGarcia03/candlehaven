@@ -11,7 +11,7 @@ import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { Chip } from '../../ui/Chip.tsx'
 import { HoldToReveal } from '../../ui/HoldToReveal.tsx'
-import { CoinIcon } from '../../ui/icons.tsx'
+import { CoinIcon, DownIcon } from '../../ui/icons.tsx'
 import { Notice } from '../../ui/Notice.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { HeroPanel } from '../../ui/Panel.tsx'
@@ -23,12 +23,12 @@ import { itemText } from './items.ts'
 import { useShopNotice } from './useShopNotice.ts'
 
 const FILTERS = [
-  { label: 'Todos', slots: undefined },
-  { label: 'Cabeça', slots: ['head'] },
-  { label: 'Corpo', slots: ['body'] },
-  { label: 'Mãos', slots: ['onehand', 'twohand'] },
-  { label: 'Pernas', slots: ['legs'] },
-  { label: 'Pequenos', slots: ['small'] },
+  { label: 'Todos', shown: 'todos os itens', slots: undefined },
+  { label: 'Cabeça', shown: 'cabeça', slots: ['head'] },
+  { label: 'Corpo', shown: 'corpo', slots: ['body'] },
+  { label: 'Mãos', shown: 'mãos', slots: ['onehand', 'twohand'] },
+  { label: 'Pernas', shown: 'pernas', slots: ['legs'] },
+  { label: 'Pequenos', shown: 'itens pequenos', slots: ['small'] },
 ]
 
 /** The shop for one character: every item the campaign has, with its price for the current reputation. */
@@ -53,6 +53,7 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
   const shop = useShop(c.campaignId)
   const fighting = useLiveQuery(async () => (await activeRun())?.campaignId === c.campaignId, [c.campaignId], false)
   const [filter, setFilter] = useState(FILTERS[0]!)
+  const [filtering, setFiltering] = useState(false)
   const [open, setOpen] = useState<string>()
   const [asking, setAsking] = useState<Asking>()
   const { notice, setNotice } = useShopNotice()
@@ -96,13 +97,12 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
       {fighting && <p className="text-support text-ink-soft">Há um combate em andamento. A loja só abre na cidade, entre cenários.</p>}
       {notice && <Notice {...notice} />}
 
-      <div role="group" aria-label="Tipo de item" className="-mx-screen flex gap-2 overflow-x-auto px-screen py-1 [scrollbar-width:none]">
-        {FILTERS.map((f) => (
-          <Chip key={f.label} on={f === filter} aria-pressed={f === filter} className="shrink-0" onClick={() => setFilter(f)}>
-            {f.label}
-          </Chip>
-        ))}
-      </div>
+      <Button variant="secondary" className="justify-between!" aria-haspopup="dialog" onClick={() => setFiltering(true)}>
+        <span>
+          <span className="font-medium text-ink-soft">Mostrar:</span> {filter.shown}
+        </span>
+        <DownIcon />
+      </Button>
 
       {items.length === 0 ? (
         <p className="text-body">Nenhum item deste tipo na loja ainda.</p>
@@ -116,9 +116,32 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
         </ul>
       )}
 
-      <Button variant="secondary" onClick={() => setAsking({ step: 'number' })}>
-        Liberar item pelo número
-      </Button>
+      <div className="sticky bottom-(--nav-height) z-10 mt-auto border-t border-line bg-ground pt-3">
+        <Button variant="secondary" className="w-full" onClick={() => setAsking({ step: 'number' })}>
+          Liberar item pelo número
+        </Button>
+      </div>
+
+      {filtering && (
+        <Sheet title="Mostrar" onClose={() => setFiltering(false)}>
+          <div className="grid grid-cols-2 gap-2">
+            {FILTERS.map((f) => (
+              <Chip
+                key={f.label}
+                on={f === filter}
+                aria-pressed={f === filter}
+                className="justify-center"
+                onClick={() => {
+                  setFilter(f)
+                  setFiltering(false)
+                }}
+              >
+                {f.label}
+              </Chip>
+            ))}
+          </div>
+        </Sheet>
+      )}
 
       {shown && !shown.locked && <ItemSheet item={shown.content} character={c} shop={shop} onClose={() => setOpen(undefined)} onDone={setNotice} />}
       {asking?.step === 'number' && (

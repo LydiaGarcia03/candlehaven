@@ -1,6 +1,7 @@
 import { Dexie, type EntityTable } from 'dexie'
 import type { RevealKind } from '../reveal/types.ts'
 import type { CombatState } from '../rules/combat.ts'
+import type { EndingChoices } from '../rules/ending.ts'
 import type { Settings } from './settings-schema.ts'
 
 export const DB_NAME = 'candlehaven'
@@ -24,6 +25,37 @@ export interface RunRow {
   createdAt: number
   updatedAt: number
   state: CombatState
+  /** Campaign fights, once ended: what the table chose before applying. */
+  choices?: EndingChoices
+  /** Campaign fights: what the ending changed. Absent until applied. */
+  applied?: EndingApplied
+}
+
+export type CharacterSnapshot = Pick<CharacterRow, 'id' | 'level' | 'xp' | 'gold' | 'checkmarks' | 'perks' | 'items'>
+type CampaignSnapshot = Pick<CampaignRow, 'reputation' | 'prosperityMarks'>
+
+/** Enough to show what an ending changed, and to take it all back. */
+export interface EndingApplied {
+  at: number
+  before: CharacterSnapshot[]
+  after: CharacterSnapshot[]
+  campaignBefore: CampaignSnapshot
+  campaignAfter: CampaignSnapshot
+  /** The scenario's progress before, when there was one. */
+  progressBefore?: ScenarioProgressRow
+  /** Row IDs of the reveals added. */
+  revealsAdded: number[]
+  chests: string[]
+  /** Reward items sold at once: already owned, or no copy left. */
+  sold: { characterId: string; item: string }[]
+  newScenarios: string[]
+}
+
+/** Things about this device, not about a campaign: when it was last backed up, and what the last import replaced. */
+export interface DeviceRow {
+  id: 'lastBackup' | 'beforeImport'
+  at: number
+  data?: unknown
 }
 
 /** One step of Desfazer: the state before an action. Only the last UNDO_LIMIT per run are kept. */
@@ -59,7 +91,7 @@ export interface RevealRow {
   kind: RevealKind
   contentId: string
   at: number
-  /** Where it came from: `number`, `scenario:1`, `chest:7`, `design:7`. */
+  /** Where it came from: `number`, `scenario:1`, `chest:7`, `design:7`, `design:scenario:1`. */
   origin: string
   /** Chests only: what was applied to the campaign, so it can be undone. Absent while only opened. */
   applied?: ChestApplied
@@ -77,7 +109,7 @@ export interface ChestApplied {
   /** Items sold at once: whoever opened it already had one, or no copy was left. */
   sold: string[]
   /** Reveals this chest added (items and scenarios). */
-  added: { kind: RevealKind; id: string }[]
+  added: { kind: RevealKind; id: string; rowId?: number }[]
 }
 
 export type CharacterStatus = 'active' | 'retired'
@@ -119,6 +151,8 @@ export interface ScenarioProgressRow {
   scenarioId: string
   status: ScenarioStatus
   notes: string
+  /** When it was won: achievements are gained, lost and replaced in this order. */
+  wonAt?: number
 }
 
 export type CandlehavenDb = Dexie & {
@@ -129,6 +163,7 @@ export type CandlehavenDb = Dexie & {
   reveals: EntityTable<RevealRow, 'id'>
   characters: EntityTable<CharacterRow, 'id'>
   scenarioProgress: Dexie.Table<ScenarioProgressRow, [string, string]>
+  device: EntityTable<DeviceRow, 'id'>
 }
 
 /**
@@ -151,6 +186,10 @@ export function createDb(name: string = DB_NAME): CandlehavenDb {
     reveals: '++id, campaignId, [campaignId+kind+contentId]',
     characters: 'id, campaignId, [campaignId+status]',
     scenarioProgress: '[campaignId+scenarioId], campaignId',
+  })
+  // v4: backup notes of this device. New table only: nothing to migrate.
+  db.version(4).stores({
+    device: 'id',
   })
   return db
 }

@@ -34,8 +34,15 @@ export function mergeDiscoveries(campaign: Discoveries | undefined, run: Discove
 /** The gate of a fight: its own finds, plus the campaign's when it belongs to one. Undefined while loading. */
 export function useRunGate(run: { campaignId?: string; state: CombatState }): Gate | undefined {
   const campaign = useLiveQuery(async () => (run.campaignId ? campaignDiscoveries(run.campaignId) : null), [run.campaignId])
-  const reveals = run.state.reveals
-  const gate = useGate(useMemo(() => mergeDiscoveries(campaign ?? undefined, runDiscoveries(reveals)), [campaign, reveals]))
+  const { reveals, scenarioId, outcome } = run.state
+  const gate = useGate(
+    useMemo(() => {
+      const merged = mergeDiscoveries(campaign ?? undefined, runDiscoveries(reveals))
+      // Marking the victory reveals the rewards, before they are applied to the campaign.
+      if (!campaign || outcome !== 'victory' || merged.completedScenarios.includes(scenarioId)) return merged
+      return { ...merged, completedScenarios: [...merged.completedScenarios, scenarioId] }
+    }, [campaign, reveals, scenarioId, outcome]),
+  )
   return campaign === undefined ? undefined : gate
 }
 

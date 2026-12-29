@@ -75,6 +75,8 @@
   --text-support--line-height: 1.3125rem;
   --text-small: max(14px, 0.875rem); /* 14/17 elemento, menu inferior. Nada abaixo de 14 px. */
   --text-small--line-height: 1.0625rem;
+  --text-nav: max(14px, min(var(--text-small), 4.1vw)); /* menu inferior: "Personagens" cabe em 360 px no tamanho maior */
+  --text-nav--line-height: 1.0625rem;
 
   /* Touch sizes in px: they must not shrink with the "Menor" text size. */
   --spacing-touch: 48px;

@@ -171,10 +171,8 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
 - [ ] **2. Combate**: escolher cenário e personagens; monstros preenchidos por sala, nível e nº de jogadores; PV, condições com
   prazo, iniciativa, rodada, elementos, baús, XP, moedas, desfazer. Pronto quando: jogamos um cenário inteiro sem papel.
   Andamento: código pronto e no ar (2a–2d e o redesenho das telas). Falta a partida completa na mesa para marcar.
-- [ ] **3. Campanha e personagens**: ficha, evolução, loja, cenários liberados, encerrar cenário aplicando recompensas, backup.
-  Andamento: 3a (regras e banco), 3b (campanhas e cenários) e 3c (personagens, ficha, subir de nível, combate da campanha)
-  prontas e no ar; 3d (loja, itens levados a cada cenário e baús da campanha) pronta. Falta: 3e encerrar cenário aplicando recompensas
-  (inclusive os baús abertos no combate, que hoje não passam sozinhos para a campanha) e backup.
+- [x] **3. Campanha e personagens**: ficha, evolução, loja, cenários liberados, encerrar cenário aplicando recompensas, backup.
+  Andamento: 3a a 3e prontas (3e: encerrar cenário aplicando recompensas e os baús do combate, e backup).
   Em aberto: texto em pt-BR dos privilégios especiais (`%game.custom.perks.*%`, hoje "Privilégio especial: veja o tabuleiro da
   classe") e confirmar "Cura N", "+1 alvo" "recarrega um item", "Salto" e "Voo", que não estão no glossário, e a
   recompensa `battleGoal` dos baús, lida como marcas de objetivo.

@@ -27,7 +27,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 </div>
 
-> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is under way: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario and the campaign chests are built; applying scenario rewards and backups come next. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is done: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario, the campaign chests, the end of a scenario with its rewards, and JSON backups. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -173,7 +173,7 @@ Candlehaven is designed to run at **zero cost**:
 - [x] **0. Foundation** — project setup, theme and settings, installable PWA, automatic deployment
 - [x] **1. Game data & spoiler lock** — data import, the single door to it and its tests
 - [ ] **2. Fights** — a full scenario without paper *(built; waiting for a full game at the table)*
-- [ ] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, backup *(in progress: campaigns, scenarios, character sheets, shop and chests built; scenario rewards and backup next)*
+- [x] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, scenario rewards, backup
 - [ ] **4. Sharing** — invites, live view, playing together
 - [ ] **5. Quick rules** — searchable reference
 - [ ] **6. Card decks** *(optional)* — attack modifiers and monster abilities

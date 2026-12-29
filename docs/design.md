@@ -186,9 +186,20 @@ missão pessoal tracejada, com "Segure para ver".
 Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; o privilégio se
 marca depois). As velas dos privilégios são as marcas de objetivo, 3 por privilégio. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
 
-**Loja** (de um personagem): ouro em destaque; filtros por lugar do corpo; uma linha por item com nome, duas linhas do efeito e o preço com
+**Loja** (de um personagem): ouro em destaque; um botão "Mostrar: todos os itens" que abre as opções por lugar do corpo; uma linha por item com nome, duas linhas do efeito e o preço com
 a moeda, em `ink` quando dá para comprar. Senão, "Já tem", "faltam N" ou "sem cópias". Tocar abre a carta completa, a conta do preço e
-"Comprar por N" ou "Vender por N". Depois, aviso com "Desfazer". Embaixo, "Liberar item pelo número".
+"Comprar por N" ou "Vender por N". Depois, aviso com "Desfazer". Embaixo, sempre visível acima do menu, "Liberar item pelo número".
+
+**Fim do cenário na campanha**: sem o menu inferior, botão principal fixo embaixo.
+1. "Vitória": por herói, XP, bônus, ouro e o objetivo de batalha ("Não cumpriu", "1 marca", "2 marcas"). Botão "Ver recompensas".
+2. "Recompensas": o que o cenário deu em destaque; "Na mesa" (envelopes, eventos); "Vocês escolhem"; os baús abertos no combate, com
+   "Quem abriu?". "Aplicar à campanha" fica desligado e diz quantas escolhas faltam.
+3. "Campanha atualizada": o que mudou, novos cenários e "Exportar backup". "Ir para a campanha" ou "Desfazer: ainda não terminou".
+
+Derrota é uma tela só, sem bônus, recompensas nem marcas. Enquanto não aplicar, a campanha mostra "Aplicar à campanha" no destaque.
+
+**Backup** (em Configurações): data do último, "Exportar backup" e "Importar backup". A importação compara o arquivo com o aparelho antes de
+"Substituir por este arquivo" e deixa "Desfazer a importação".
 
 **Itens que leva**: painel com caixas de marcar, aberto pela ficha ou ao começar o combate. O que não cabe fica desligado e diz por quê.
 No combate, o painel do herói lista os itens levados.
@@ -205,7 +216,7 @@ número da carta de missão pessoal, sem mostrar o texto.
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
 
-**Ainda sem desenho**: evento, encerrar cenário. Monte com os componentes acima e me
+**Ainda sem desenho**: evento. Monte com os componentes acima e me
 mostre uma proposta antes de codificar.
 
 ## Movimento

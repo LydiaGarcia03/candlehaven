@@ -1,8 +1,8 @@
 /** Buying, selling and applying chests to a campaign. Each is one transaction from the stored state. */
 import { buyPrice, prosperityLevel, sellPrice, xpForLevel } from '../rules/campaign.ts'
 import type { ChestGains } from '../rules/chest-rewards.ts'
-import { buyRefusal, copiesInShop, designOrigin, lootOrigin, lootOutcome, type BuyRefusal, type SupplyItem } from '../rules/items.ts'
-import { db as defaultDb, type CandlehavenDb, type CharacterRow, type ChestApplied } from './database.ts'
+import { buyRefusal, copiesInShop, designOrigin, isLoot, lootOrigin, lootOutcome, type BuyRefusal, type SupplyItem } from '../rules/items.ts'
+import { db as defaultDb, type CandlehavenDb, type CharacterRow, type ChestApplied, type RevealRow } from './database.ts'
 
 const tables = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals]
 
@@ -73,10 +73,86 @@ export async function undoSell(characterId: string, item: SupplyItem, price: num
   })
 }
 
+const NOTHING_GIVEN = (): ChestApplied => ({ gold: 0, xp: 0, checkmarks: 0, items: [], sold: [], added: [] })
+
 /**
- * Applies an opened chest to the campaign, once. Gold, XP, checkmarks and items go to whoever opened it; an item they
- * already have is sold at once. Without a character, the items go to the shop. Undefined if not opened or already applied.
+ * Gives a chest's or a scenario's gains: gold, XP, checkmarks and items to the character, designs to the shop,
+ * scenarios to the list. An item they already have, or with no copy left, is sold at once; without a character the
+ * items go to the shop. `source` is the origin recorded: `chest:7`, `scenario:1`. Runs inside the caller's transaction.
  */
+export async function giveGains(
+  db: CandlehavenDb,
+  campaignId: string,
+  source: string,
+  characterId: string | undefined,
+  gains: ChestGains,
+  cards: readonly SupplyItem[],
+): Promise<ChestApplied> {
+  const now = Date.now()
+  const applied = NOTHING_GIVEN()
+  const campaign = await db.campaigns.get(campaignId)
+  const prosperity = prosperityLevel(campaign?.prosperityMarks ?? 0)
+  const add = async (kind: 'item' | 'scenario', id: string, origin: string) => {
+    const rowId = (await db.reveals.add({ campaignId, kind, contentId: id, at: now, origin })) as number
+    applied.added.push({ kind, id, rowId })
+  }
+
+  if (characterId !== undefined) {
+    Object.assign(applied, { characterId, gold: gains.gold, xp: gains.xp, checkmarks: gains.checkmarks })
+  }
+  for (const id of gains.items) {
+    const card = cards.find((c) => c.id === id)
+    // Each looted card is one more copy in the campaign, unless the prosperity already brought them all.
+    if (card?.unlockProsperity === undefined || card.unlockProsperity > prosperity) await add('item', id, source)
+    if (characterId === undefined || !card) continue
+    const character = await getOrThrow(db, characterId)
+    const outcome = lootOutcome(card, character.items, (await shopCopies(db, campaignId, card)) < 1)
+    if (outcome.kept) {
+      applied.items.push(id)
+      await db.characters.put({ ...character, items: [...character.items, id], updatedAt: now })
+    } else {
+      applied.sold.push(id)
+      applied.gold += outcome.gold
+    }
+  }
+  if (characterId !== undefined) {
+    const character = await getOrThrow(db, characterId)
+    await db.characters.put({
+      ...character,
+      gold: character.gold + applied.gold,
+      xp: character.xp + applied.xp,
+      checkmarks: character.checkmarks + applied.checkmarks,
+      updatedAt: now,
+    })
+  }
+  for (const id of gains.designs) {
+    const known = await revealOf(db, campaignId, 'item', id).toArray()
+    if (!known.some((r) => !isLoot(r.origin))) await add('item', id, designOrigin(source.replace('chest:', '')))
+  }
+  for (const id of gains.scenarios) {
+    if (!(await revealOf(db, campaignId, 'scenario', id).first())) await add('scenario', id, source)
+  }
+  return applied
+}
+
+/** Applies a chest already opened in the campaign, once, inside the caller's transaction. */
+export async function applyChestInside(
+  db: CandlehavenDb,
+  campaignId: string,
+  chestId: string,
+  characterId: string | undefined,
+  gains: ChestGains,
+  cards: readonly SupplyItem[],
+): Promise<ChestApplied | undefined> {
+  const chest = await revealOf(db, campaignId, 'chest', chestId).first()
+  if (!chest || chest.applied) return undefined
+  const applied = await giveGains(db, campaignId, lootOrigin(chestId), characterId, gains, cards)
+  await db.reveals.put({ ...chest, applied })
+  await db.campaigns.update(campaignId, { updatedAt: Date.now() })
+  return applied
+}
+
+/** Applies an opened chest to the campaign. Undefined if not opened or already applied. */
 export async function applyCampaignChest(
   campaignId: string,
   chestId: string,
@@ -85,52 +161,7 @@ export async function applyCampaignChest(
   cards: readonly SupplyItem[],
   db: CandlehavenDb = defaultDb,
 ): Promise<ChestApplied | undefined> {
-  return db.transaction('rw', tables(db), async () => {
-    const chest = await revealOf(db, campaignId, 'chest', chestId).first()
-    if (!chest || chest.applied) return undefined
-    const now = Date.now()
-    const applied: ChestApplied = { gold: 0, xp: 0, checkmarks: 0, items: [], sold: [], added: [] }
-
-    const reveal = async (kind: 'item' | 'scenario', id: string, origin: string) => {
-      if (await revealOf(db, campaignId, kind, id).first()) return
-      await db.reveals.add({ campaignId, kind, contentId: id, at: now, origin })
-      applied.added.push({ kind, id })
-    }
-
-    // The looted cards enter the campaign first: then, is there a copy left for this character?
-    for (const id of gains.items) await reveal('item', id, lootOrigin(chestId))
-    if (characterId !== undefined) {
-      const character = await getOrThrow(db, characterId)
-      applied.characterId = characterId
-      applied.gold = gains.gold
-      applied.xp = gains.xp
-      applied.checkmarks = gains.checkmarks
-      for (const id of gains.items) {
-        const card = cards.find((c) => c.id === id)
-        if (!card) continue
-        const outcome = lootOutcome(card, character.items, (await shopCopies(db, campaignId, card)) < 1)
-        if (outcome.kept) applied.items.push(id)
-        else {
-          applied.sold.push(id)
-          applied.gold += outcome.gold
-        }
-      }
-      await db.characters.put({
-        ...character,
-        gold: character.gold + applied.gold,
-        xp: character.xp + applied.xp,
-        checkmarks: character.checkmarks + applied.checkmarks,
-        items: [...character.items, ...applied.items],
-        updatedAt: now,
-      })
-    }
-    for (const id of gains.designs) await reveal('item', id, designOrigin(chestId))
-    for (const id of gains.scenarios) await reveal('scenario', id, `chest:${chestId}`)
-
-    await db.reveals.put({ ...chest, applied })
-    await db.campaigns.update(campaignId, { updatedAt: now })
-    return applied
-  })
+  return db.transaction('rw', tables(db), async () => applyChestInside(db, campaignId, chestId, characterId, gains, cards))
 }
 
 /**
@@ -144,12 +175,21 @@ export async function undoCampaignChest(campaignId: string, chestId: string, db:
     const { applied, ...opened } = chest
     const characters = await db.characters.where('campaignId').equals(campaignId).toArray()
     const character = characters.find((c) => c.id === applied.characterId)
-    const added = new Set(applied.added.filter((a) => a.kind === 'item').map((a) => a.id))
-    // Something this chest brought was bought by someone since: taking it back would leave them with an unknown item.
-    const elsewhere = characters.some((c) => c.items.some((id) => added.has(id) && !(c === character && applied.items.includes(id))))
-    if (elsewhere) return false
+    if (character && (character.gold < applied.gold || !applied.items.every((id) => character.items.includes(id)))) return false
+
+    const added: (ChestApplied['added'][number] & { rows: RevealRow[] })[] = []
+    for (const a of applied.added) added.push({ ...a, rows: await revealOf(db, campaignId, a.kind as 'item' | 'scenario', a.id).toArray() })
+    // The row this chest added; older records did not keep its ID.
+    const mine = added.flatMap((a) => a.rows.find((r) => (a.rowId === undefined ? true : r.id === a.rowId))?.id ?? [])
+    for (const { kind, id, rows } of added) {
+      if (kind !== 'item') continue
+      // Without this chest's copies, is there still one for everyone else who has the item?
+      const left = rows.filter((r) => r.id !== undefined && !mine.includes(r.id))
+      const holders = characters.filter((c) => c.items.includes(id) && !(c === character && applied.items.includes(id))).length
+      if (left.every((r) => isLoot(r.origin)) && holders > left.length) return false
+    }
+
     if (character) {
-      if (character.gold < applied.gold || !applied.items.every((id) => character.items.includes(id))) return false
       await db.characters.put({
         ...character,
         gold: character.gold - applied.gold,
@@ -159,7 +199,7 @@ export async function undoCampaignChest(campaignId: string, chestId: string, db:
         updatedAt: Date.now(),
       })
     }
-    for (const { kind, id } of applied.added) await db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, kind, id]).delete()
+    await db.reveals.bulkDelete(mine)
     await db.reveals.put(opened)
     return true
   })
