@@ -1,0 +1,70 @@
+# Compartilhar a campanha
+
+Quem criou a campanha manda um link. O amigo abre, diz o nome e passa a ter a campanha no aparelho dele, atualizada ao vivo.
+
+## Papéis
+
+| Papel | Pode |
+|---|---|
+| `owner` | Tudo: convidar, remover pessoas, parar de compartilhar |
+| `player` ("jogar junto") | Ver e alterar a campanha e o combate |
+| `viewer` ("acompanhar") | Só ver. A tela mostra os mesmos dados sem botões de alterar, com a lista "Acabou de acontecer" |
+
+O padrão ao convidar é `viewer`.
+
+## Convite
+
+- Link: `https://<usuario>.github.io/candlehaven/#/convite/<inviteId>`. O `inviteId` tem 128 bits aleatórios (`crypto.getRandomValues`).
+- Formas de enviar: `navigator.share`, copiar, ou QR na tela para quem está na mesa.
+- **No iPhone, o link abre no Safari, que guarda os dados separado do app instalado.** Por isso a tela do convite tem
+  "Copiar convite", e o app instalado tem "Entrar com convite", onde se cola o link. Teste esse caminho em um iPhone real.
+- Antes de entrar, a tela mostra só o nome da campanha e o papel do convite. Nada do conteúdo.
+
+## Firestore
+
+Identidade: login anônimo do Firebase, sem e-mail nem senha.
+
+```
+invites/{inviteId}                 campaignId, campaignName, role, revoked
+campaigns/{campaignId}             ownerUid, name, schemaVersion
+campaigns/{campaignId}/members/{uid}     name, role, inviteId, joinedAt
+campaigns/{campaignId}/entities/{id}     type, data, deleted, updatedAt, updatedBy
+campaigns/{campaignId}/events/{id}       kind, refs (IDs), createdAt, by
+```
+
+Regras de segurança (`firestore.rules`), negando tudo por padrão:
+
+- `campaigns` e subcoleções: ler só quem tem documento em `members`. Escrever em `entities` e `events` só `owner` e `player`.
+- `members/{uid}`: a pessoa cria só o próprio documento, e só com um `inviteId` existente, não revogado, da mesma campanha e com o
+  mesmo papel. Só o `owner` muda papéis ou remove pessoas.
+- `invites`: `get` para quem está autenticado, `list` nunca. Criar e revogar, só o `owner` da campanha.
+- Remover alguém também revoga o convite que a pessoa usou e gera outro. Sem isso, ela entraria de novo pelo mesmo link.
+- Cada regra tem teste de permissão e de negação, com `@firebase/rules-unit-testing` e o emulador do Firebase.
+
+A configuração web do Firebase não é segredo e pode ficar no repositório público: quem protege os dados são as regras.
+Nunca coloque no repositório chave de conta de serviço.
+
+## Sincronização
+
+- O Dexie continua sendo a fonte de verdade. Toda alteração grava nele primeiro e entra em uma fila (`outbox`) para envio.
+- Sem internet tudo funciona. Quando a conexão volta, a fila é enviada na ordem.
+- PV, XP, ouro e moedas vão como diferença (`increment`), para dois toques simultâneos não se anularem.
+  Os outros campos seguem "vale a última alteração", comparando `updatedAt` do servidor.
+- Agrupe os toques de até 500 ms em um só envio. O plano gratuito tem limite diário de leituras e escritas.
+- Assine só a campanha aberta na tela e cancele ao sair.
+- **Desfazer** reverte só a última ação feita neste aparelho e envia a reversão como alteração nova.
+- Indicador sempre visível: vela verde acesa "Ao vivo", vela apagada "Sem internet, visto às 16:38".
+- Versões diferentes do app: se o `schemaVersion` da campanha for maior que o do aparelho, bloqueie a escrita e peça para atualizar.
+
+## O que nunca sai do aparelho
+
+- Missão pessoal e objetivo de batalha. Remova-os antes de enviar e cubra com teste.
+- Configurações do aparelho.
+- Conteúdo do jogo: vão só IDs. Quem recebe lê o conteúdo da cópia do próprio app, passando por `src/reveal/`.
+
+As revelações são da campanha: se a mesa abriu o baú, quem acompanha também vê. Avise isso na tela do convite.
+
+## Parar de compartilhar
+
+O `owner` apaga entidades, eventos, membros e convites do Firestore. Cada pessoa mantém no aparelho uma cópia congelada.
+O login anônimo se perde se o app for desinstalado: quem volta entra com um convite novo, e o `owner` restaura o backup e compartilha de novo.

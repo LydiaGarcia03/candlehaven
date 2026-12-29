@@ -1,0 +1,194 @@
+# Design: luz de velas
+
+Direção visual aprovada. As imagens em `docs/telas/` são a referência: em dúvida, siga a imagem; em conflito, siga este texto.
+Foram desenhadas em 390 × 844. Os dados nelas são exemplos.
+
+| Tela | Imagem |
+|---|---|
+| Combate | `telas/1-combate.png` |
+| Baú fechado (e qualquer revelação) | `telas/2-bau-fechado.png` |
+| Campanha | `telas/3-campanha.png` |
+| Personagem | `telas/4-personagem.png` |
+| Regras | `telas/5-regras.png` |
+| Configurações | `telas/6-configuracoes.png` |
+| Compartilhar | `telas/7-compartilhar.png` |
+| Convite recebido | `telas/8-convite.png` |
+| Acompanhando ao vivo | `telas/9-acompanhando.png` |
+
+## Ideia central
+
+A mesa é escura e o app é a luz de velas sobre ela. A vela é o único enfeite, e sempre informa algo:
+
+| Uso | Inteira, acesa | Pela metade, acesa | Toco apagado |
+|---|---|---|---|
+| Elemento | Forte | Diminuindo | Inerte |
+| Marca de prosperidade ou de privilégio | Conquistada | não se aplica | Falta conquistar |
+| Conexão | Ao vivo (chama verde) | não se aplica | Sem internet |
+
+Só um bloco por tela usa a cor de destaque como fundo: a figura do turno, o cenário em andamento, a ficha aberta.
+
+## Tokens (`src/ui/theme.css`)
+
+```css
+@theme {
+  --color-ground: #2A1D36;      /* fundo */
+  --color-surface: #3D2C4C;     /* blocos */
+  --color-sunken: #1F1529;      /* campo de texto */
+  --color-line: #5C4870;        /* divisória interna, só decorativa */
+  --color-outline: #8D7499;     /* contorno de botão e campo, toco de vela */
+  --color-ink: #F6ECDD;         /* texto, cera */
+  --color-ink-soft: #DCCDE3;    /* texto secundário */
+  --color-accent: #F2B84B;      /* trocado pela opção "Cor da vela" */
+  --color-on-accent: #2A1D36;   /* texto sobre destaque ou cera */
+  --color-elite: #E9C97A;       /* monstro de elite */
+  --color-poison: #35592F;
+  --color-on-poison: #F4FBEF;
+  --color-live: #A9D18B;        /* chama "ao vivo" */
+  --color-on: #5E8F55;          /* chave ligada */
+
+  --color-fire: #FF7A4D;  --color-water: #8FD6F5;  --color-air: #D5DDE6;
+  --color-earth: #A6CF6E; --color-light: #FFE06B;  --color-dark: #B58BF0;
+
+  --font-display: 'Grenze Gotisch', serif;
+  --font-body: 'Alegreya Sans', sans-serif;
+
+  --radius-base: 6px;
+  --radius-hero: 6px 6px 28px 6px;
+}
+```
+
+- As quatro cores de vela passam de 7:1 com `--color-on-accent`. Cor nova só entra se passar de 4,5:1.
+- `--color-line` não tem contraste para indicar algo sozinha: use só em divisória.
+- Sem sombras, gradientes, texturas ou emojis. Profundidade vem da diferença entre fundo e superfície.
+
+## Tipografia
+
+Tamanhos em `rem`, para o ajuste de tamanho funcionar mudando só a raiz: menor 14,5 px, médio 16 px, maior 18,5 px.
+Valores abaixo no tamanho médio, como tamanho/altura da linha.
+
+| Papel | Fonte e peso | Tamanho |
+|---|---|---|
+| Vida da figura do turno | display 700 | 76/64 |
+| Título de revelação ("Baú 7") | display 500 | 60/58 |
+| Nome na ficha | display 700 | 48/46 |
+| Título de tela | display 500 | 38–40/40 |
+| Nome em bloco de destaque | display 700 | 36–40/38 |
+| Vida em bloco comum | display 700 | 36–42/38 |
+| Nome em bloco comum | display 500 | 25–27/28 |
+| Botão principal | body 800 | 20/24 |
+| Botão, marcador, rótulo forte | body 700 | 17–18/22 |
+| Texto corrido | body 500 | 18–19/25 |
+| Texto de apoio | body 500 | 16–17/21 |
+| Nome do elemento, menu inferior | body 700 | 14/17 |
+
+- Nada abaixo de 14 px. Só a primeira letra das frases em maiúscula; sem texto todo em caixa alta.
+- A fonte display nunca aparece em frases, só em nomes, títulos curtos e números.
+- A opção "Fonte" troca `--font-display` e `--font-body` juntas:
+  Gótica (Grenze Gotisch + Alegreya Sans), Clássica (Alegreya nas duas), Simples (Alegreya Sans nas duas),
+  Fácil de ler (Atkinson Hyperlegible nas duas).
+
+## Espaço e toque
+
+- Margem lateral da tela 18 px. Entre blocos, 12–14 px. Dentro do bloco, 14–16 px. Entre botões vizinhos, 8 px.
+- Toque mínimo 48 × 48 px. Vida da figura do turno: botões de 60 px. Botão principal: 54–58 px. Segurar para revelar: 76 px.
+- Botão principal sempre no fim da tela, largura toda, canto `--radius-hero` com 22 px. Some a área segura do iPhone (`env(safe-area-inset-bottom)`).
+- Acima de 480 px de largura, centralize o conteúdo com no máximo 480 px.
+
+## Componentes (`src/ui/`)
+
+**`Candle`**: `state: 'strong' | 'waning' | 'inert'`, `color`, `label`. É a peça principal.
+
+```tsx
+const TOP = { strong: 36, waning: 66, inert: 86 }
+const lit = state !== 'inert'
+const y = TOP[state]
+<svg viewBox="0 0 44 104" aria-hidden="true">
+  {lit && (
+    <g transform={`translate(0 ${y - 3})`}>
+      <path d="M22 -28C28 -19 31 -14 31 -9a9 9 0 0 1-18 0c0-5 4-9 9-19z" fill={color} />
+      <path d="M22 -14c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 2-4 4-8z" fill="#FFF6E0" />
+    </g>
+  )}
+  <path d={`M11 98V${y + 3}q0-3 3-3h16q3 0 3 3v${lit ? 14 : 2}q0 3-3 3V98z`} fill={lit ? 'var(--color-ink)' : 'var(--color-outline)'} />
+  <rect x="6" y="98" width="32" height="5" rx="2" fill="var(--color-outline)" />
+</svg>
+```
+
+- Elemento: 44 × 104 px, nome embaixo, a coluna toda é o botão. Marca: 36 × 76 px, sem nome. Conexão: 26 × 54 px.
+- Toque no elemento: inerte → forte → diminuindo → inerte. Fim da rodada diminui todos juntos.
+- `aria-label` com nome e estado: "Fogo: forte".
+
+**`HeroPanel`**: fundo `accent`, texto `on-accent`, `--radius-hero`. **`Panel`**: fundo `surface`, raio 6 px.
+
+**`HpControl`**: − à esquerda, número, + à direita. Botões redondos cor `ground`. Segurar repete a ação.
+Em 0, o número continua visível e o bloco oferece "Exausto" ou "Derrotado".
+
+**`FoeTile`**: grade de 3 por linha. Fundo `ink` (normal) ou `elite` (elite), texto `on-accent`. Mostra "Elite 2" ou "Normal 4", vida e um
+atributo. Toque tira 1 de vida. Segurar abre o painel com +, condições e atributos completos.
+
+**`Chip`**: 48 px de altura, raio 6 px. Ligado: preenchido. Desligado: só contorno de 2 px. Condição negativa tem cor própria; positiva usa `ink`.
+Várias condições quebram linha. Toque abre a explicação, com o botão de remover.
+
+**`Button`**: principal (fundo `accent` ou `ink`), secundário (contorno `outline` de 2 px), texto (cor `accent`, sem fundo).
+
+**`HoldToReveal`**: botão de 76 px, segurar por 800 ms. O fundo preenche da esquerda para a direita enquanto segura; soltar antes cancela.
+Leitor de tela e teclado: um toque abre a pergunta "Revelar?" com confirmar e cancelar.
+
+**`BottomNav`**: Campanha, Personagens, Combate, Regras. Bloco `surface` com 4 colunas; o item atual tem fundo `accent`. Ícones de traço de 2 px.
+Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-se à campanha pelo título da rodada.
+
+**`Toggle`**, **`Segmented`** (tamanho, papel do convite), **`Swatch`** (cor da vela): seleção sempre com contorno claro, não só cor.
+
+## Telas
+
+**Combate**, de cima para baixo:
+1. "Rodada 3", cenário e nível; à direita, desfazer e regras.
+2. Figura do turno em `HeroPanel`: nome, iniciativa, vida, condições, XP e moedas.
+3. Os próximos na ordem de iniciativa, em `Panel`. Quem já jogou vai para o fim, mais apagado.
+4. Seis velas dos elementos.
+5. "Encerrar turno do Bruto". No último turno, vira "Encerrar rodada".
+
+A lista rola; velas e botão ficam fixos embaixo. Antes de cada rodada, uma tela pede a iniciativa de cada figura.
+Com muitos grupos, os que não estão no turno encolhem para uma linha com nome, iniciativa e vida.
+
+**Revelação**: baú de vela acesa, número, uma frase e `HoldToReveal`. Depois de abrir: conteúdo em `HeroPanel` e o botão "Aplicar à campanha".
+Mesma tela para classe, envelope e recompensa de cenário, trocando desenho e texto.
+
+**Campanha**: cenário em andamento em destaque; personagens; prosperidade em velas; reputação em régua de −20 a +20; compartilhar.
+Engrenagem de configurações no topo.
+
+**Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; privilégios em velas; itens com "Ir à loja";
+missão pessoal tracejada, com "Segure para ver".
+
+**Regras**: busca, categorias e a regra aberta em destaque, com "Agora: Bruto está envenenado" quando se aplica ao combate.
+
+**Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
+
+**Ainda sem desenho**: loja, evento, encerrar cenário, criar personagem, escolher cartas, subir de nível. Monte com os componentes acima e me
+mostre uma proposta antes de codificar.
+
+## Movimento
+
+Só em resposta a um toque ou mudança real: vela acende ou diminui (250 ms), número de vida troca (150 ms), `HoldToReveal` preenche.
+A chama não fica piscando. Com `prefers-reduced-motion`, a troca é imediata.
+
+## Texto da interface
+
+- Frases curtas, em voz ativa: "Abrimos a porta", "Encerrar turno do Bruto". O botão diz o que acontece.
+- Os termos do jogo seguem o glossário de `docs/regras.md`.
+- Tela vazia convida a agir: "Nenhum personagem ainda. Crie o primeiro." Erro diz o que houve e como resolver.
+
+## Nome e ícone
+
+O app se chama **Candlehaven**, igual embaixo do ícone (`short_name`). No topo das telas aparece o nome da campanha, não o do app.
+
+Vela branca com chama âmbar e base lilás, sobre `#3D2C4C`. Os arquivos já estão prontos em `docs/icone/`; copie para `public/`:
+
+| Arquivo | Uso |
+|---|---|
+| `icon.svg` | Favicon |
+| `icon-192.png`, `icon-512.png` | Manifesto, `purpose: any` |
+| `icon-maskable-512.png` | Manifesto, `purpose: maskable` |
+| `apple-touch-icon.png` | Tela de início do iPhone |
+
+No manifesto, `theme_color` e `background_color` são `#2A1D36`. O ícone não muda com a opção "Cor da vela".
