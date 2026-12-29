@@ -48,6 +48,19 @@
     user-select: none;
   }
 
+  /* On a touch screen, holding or dragging over text must not select it. Fields stay as they are. */
+  @media (pointer: coarse) {
+    body {
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    input,
+    textarea {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+  }
+
   button:disabled {
     cursor: not-allowed;
   }
