@@ -1,25 +1,32 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { addCampaignReveal, campaignCharacters, getCampaign } from '../../db/campaigns.ts'
+import type { CharacterRow } from '../../db/database.ts'
 import { startRun } from '../../db/runs.ts'
 import type { RevealRef } from '../../reveal/index.ts'
-import { createCombat, openRoom, type CombatMode, type CombatState } from '../../rules/combat.ts'
+import { createCombat, openRoom, type CombatMode, type CombatState, type NewHero } from '../../rules/combat.ts'
 import { DIFFICULTIES, MAX_LEVEL, MIN_LEVEL, recommendedLevel, type Difficulty } from '../../rules/scenario-level.ts'
 import { Button } from '../../ui/Button.tsx'
 import { HoldToReveal } from '../../ui/HoldToReveal.tsx'
+import { IconButton, TrashIcon } from '../../ui/icons.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Panel } from '../../ui/Panel.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Toggle } from '../../ui/Toggle.tsx'
-import { heroMaxHp, roomMonsters, runDiscoveries, scenarioRooms, useGate, type UnknownHealth } from './content.ts'
+import { useCampaignScenarios } from '../campaign/content.ts'
+import { ORIGIN_BY_NUMBER } from '../campaign/scenarios.ts'
 import { AskHealth } from './AskHealth.tsx'
+import { heroMaxHp, roomMonsters, runDiscoveries, scenarioRooms, useGate, type UnknownHealth } from './content.ts'
 import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
-import { IconButton, TrashIcon } from '../../ui/icons.tsx'
 import { Stepper } from './Stepper.tsx'
 
 const DIFFICULTY_LABELS: Record<Difficulty, string> = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', veryHard: 'Muito difícil' }
 
 interface HeroDraft {
+  characterId?: string
   classId: string
   name: string
   level: number
@@ -27,20 +34,31 @@ interface HeroDraft {
 
 const MAX_HEROES = 4
 
-/** Set up a one-off fight: scenario, heroes, difficulty and mode. */
-export function StartCombat() {
+/**
+ * Set up a fight: scenario, heroes, difficulty and mode. Without a campaign it is a one-off scenario, whose
+ * discoveries count only for it. With one, the heroes are the campaign's characters, the scenarios are those
+ * to play, and a scenario unlocked by number is recorded in the campaign.
+ */
+export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
+  const navigate = useNavigate()
   const [reveals, setReveals] = useState<RevealRef[]>([])
-  const gate = useGate(useMemo(() => runDiscoveries(reveals), [reveals]))
-  const [scenarioId, setScenarioId] = useState('1')
-  const [heroDrafts, setHeroDrafts] = useState<HeroDraft[]>([])
+  const localGate = useGate(useMemo(() => runDiscoveries(reveals), [reveals]))
+  const campaignScenarios = useCampaignScenarios(campaignId ?? '')
+  const campaign = useLiveQuery(async () => (campaignId ? ((await getCampaign(campaignId)) ?? null) : null), [campaignId])
+  const characters = useLiveQuery(async (): Promise<CharacterRow[]> => (campaignId ? campaignCharacters(campaignId) : []), [campaignId])
+  const gate = campaignId ? campaignScenarios?.gate : localGate
+  const [pickedScenario, setScenarioId] = useState<string>()
+  const [drafts, setDrafts] = useState<HeroDraft[]>([])
+  const [benched, setBenched] = useState<string[]>([])
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [solo, setSolo] = useState(false)
   const [mode, setMode] = useState<CombatMode>('tracking')
   const [levelOverride, setLevelOverride] = useState<number>()
   const [asking, setAsking] = useState<'number' | { reveal: string } | undefined>()
+  const [notice, setNotice] = useState<string>()
   const [pending, setPending] = useState<{ state: CombatState; unknown: UnknownHealth[] }>()
 
-  if (!gate) {
+  if (!gate || !characters || (campaignId && !campaign)) {
     return (
       <Screen title="Começar combate">
         <p className="text-body text-ink-soft" role="status">
@@ -50,19 +68,25 @@ export function StartCombat() {
     )
   }
 
-  const scenarios = gate.listScenarios()
+  const openIds = campaignScenarios?.rows.filter((r) => r.situation === 'open').map((r) => r.id) ?? []
+  const scenarios = gate.listScenarios().filter((s) => !campaignId || openIds.includes(s.id))
+  const scenarioId = pickedScenario ?? (campaignId ? (scenarios[0]?.id ?? '') : '1')
+  const heroes: HeroDraft[] = campaignId
+    ? characters
+        .filter((c) => !benched.includes(c.id))
+        .map((c) => ({ characterId: c.id, classId: c.classId, name: c.name, level: c.level }))
+    : drafts
   const classes = gate.listClasses().flatMap((c) => (c.locked ? [] : [c.content]))
-  const recommended = recommendedLevel(heroDrafts.map((h) => h.level), difficulty)
+  const recommended = recommendedLevel(heroes.map((h) => h.level), difficulty)
   const level = levelOverride ?? recommended
   const scenario = gate.scenario(scenarioId)
-  const ready = heroDrafts.length > 0 && !scenario.locked
+  const ready = heroes.length > 0 && heroes.length <= MAX_HEROES && !scenario.locked && (!campaignId || openIds.includes(scenarioId))
 
   const addHero = (classId: string) => {
     const c = classes.find((x) => x.name === classId)
-    setHeroDrafts((list) => [...list, { classId, name: c?.label ?? classId, level: 1 }])
+    setDrafts((list) => [...list, { classId, name: c?.label ?? classId, level: 1 }])
   }
-  const updateHero = (index: number, change: Partial<HeroDraft>) =>
-    setHeroDrafts((list) => list.map((h, i) => (i === index ? { ...h, ...change } : h)))
+  const updateHero = (index: number, change: Partial<HeroDraft>) => setDrafts((list) => list.map((h, i) => (i === index ? { ...h, ...change } : h)))
 
   const build = (entered: Record<string, number> = {}) => {
     if (scenario.locked) return
@@ -72,7 +96,8 @@ export function StartCombat() {
       level,
       difficulty,
       solo,
-      heroes: heroDrafts.map((h) => ({
+      heroes: heroes.map((h): NewHero => ({
+        ...(h.characterId === undefined ? {} : { characterId: h.characterId }),
         classId: h.classId,
         name: h.name.trim() || h.classId,
         level: h.level,
@@ -80,81 +105,139 @@ export function StartCombat() {
       })),
       reveals,
     })
-    const ctx = { level, solo, characterCount: heroDrafts.length }
+    const ctx = { level, solo, characterCount: heroes.length }
     const unknown: UnknownHealth[] = []
-    for (const room of scenarioRooms(scenario.content, heroDrafts.length).filter((r) => r.initial)) {
+    for (const room of scenarioRooms(scenario.content, heroes.length).filter((r) => r.initial)) {
       const prepared = roomMonsters(gate, room, ctx, entered)
       unknown.push(...prepared.unknown)
       state = openRoom(state, room.id, prepared.monsters)
     }
     if (unknown.length > 0) setPending({ state, unknown })
-    else void startRun(state)
+    else void startRun(state, campaignId).then(() => navigate('/combate'))
+  }
+
+  const pickNumber = (n: number) => {
+    const id = String(n)
+    setNotice(undefined)
+    if (!gate.scenarioExists(id)) {
+      setAsking(undefined)
+      setNotice(`Não há cenário ${id} na campanha principal. Confira o número.`)
+    } else if (!gate.scenario(id).locked) {
+      setAsking(undefined)
+      if (campaignId && !openIds.includes(id)) setNotice(`O cenário ${id} já está na lista, mas não está para jogar.`)
+      else setScenarioId(id)
+    } else setAsking({ reveal: id })
+  }
+
+  const reveal = (id: string) => {
+    setAsking(undefined)
+    if (campaignId) void addCampaignReveal(campaignId, { kind: 'scenario', id }, ORIGIN_BY_NUMBER)
+    else setReveals((list) => [...list, { kind: 'scenario', id }])
+    setScenarioId(id)
   }
 
   return (
-    <Screen title="Começar combate" subtitle="Cenário avulso: o que for descoberto vale só para esta partida.">
+    <Screen
+      title="Começar combate"
+      subtitle={
+        campaign
+          ? `${campaign.name} · o que for descoberto vale para a campanha`
+          : 'Cenário avulso: o que for descoberto vale só para esta partida.'
+      }
+      {...(campaignId ? { back: { to: `/campanha/${campaignId}`, label: 'Voltar à campanha' } } : {})}
+    >
       <Panel className="flex flex-col gap-3">
         <h2 className="text-strong font-bold">Cenário</h2>
-        <Segmented
-          label="Cenário"
-          columns={1}
-          options={scenarios.map((s) => ({ value: s.id, label: `${s.id}. ${s.content.name}` }))}
-          value={scenarioId}
-          onChange={setScenarioId}
-          optionClassName="bg-ground text-ink text-left"
-        />
+        {scenarios.length === 0 ? (
+          <p className="text-body">Nenhum cenário para jogar agora.</p>
+        ) : (
+          <Segmented
+            label="Cenário"
+            columns={1}
+            options={scenarios.map((s) => ({ value: s.id, label: `${s.id}. ${s.content.name}` }))}
+            value={scenarioId}
+            onChange={setScenarioId}
+            optionClassName="bg-ground text-ink text-left"
+          />
+        )}
         <Button variant="secondary" onClick={() => setAsking('number')}>
           Liberar cenário pelo número
         </Button>
-        {scenario.locked && (
+        {notice && (
           <p className="text-support text-ink-soft" role="status">
-            Não há cenário {scenarioId} na campanha principal. Confira o número.
+            {notice}
           </p>
         )}
       </Panel>
 
-      <Panel className="flex flex-col gap-3">
-        <h2 className="text-strong font-bold">Heróis</h2>
-        {heroDrafts.length === 0 && <p className="text-body text-ink-soft">Nenhum herói ainda. Escolha a classe do primeiro.</p>}
-        {heroDrafts.map((hero, index) => (
-          <div key={index} className="flex flex-col gap-2 rounded-base bg-ground p-3">
-            <div className="flex items-end gap-2">
-              <label className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="text-support text-ink-soft">
-                  {classes.find((c) => c.name === hero.classId)?.label ?? hero.classId}: nome
+      {campaignId ? (
+        <Panel className="flex flex-col gap-1">
+          <h2 className="pb-1 text-strong font-bold">Quem vai</h2>
+          {characters.length === 0 && <p className="text-body">Nenhum personagem nesta campanha. Crie na aba Personagens.</p>}
+          {characters.map((c) => {
+            const going = !benched.includes(c.id)
+            return (
+              <button
+                key={c.id}
+                type="button"
+                role="checkbox"
+                aria-checked={going}
+                onClick={() => setBenched((list) => (going ? [...list, c.id] : list.filter((id) => id !== c.id)))}
+                className="flex min-h-main items-center gap-3 border-b border-line text-left text-ink last:border-b-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex size-7 shrink-0 items-center justify-center rounded-base border-2 font-bold ${going ? 'border-accent bg-accent text-on-accent' : 'border-outline'}`}
+                >
+                  {going ? '✓' : ''}
                 </span>
-                <input
-                  value={hero.name}
-                  onChange={(event) => updateHero(index, { name: event.target.value })}
-                  className="min-h-touch w-full rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
-                />
-              </label>
-              <IconButton aria-label={`Tirar ${hero.name || 'herói'}`} className="text-ink-soft" onClick={() => setHeroDrafts((list) => list.filter((_, i) => i !== index))}>
-                <TrashIcon />
-              </IconButton>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-strong font-bold">{c.name}</span>
+                  <span className="block text-support text-ink-soft">{[c.player, `nível ${c.level}`].filter(Boolean).join(' · ')}</span>
+                </span>
+              </button>
+            )
+          })}
+          {heroes.length > MAX_HEROES && <p className="text-support">No máximo {MAX_HEROES} heróis por cenário.</p>}
+        </Panel>
+      ) : (
+        <Panel className="flex flex-col gap-3">
+          <h2 className="text-strong font-bold">Heróis</h2>
+          {drafts.length === 0 && <p className="text-body text-ink-soft">Nenhum herói ainda. Escolha a classe do primeiro.</p>}
+          {drafts.map((hero, index) => (
+            <div key={index} className="flex flex-col gap-2 rounded-base bg-ground p-3">
+              <div className="flex items-end gap-2">
+                <label className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="text-support text-ink-soft">{classes.find((c) => c.name === hero.classId)?.label ?? hero.classId}: nome</span>
+                  <input
+                    value={hero.name}
+                    onChange={(event) => updateHero(index, { name: event.target.value })}
+                    className="min-h-touch w-full rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
+                  />
+                </label>
+                <IconButton aria-label={`Tirar ${hero.name || 'herói'}`} className="text-ink-soft" onClick={() => setDrafts((list) => list.filter((_, i) => i !== index))}>
+                  <TrashIcon />
+                </IconButton>
+              </div>
+              <Stepper label="Nível" value={hero.level} min={1} max={9} onChange={(value) => updateHero(index, { level: value })} />
             </div>
-            <Stepper
-              label="Nível"
-              value={hero.level}
-              min={1}
-              max={9}
-              onChange={(value) => updateHero(index, { level: value })}
-            />
-          </div>
-        ))}
-        {heroDrafts.length < MAX_HEROES && (
-          <div className="flex flex-col gap-2">
-            <p className="text-support text-ink-soft">Adicionar herói:</p>
-            <div className="grid grid-cols-2 gap-2">
-              {classes.filter((c) => !heroDrafts.some((h) => h.classId === c.name)).map((c) => (
-                <Button key={c.name} variant="secondary" onClick={() => addHero(c.name)}>
-                  {c.label}
-                </Button>
-              ))}
+          ))}
+          {drafts.length < MAX_HEROES && (
+            <div className="flex flex-col gap-2">
+              <p className="text-support text-ink-soft">Adicionar herói:</p>
+              <div className="grid grid-cols-2 gap-2">
+                {classes
+                  .filter((c) => !drafts.some((h) => h.classId === c.name))
+                  .map((c) => (
+                    <Button key={c.name} variant="secondary" onClick={() => addHero(c.name)}>
+                      {c.label}
+                    </Button>
+                  ))}
+              </div>
             </div>
-          </div>
-        )}
-      </Panel>
+          )}
+        </Panel>
+      )}
 
       <Panel className="flex flex-col gap-3">
         <h2 className="text-strong font-bold">Dificuldade</h2>
@@ -188,38 +271,17 @@ export function StartCombat() {
 
       <div className="mt-auto pt-2">
         <Button main disabled={!ready} onClick={() => build()}>
-          {heroDrafts.length === 0 ? 'Adicione um herói' : 'Começar combate'}
+          {heroes.length === 0 ? 'Adicione um herói' : campaignId ? `Começar o cenário ${scenarioId}` : 'Começar combate'}
         </Button>
       </div>
 
       {asking === 'number' && (
-        <NumberPad
-          title="Liberar cenário"
-          maxDigits={3}
-          confirmLabel={(n) => `Cenário ${n}`}
-          onClose={() => setAsking(undefined)}
-          onConfirm={(n) => {
-            const id = String(n)
-            if (!gate.scenario(id).locked) {
-              setScenarioId(id)
-              setAsking(undefined)
-            } else setAsking({ reveal: id })
-          }}
-        />
+        <NumberPad title="Liberar cenário" maxDigits={3} confirmLabel={(n) => `Cenário ${n}`} onClose={() => setAsking(undefined)} onConfirm={pickNumber} />
       )}
       {typeof asking === 'object' && (
         <Sheet title={`Cenário ${asking.reveal}`} onClose={() => setAsking(undefined)}>
           <p className="text-body">Liberado por outro cenário, baú ou evento? Revelar mostra o nome, as regras e as salas.</p>
-          <HoldToReveal
-            label="Segure para liberar"
-            question={`Liberar o cenário ${asking.reveal}?`}
-            onReveal={() => {
-              const id = asking.reveal
-              setAsking(undefined)
-              setReveals((list) => [...list, { kind: 'scenario', id }])
-              setScenarioId(id)
-            }}
-          />
+          <HoldToReveal label="Segure para liberar" question={`Liberar o cenário ${asking.reveal}?`} onReveal={() => reveal(asking.reveal)} />
         </Sheet>
       )}
       {pending && (

@@ -5,7 +5,9 @@
 import type { Discoveries, RevealRef } from '../reveal/types.ts'
 import {
   advanceToProsperity,
+  canLevelUp,
   clampReputation,
+  extraAbilityCards,
   MAX_CHARACTER_LEVEL,
   maxStartingLevel,
   minCheckmarks,
@@ -196,6 +198,43 @@ export async function advanceToCampaignProsperity(characterId: string, db: Candl
     await db.characters.put({ ...character, ...next, updatedAt: Date.now() })
     return true
   })
+}
+
+/**
+ * Levels a character up by one (only when the XP allows it), adding the new ability card when one is given.
+ * Returns false when the XP does not reach the next level.
+ */
+export async function levelUpCharacter(characterId: string, cardId: string | undefined, db: CandlehavenDb = defaultDb): Promise<boolean> {
+  return db.transaction('rw', db.characters, async () => {
+    const character = await db.characters.get(characterId)
+    if (!character || !canLevelUp(character.level, character.xp)) return false
+    const cards = cardId === undefined || character.cards.includes(cardId) ? character.cards : [...character.cards, cardId]
+    await db.characters.put({ ...character, level: character.level + 1, cards, updatedAt: Date.now() })
+    return true
+  })
+}
+
+/** Adds an ability card chosen for a level already reached (after advancing with the prosperity). */
+export async function addCharacterCard(characterId: string, cardId: string, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', db.characters, async () => {
+    const character = await db.characters.get(characterId)
+    if (!character || character.cards.includes(cardId) || character.cards.length >= extraAbilityCards(character.level)) return
+    await db.characters.put({ ...character, cards: [...character.cards, cardId], updatedAt: Date.now() })
+  })
+}
+
+export async function getCharacter(id: string, db: CandlehavenDb = defaultDb): Promise<CharacterRow | undefined> {
+  return db.characters.get(id)
+}
+
+/** Opening a campaign makes it the current one: the Personagens tab and the list follow it. */
+export async function openCampaign(id: string, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.campaigns.update(id, { updatedAt: Date.now() })
+}
+
+/** The campaign opened last, if any. */
+export async function currentCampaign(db: CandlehavenDb = defaultDb): Promise<CampaignRow | undefined> {
+  return (await listCampaigns(db))[0]
 }
 
 /** Removes a campaign with everything in it: reveals, characters, progress and fights. The screen confirms first. */

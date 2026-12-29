@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { act, currentRun } from '../../db/runs.ts'
 import type { RunRow } from '../../db/database.ts'
@@ -13,7 +13,7 @@ import { HoldToReveal } from '../../ui/HoldToReveal.tsx'
 import { renderMarkup } from '../../ui/markup.ts'
 import { HeroPanel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
-import { runDiscoveries, useGate } from './content.ts'
+import { useRunGate } from './content.ts'
 
 const LOADING = 'loading'
 
@@ -37,7 +37,7 @@ export function ChestScreen() {
 
 function Chest({ run, chestId }: { run: RunRow; chestId: string }) {
   const state = run.state
-  const gate = useGate(useMemo(() => runDiscoveries(state.reveals), [state.reveals]))
+  const gate = useRunGate(run)
   const party = heroes(state)
   const [heroKey, setHeroKey] = useState(party[0]?.key ?? '')
   if (!gate) return null

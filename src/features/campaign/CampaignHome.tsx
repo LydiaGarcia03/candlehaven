@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, updateCampaign } from '../../db/campaigns.ts'
+import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, openCampaign, updateCampaign } from '../../db/campaigns.ts'
 import { activeRun } from '../../db/runs.ts'
 import { MAX_REPUTATION, MIN_REPUTATION, nextLevelXp, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
 import { Button } from '../../ui/Button.tsx'
@@ -26,6 +26,10 @@ export function CampaignHome() {
     return active?.campaignId === campaignId ? active : null
   }, [campaignId])
   const [options, setOptions] = useState(false)
+  // Opening a campaign makes it the current one (Personagens follows it).
+  useEffect(() => {
+    if (campaignId) void openCampaign(campaignId)
+  }, [campaignId])
 
   if (campaign === null) {
     return (
@@ -120,9 +124,14 @@ function ScenariosBlock({ campaignId, hero = false }: { campaignId: string; hero
           <h2 className="font-display text-hero-name font-bold">Cenários</h2>
           <p className="text-support">{line}</p>
         </div>
-        <Link to={to} className={buttonClasses({ tone: 'ground' })}>
-          Ver cenários
-        </Link>
+        <div className="grid grid-cols-2 gap-2">
+          <Link to={to} className="inline-flex min-h-touch items-center justify-center rounded-base border-2 border-on-accent px-3 text-center text-strong font-bold text-on-accent">
+            Ver cenários
+          </Link>
+          <Link to={`/campanha/${campaignId}/combate`} className={buttonClasses({ tone: 'ground' })}>
+            Começar combate
+          </Link>
+        </div>
       </HeroPanel>
     )
   }

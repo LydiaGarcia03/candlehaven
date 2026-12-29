@@ -1,0 +1,86 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { useParams } from 'react-router'
+import { getCharacter, updateCharacter } from '../../db/campaigns.ts'
+import { cardPool, toggleHandCard } from '../../rules/character.ts'
+import { Screen } from '../../ui/Screen.tsx'
+import { Segmented } from '../../ui/Segmented.tsx'
+import { useCampaignGate } from '../campaign/content.ts'
+import { cardLevel, classView } from './content.ts'
+
+type Filter = 'all' | 'in' | 'out'
+
+/** Choose the cards for the hand from the pool. Each tap saves. */
+export function HandScreen() {
+  const { characterId = '' } = useParams()
+  const character = useLiveQuery(() => getCharacter(characterId), [characterId])
+  const gate = useCampaignGate(character?.campaignId)
+  const [filter, setFilter] = useState<Filter>('all')
+  if (!character || !gate) return null
+  const view = classView(gate, character.classId)
+  if (!view) return null
+
+  const hand = character.hand ?? []
+  const pool = cardPool(view.abilities, character.cards)
+  const shown = pool.filter((card) => {
+    const inHand = hand.includes(String(card.cardId))
+    return filter === 'all' || (filter === 'in' ? inHand : !inHand)
+  })
+
+  return (
+    <Screen
+      title="Cartas da mão"
+      subtitle={`${character.name} · nível ${character.level}`}
+      back={{ to: `/personagens/${character.id}`, label: 'Voltar à ficha' }}
+    >
+      <Segmented
+        label="Mostrar"
+        options={[
+          { value: 'all', label: 'Todas' },
+          { value: 'in', label: 'Na mão' },
+          { value: 'out', label: 'Fora' },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
+      <ul className="border-t border-line">
+        {shown.map((card) => {
+          const id = String(card.cardId)
+          const on = hand.includes(id)
+          const full = !on && hand.length >= view.handSize
+          return (
+            <li key={id} className="border-b border-line">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                disabled={full}
+                onClick={() => void updateCharacter(character.id, (row) => ({ hand: [...toggleHandCard(row.hand ?? [], id, view.handSize)] }))}
+                className="flex min-h-main w-full items-center gap-3 py-1 text-left text-ink disabled:opacity-50"
+              >
+                <span
+                  className={`flex size-7 shrink-0 items-center justify-center rounded-base border-2 font-bold ${
+                    on ? 'border-accent bg-accent text-on-accent' : 'border-outline'
+                  }`}
+                  aria-hidden="true"
+                >
+                  {on ? '✓' : ''}
+                </span>
+                <span className="min-w-0 flex-1 text-body font-bold">{card.label}</span>
+                <span className="text-support text-ink-soft">
+                  nível {cardLevel(card)} · {card.initiative}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="sticky bottom-0 mt-auto flex items-center gap-3 border-t border-line bg-ground pt-3" role="status">
+        <span className="flex-1 text-strong font-bold">
+          {hand.length} de {view.handSize} na mão
+        </span>
+        <span className="text-support text-ink-soft">Salva a cada toque</span>
+      </div>
+    </Screen>
+  )
+}

@@ -133,6 +133,7 @@ describe('locked class', () => {
     expect(view.label).toBe('Classe secreta A')
     expect(view.abilities.map((a) => a.label)).toEqual(['Segredo da caixa A'])
     expect(view.stats[0]?.health).toBe(6)
+    expect(view.perkLabels).toEqual({ 'data.custom.gh-box-a-perk': 'Privilégio secreto da caixa A' })
   })
 })
 

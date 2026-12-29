@@ -1,12 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import { act as saveAction, currentRun } from '../../db/runs.ts'
 import { heroes, type CombatState } from '../../rules/combat.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import { CombatBoard } from './CombatBoard.tsx'
 import { CombatContext, type CombatContextValue } from './combat-context.ts'
 import { CombatSummary } from './CombatSummary.tsx'
-import { runDiscoveries, useGate } from './content.ts'
+import { useRunGate } from './content.ts'
 import { InitiativeStep } from './InitiativeStep.tsx'
 import { StartCombat } from './StartCombat.tsx'
 
@@ -22,7 +22,7 @@ export function CombatScreen() {
 
 function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRun>>> }) {
   const state = run.state
-  const gate = useGate(useMemo(() => runDiscoveries(state.reveals), [state.reveals]))
+  const gate = useRunGate(run)
   const runId = run.id
   const act = useCallback((label: string, change: (s: CombatState) => CombatState) => {
     void saveAction(runId, label, change)

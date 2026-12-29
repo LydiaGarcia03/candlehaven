@@ -110,6 +110,8 @@ export interface AbilityCardView {
 
 export interface ClassView extends ClassSource {
   label: string
+  /** Texts of the custom perks, by the label key their markup names. */
+  perkLabels: Record<string, string>
   abilities: AbilityCardView[]
 }
 

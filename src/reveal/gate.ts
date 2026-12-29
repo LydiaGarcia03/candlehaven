@@ -215,6 +215,9 @@ export function createGate(data: GameData, discoveries: Discoveries) {
       return open(id, {
         ...c,
         label: label(`data.character.gh.${c.name}`, c.name),
+        perkLabels: Object.fromEntries(
+          c.perks.flatMap((p) => [...String(p.custom ?? '').matchAll(/%(data\.[^%\s]+)%/g)].map((m) => [m[1] as string, data.labels[m[1] as string] ?? ''])),
+        ),
         abilities: c.abilities.map((a) => ({
           name: a.name,
           label: label(`data.ability.${a.name}`, a.name),

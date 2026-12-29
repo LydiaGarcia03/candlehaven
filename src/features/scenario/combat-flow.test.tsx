@@ -83,7 +83,10 @@ describe('a fight in "só marcação"', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tirar 1 de vida de Bruto' }))
     await waitFor(async () => expect((await currentRun())?.state.figures[0]?.hp).toBe(9))
-    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    // The button turns on once the step is saved and the screen has caught up.
+    const undoButton = screen.getByRole('button', { name: 'Desfazer' })
+    await waitFor(() => expect(undoButton).toBeEnabled())
+    fireEvent.click(undoButton)
     await waitFor(async () => expect((await currentRun())?.state.figures[0]?.hp).toBe(10))
 
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar turno de Bruto' }))

@@ -83,6 +83,8 @@ export interface CharacterRow {
   items: string[]
   /** IDs of the ability cards in the character's pool, beyond the level 1 and X cards. */
   cards: string[]
+  /** IDs of the cards chosen for the hand (from the pool). Absent until chosen the first time. */
+  hand?: string[]
   /** The personal quest kept, by card ID. Only its owner sees it. */
   personalQuest?: string
   notes: string

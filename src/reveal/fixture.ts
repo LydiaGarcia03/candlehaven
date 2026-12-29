@@ -8,8 +8,8 @@ export function fakeData(): GameData {
   const stat = (level: number) => ({ level, health: 3 + level, attack: 2, movement: 1 })
   return {
     classes: [
-      { name: 'starter', edition: 'gh', handSize: 10, stats: [{ level: 1, health: 8 }], perks: [], abilities: [ability('Golpe inventado')] },
-      { name: 'box-a', edition: 'gh', handSize: 9, spoiler: true, stats: [{ level: 1, health: 6 }], perks: [], abilities: [ability('Segredo da caixa A')] },
+      { name: 'starter', edition: 'gh', handSize: 10, stats: [{ level: 1, health: 8 }], perks: [{ type: 'custom', count: 1, custom: '%data.custom.gh-starter-perk%' }], abilities: [ability('Golpe inventado')] },
+      { name: 'box-a', edition: 'gh', handSize: 9, spoiler: true, stats: [{ level: 1, health: 6 }], perks: [{ type: 'custom', count: 1, custom: '%data.custom.gh-box-a-perk%' }], abilities: [ability('Segredo da caixa A')] },
       { name: 'box-b', edition: 'gh', handSize: 9, spoiler: true, stats: [{ level: 1, health: 6 }], perks: [], abilities: [] },
       { name: 'box-c', edition: 'gh', handSize: 9, spoiler: true, stats: [{ level: 1, health: 6 }], perks: [], abilities: [] },
     ],
@@ -93,6 +93,8 @@ export function fakeData(): GameData {
       },
     ],
     labels: {
+      'data.custom.gh-starter-perk': 'Privilégio inventado',
+      'data.custom.gh-box-a-perk': 'Privilégio secreto da caixa A',
       'data.scenario.title.gh.1': 'Cenário inicial inventado',
       'data.scenario.title.gh.2': 'Cenário secreto inventado',
       'data.scenario.title.gh.3': 'Terceiro cenário inventado',

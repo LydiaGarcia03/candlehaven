@@ -1,0 +1,71 @@
+import { updateCharacter } from '../../db/campaigns.ts'
+import type { CharacterRow } from '../../db/database.ts'
+import type { ClassView } from '../../reveal/index.ts'
+import { checkmarksToNextPerk, minCheckmarks, perksEarned, perksFromCheckmarks, CHECKMARKS_PER_PERK, MAX_CHECKMARK_PERKS } from '../../rules/campaign.ts'
+import { markedPerks, tapPerkBox } from '../../rules/character.ts'
+import { Sheet } from '../../ui/Sheet.tsx'
+import { Stepper } from '../scenario/Stepper.tsx'
+import { perkText, type PerkData } from './perk-text.ts'
+
+/** Battle goal checkmarks and the perk boxes, each tap saved. */
+export function PerksSheet({ character: c, view, onClose }: { character: CharacterRow; view: ClassView; onClose: () => void }) {
+  const fromLevel = c.level - 1
+  const fromMarks = perksFromCheckmarks(c.checkmarks)
+  const earned = perksEarned(c.level, c.checkmarks)
+  const marked = markedPerks(c.perks)
+  const missing = checkmarksToNextPerk(c.checkmarks)
+  const resolve = (key: string) => view.perkLabels[key]
+
+  return (
+    <Sheet title="Privilégios" onClose={onClose}>
+      <div className="flex flex-col gap-1 rounded-base bg-ground p-3">
+        <Stepper
+          label="Marcas de objetivo"
+          value={c.checkmarks}
+          min={minCheckmarks(c.checkmarks)}
+          max={CHECKMARKS_PER_PERK * MAX_CHECKMARK_PERKS}
+          onChange={(checkmarks) => void updateCharacter(c.id, () => ({ checkmarks }))}
+          note={missing === undefined ? 'As marcas já deram os 6 privilégios.' : `A cada ${CHECKMARKS_PER_PERK}, um privilégio. Faltam ${missing}.`}
+        />
+      </div>
+      <p className="text-support text-ink-soft" role="status">
+        Marcados {marked} de {earned}: {fromLevel} pelo nível, {fromMarks} pelas marcas.
+      </p>
+      <ul className="border-t border-line">
+        {view.perks.map((perk, index) => {
+          const done = c.perks[index] ?? 0
+          const text = perkText(perk as PerkData, resolve)
+          return (
+            <li key={index} className="flex items-center gap-3 border-b border-line py-2">
+              <span className="flex w-24 shrink-0 gap-1">
+                {Array.from({ length: perk.count }, (_, box) => {
+                  const on = box < done
+                  const blocked = !on && marked >= earned
+                  return (
+                    <button
+                      key={box}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`${on ? 'Desmarcar' : 'Marcar'}: ${text}${perk.count > 1 ? `, caixa ${box + 1}` : ''}`}
+                      disabled={blocked}
+                      onClick={() => void updateCharacter(c.id, (row) => ({ perks: [...tapPerkBox(row.perks, index, box, perk.count, earned)] }))}
+                      className={`flex size-11 items-center justify-center rounded-base border-2 font-bold disabled:opacity-40 ${
+                        on ? 'border-accent bg-accent text-on-accent' : 'border-outline text-ink'
+                      }`}
+                    >
+                      {on ? '✓' : ''}
+                    </button>
+                  )
+                })}
+              </span>
+              <span className="min-w-0 flex-1 text-support">{text}</span>
+            </li>
+          )
+        })}
+      </ul>
+      {marked >= earned && marked < view.perks.reduce((s, p) => s + p.count, 0) && (
+        <p className="text-support text-ink-soft">Para marcar outro, suba de nível ou junte marcas de objetivo.</p>
+      )}
+    </Sheet>
+  )
+}

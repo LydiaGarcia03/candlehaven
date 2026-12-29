@@ -176,6 +176,14 @@ Velas da prosperidade: uma por marca do nível atual; tocar acende até ela, toc
 **Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; privilégios em velas; itens com "Ir à loja";
 missão pessoal tracejada, com "Segure para ver".
 
+Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; o privilégio se
+marca depois). As velas dos privilégios são as marcas de objetivo, 3 por privilégio. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
+
+**Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador e nível (até a prosperidade), e o
+número da carta de missão pessoal, sem mostrar o texto.
+
+**Cartas da mão**: lista com caixas de marcar, filtro "Todas / Na mão / Fora" e o contador fixo embaixo.
+
 **Regras**: busca, categorias e a regra aberta em destaque, com "Agora: Bruto está envenenado" quando se aplica ao combate.
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.

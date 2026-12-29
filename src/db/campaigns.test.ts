@@ -2,12 +2,15 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createCombat } from '../rules/combat.ts'
 import {
   addCampaignReveal,
+  addCharacterCard,
   advanceToCampaignProsperity,
   campaignCharacters,
   campaignDiscoveries,
   createCampaign,
   createCharacter,
   deleteCampaign,
+  getCharacter,
+  levelUpCharacter,
   listCampaigns,
   removeCampaignReveal,
   setScenarioStatus,
@@ -124,5 +127,29 @@ describe('campaigns in the database', () => {
     expect(await db.settings.get('device')).toMatchObject({ font: 'classic' })
     expect(await db.runs.get('r1')).toMatchObject({ status: 'active' })
     expect(await db.campaigns.count()).toBe(0)
+  })
+})
+
+describe('levelling up', () => {
+  it('needs the XP, raises the level by one and adds the chosen card', async () => {
+    const db = freshDb()
+    const campaign = await createCampaign('Teste', db)
+    const id = await createCharacter(campaign, { player: 'Ana', name: 'Bruto', classId: 'brute', level: 1 }, db)
+    expect(await levelUpCharacter(id, '900', db)).toBe(false)
+    await updateCharacter(id, () => ({ xp: 45 }), db)
+    expect(await levelUpCharacter(id, '900', db)).toBe(true)
+    expect(await getCharacter(id, db)).toMatchObject({ level: 2, xp: 45, cards: ['900'] })
+  })
+
+  it('adds a card only while one is missing for the level', async () => {
+    const db = freshDb()
+    const campaign = await createCampaign('Teste', db)
+    const id = await createCharacter(campaign, { player: 'Ana', name: 'Bruto', classId: 'brute', level: 1 }, db)
+    await addCharacterCard(id, '900', db)
+    expect((await getCharacter(id, db))?.cards).toEqual([])
+    await updateCharacter(id, () => ({ level: 2 }), db)
+    await addCharacterCard(id, '900', db)
+    await addCharacterCard(id, '901', db)
+    expect((await getCharacter(id, db))?.cards).toEqual(['900'])
   })
 })

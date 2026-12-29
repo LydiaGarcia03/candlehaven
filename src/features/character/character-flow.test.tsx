@@ -1,0 +1,89 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, describe, expect, it } from 'vitest'
+import { routes } from '../../app/routes.tsx'
+import { createCampaign, updateCharacter } from '../../db/campaigns.ts'
+import { db } from '../../db/database.ts'
+import { currentRun } from '../../db/runs.ts'
+
+/** Starting content only: a starting class (Bruto) and scenario 1. No personal quest text is read. */
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+afterEach(async () => {
+  await Promise.all([db.campaigns.clear(), db.reveals.clear(), db.characters.clear(), db.scenarioProgress.clear(), db.runs.clear(), db.runHistory.clear()])
+})
+
+async function newBrute() {
+  await createCampaign('Mesa de sexta')
+  const router = renderAt('/personagens/novo')
+  fireEvent.click(await screen.findByRole('radio', { name: /Bruto/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar com Bruto' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Jogador' }), { target: { value: 'Ana' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Seguir sem missão (baralho vazio)' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Criar Bruto' }))
+  await screen.findByRole('heading', { name: 'Bruto', level: 1 })
+  const [character] = await db.characters.toArray()
+  return { router, id: character!.id }
+}
+
+describe('a new character', () => {
+  it('is created in three steps with the starting XP and gold', async () => {
+    const { router, id } = await newBrute()
+    expect(router.state.location.pathname).toBe(`/personagens/${id}`)
+    expect(await db.characters.get(id)).toMatchObject({ player: 'Ana', name: 'Bruto', classId: 'brute', level: 1, xp: 0, gold: 30 })
+    expect(screen.getByText('Faltam 3 marcas para o primeiro')).toBeInTheDocument()
+  })
+
+  it('levels up with a new card once the XP reaches the next level', async () => {
+    const { id } = await newBrute()
+    expect(screen.queryByRole('button', { name: /Subir para o nível/ })).toBeNull()
+    await updateCharacter(id, () => ({ xp: 45 }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Subir para o nível 2' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Subir para o nível 2' })
+    fireEvent.click(within(sheet).getAllByRole('radio')[0]!)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Subir com / }))
+    await waitFor(async () => expect((await db.characters.get(id))?.level).toBe(2))
+    expect((await db.characters.get(id))?.cards).toHaveLength(1)
+  })
+
+  it('marks a perk only when one is earned', async () => {
+    const { id } = await newBrute()
+    fireEvent.click(screen.getByRole('button', { name: /^Privilégios/ }))
+    const sheet = await screen.findByRole('dialog', { name: 'Privilégios' })
+    const firstBox = within(sheet).getAllByRole('button', { name: /^Marcar: / })[0]!
+    expect(firstBox).toBeDisabled()
+    for (let i = 1; i <= 3; i++) {
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Aumentar marcas de objetivo' }))
+      await waitFor(async () => expect((await db.characters.get(id))?.checkmarks).toBe(i))
+      await within(sheet).findByText(String(i))
+    }
+    fireEvent.click(within(sheet).getAllByRole('button', { name: /^Marcar: / })[0]!)
+    await waitFor(async () => expect((await db.characters.get(id))?.perks[0]).toBe(1))
+  })
+
+  it('chooses hand cards up to the hand size', async () => {
+    const { id } = await newBrute()
+    fireEvent.click(screen.getByRole('link', { name: /cartas da mão/i }))
+    const boxes = await screen.findAllByRole('checkbox')
+    fireEvent.click(boxes[0]!)
+    await waitFor(async () => expect((await db.characters.get(id))?.hand).toHaveLength(1))
+    expect(screen.getByText(/^1 de \d+ na mão$/)).toBeInTheDocument()
+  })
+
+  it('goes into a campaign fight with the campaign characters', async () => {
+    await newBrute()
+    const [campaign] = await db.campaigns.toArray()
+    renderAt(`/campanha/${campaign!.id}/combate`)
+    expect(await screen.findByRole('checkbox', { name: /Bruto/ })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Começar o cenário 1' }))
+    await waitFor(async () => expect((await currentRun())?.campaignId).toBe(campaign!.id))
+    const run = await currentRun()
+    expect(run?.state.figures[0]).toMatchObject({ kind: 'hero', name: 'Bruto' })
+    expect(run?.state.figures[0]).toHaveProperty('characterId')
+  })
+})

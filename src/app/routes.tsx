@@ -1,6 +1,5 @@
 import type { RouteObject } from 'react-router'
 import { CampaignList } from '../features/campaign/CampaignList.tsx'
-import { CharactersScreen } from '../features/character/CharactersScreen.tsx'
 import { RulesScreen } from '../features/reference/RulesScreen.tsx'
 import { NotFound, PageLayout, RootLayout, TabsLayout } from './layouts.tsx'
 import { StartRedirect } from './StartRedirect.tsx'
@@ -23,7 +22,26 @@ export const routes: RouteObject[] = [
             path: 'campanha/:campaignId/cenarios',
             lazy: async () => ({ Component: (await import('../features/campaign/ScenarioList.tsx')).ScenarioList }),
           },
-          { path: 'personagens', element: <CharactersScreen /> },
+          {
+            path: 'campanha/:campaignId/combate',
+            lazy: async () => ({ Component: (await import('../features/campaign/CampaignCombat.tsx')).CampaignCombat }),
+          },
+          {
+            path: 'personagens',
+            lazy: async () => ({ Component: (await import('../features/character/CharactersScreen.tsx')).CharactersScreen }),
+          },
+          {
+            path: 'personagens/novo',
+            lazy: async () => ({ Component: (await import('../features/character/NewCharacter.tsx')).NewCharacter }),
+          },
+          {
+            path: 'personagens/:characterId',
+            lazy: async () => ({ Component: (await import('../features/character/CharacterSheet.tsx')).CharacterSheet }),
+          },
+          {
+            path: 'personagens/:characterId/cartas',
+            lazy: async () => ({ Component: (await import('../features/character/HandScreen.tsx')).HandScreen }),
+          },
           {
             path: 'combate',
             lazy: async () => ({ Component: (await import('../features/scenario/CombatScreen.tsx')).CombatScreen }),

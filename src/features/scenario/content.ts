@@ -2,7 +2,9 @@
  * What the combat screens need from the game content, always through the reveal gate:
  * hero health, rooms with their monsters, monster stats.
  */
-import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useMemo, useState } from 'react'
+import { campaignDiscoveries } from '../../db/campaigns.ts'
 import { openGate, type Discoveries, type Gate, type RevealKind, type RevealRef, type ScenarioView } from '../../reveal/index.ts'
 import type { CombatState, Figure, NewMonster } from '../../rules/combat.ts'
 import { monsterStats, roomSpawns, type MonsterRank, type MonsterStats } from '../../rules/monsters.ts'
@@ -18,6 +20,23 @@ export function runDiscoveries(reveals: CombatState['reveals']): Discoveries {
     completedScenarios: [],
     prosperity: 1,
   }
+}
+
+/**
+ * A campaign fight: what the campaign already discovered plus what was found during this fight. The fight's
+ * finds reach the campaign only when the scenario ends and its rewards are applied.
+ */
+export function mergeDiscoveries(campaign: Discoveries | undefined, run: Discoveries): Discoveries {
+  if (!campaign) return run
+  return { ...campaign, reveals: [...campaign.reveals, ...run.reveals] }
+}
+
+/** The gate of a fight: its own finds, plus the campaign's when it belongs to one. Undefined while loading. */
+export function useRunGate(run: { campaignId?: string; state: CombatState }): Gate | undefined {
+  const campaign = useLiveQuery(async () => (run.campaignId ? campaignDiscoveries(run.campaignId) : null), [run.campaignId])
+  const reveals = run.state.reveals
+  const gate = useGate(useMemo(() => mergeDiscoveries(campaign ?? undefined, runDiscoveries(reveals)), [campaign, reveals]))
+  return campaign === undefined ? undefined : gate
 }
 
 /** The gate for these discoveries; undefined while the game data loads. */

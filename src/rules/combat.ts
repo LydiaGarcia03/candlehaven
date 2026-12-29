@@ -28,6 +28,8 @@ interface FigureBase {
 
 export interface HeroFigure extends FigureBase {
   kind: 'hero'
+  /** The campaign character this hero is, so the end of the scenario can apply XP and gold to the sheet. */
+  characterId?: string
   classId: string
   name: string
   level: number
@@ -102,6 +104,7 @@ export interface CombatState {
 // ------------------------------------------------------------------ creating
 
 export interface NewHero {
+  characterId?: string
   classId: string
   name: string
   level: number
@@ -141,7 +144,8 @@ export function createCombat(setup: CombatSetup): CombatState {
     elements: INERT_BOARD,
     openedRooms: [],
     appliedChests: [],
-    figures: setup.heroes.map((h, index) => ({
+    figures: setup.heroes.map((h, index): HeroFigure => ({
+      ...(h.characterId === undefined ? {} : { characterId: h.characterId }),
       kind: 'hero',
       key: `hero-${index + 1}`,
       classId: h.classId,
