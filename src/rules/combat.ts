@@ -1,0 +1,407 @@
+/**
+ * The state of a fight and every change to it, as pure functions. src/db/ stores the state and keeps the
+ * previous ones for Desfazer; screens call these through it. Game content (health from the class, monster
+ * stats) comes resolved from src/reveal/: these functions only see numbers and IDs.
+ */
+import type { ConditionId } from '../content/glossary.ts'
+import { applyCondition, endTurn as endConditionTurn, removeCondition, type ActiveCondition } from './conditions.ts'
+import { INERT_BOARD, waneAll, type ElementBoard, type ElementId, type ElementState } from './elements.ts'
+import { LONG_REST_INITIATIVE, standeeOrder, turnOrder, type HeroTurn, type MonsterTurn } from './initiative.ts'
+import type { MonsterRank } from './monsters.ts'
+import type { Difficulty } from './scenario-level.ts'
+
+/**
+ * `tracking`: the table works out every number and enters the result; conditions are reminders.
+ * `calculated`: the app works out attacks from the base value and the modifier drawn (phase 2d).
+ */
+export type CombatMode = 'tracking' | 'calculated'
+
+export type RevealRefState = { kind: string; id: string }
+
+interface FigureBase {
+  /** Unique within the fight. */
+  key: string
+  hp: number
+  maxHp: number
+  conditions: ActiveCondition[]
+}
+
+export interface HeroFigure extends FigureBase {
+  kind: 'hero'
+  classId: string
+  name: string
+  level: number
+  initiative?: number
+  secondInitiative?: number
+  longRest: boolean
+  /** Order chosen by the table on a full tie. */
+  tieBreak: number
+  xp: number
+  coins: number
+  exhausted: boolean
+}
+
+export interface MonsterFigure extends FigureBase {
+  kind: 'monster'
+  monsterId: string
+  rank: MonsterRank
+  standee: number
+  /** Adjustment from the scenario book, e.g. "+1". */
+  adjustment: string
+}
+
+export interface SummonFigure extends FigureBase {
+  kind: 'summon'
+  summonerKey: string
+  name: string
+  /** The round it was summoned: it does not act in that round. */
+  summonedRound: number
+  attack?: number
+  movement?: number
+  range?: number
+}
+
+export type Figure = HeroFigure | MonsterFigure | SummonFigure
+
+export interface MonsterGroup {
+  /** Initiative of the ability card drawn this round; undefined until entered. */
+  initiative?: number
+  tieBreak: number
+}
+
+export interface CombatState {
+  scenarioId: string
+  mode: CombatMode
+  level: number
+  difficulty: Difficulty
+  solo: boolean
+  round: number
+  phase: 'initiative' | 'turns' | 'ended'
+  /** Turn IDs (hero key or monster ID) that already acted this round. */
+  acted: string[]
+  /**
+   * The turn being played. Kept explicitly so monsters entering mid-turn (a door opened) never take the
+   * turn away from whoever is acting; they come in order when this turn ends.
+   */
+  activeTurn?: string
+  elements: ElementBoard
+  openedRooms: number[]
+  figures: Figure[]
+  monsterGroups: Record<string, MonsterGroup>
+  /** Discoveries of this run. For a one-off scenario they never touch a campaign. */
+  reveals: RevealRefState[]
+  objectiveNote: string
+  outcome?: 'victory' | 'defeat'
+}
+
+// ------------------------------------------------------------------ creating
+
+export interface NewHero {
+  classId: string
+  name: string
+  level: number
+  maxHp: number
+}
+
+/** A monster about to enter play, with its stats already resolved. */
+export interface NewMonster {
+  monsterId: string
+  rank: MonsterRank
+  adjustment: string
+  maxHp: number
+  /** Standees in the box for this monster. */
+  standees: number
+}
+
+export interface CombatSetup {
+  scenarioId: string
+  mode: CombatMode
+  level: number
+  difficulty: Difficulty
+  solo: boolean
+  heroes: readonly NewHero[]
+  reveals?: readonly RevealRefState[]
+}
+
+export function createCombat(setup: CombatSetup): CombatState {
+  return {
+    scenarioId: setup.scenarioId,
+    mode: setup.mode,
+    level: setup.level,
+    difficulty: setup.difficulty,
+    solo: setup.solo,
+    round: 1,
+    phase: 'initiative',
+    acted: [],
+    elements: INERT_BOARD,
+    openedRooms: [],
+    figures: setup.heroes.map((h, index) => ({
+      kind: 'hero',
+      key: `hero-${index + 1}`,
+      classId: h.classId,
+      name: h.name,
+      level: h.level,
+      hp: h.maxHp,
+      maxHp: h.maxHp,
+      conditions: [],
+      longRest: false,
+      tieBreak: index,
+      xp: 0,
+      coins: 0,
+      exhausted: false,
+    })),
+    monsterGroups: {},
+    reveals: [...(setup.reveals ?? [])],
+    objectiveNote: '',
+  }
+}
+
+// ------------------------------------------------------------------ queries
+
+export const heroes = (state: CombatState) => state.figures.filter((f): f is HeroFigure => f.kind === 'hero')
+export const monsters = (state: CombatState) => state.figures.filter((f): f is MonsterFigure => f.kind === 'monster')
+export const summonsOf = (state: CombatState, heroKey: string) =>
+  state.figures.filter((f): f is SummonFigure => f.kind === 'summon' && f.summonerKey === heroKey)
+
+export type CombatTurn = (HeroTurn & { hero: HeroFigure; summons: SummonFigure[] }) | (MonsterTurn & { standees: MonsterFigure[] })
+
+/** Who acts this round, in order. Exhausted heroes and monster types with nobody left are out. */
+export function roundOrder(state: CombatState): CombatTurn[] {
+  const heroTurns = heroes(state)
+    .filter((h) => !h.exhausted)
+    .map((hero): CombatTurn => {
+      const turn: CombatTurn = {
+        kind: 'hero',
+        id: hero.key,
+        initiative: hero.longRest ? LONG_REST_INITIATIVE : (hero.initiative ?? LONG_REST_INITIATIVE),
+        tieBreak: hero.tieBreak,
+        hero,
+        summons: summonsOf(state, hero.key),
+      }
+      if (!hero.longRest && hero.secondInitiative !== undefined) turn.secondInitiative = hero.secondInitiative
+      return turn
+    })
+  const monsterTurns = Object.entries(state.monsterGroups).flatMap(([monsterId, group]) => {
+    const standees = standeeOrder(monsters(state).filter((m) => m.monsterId === monsterId))
+    if (standees.length === 0) return []
+    const turn: CombatTurn = { kind: 'monster', id: monsterId, initiative: group.initiative ?? LONG_REST_INITIATIVE, tieBreak: group.tieBreak, standees }
+    return [turn]
+  })
+  return turnOrder<CombatTurn>([...heroTurns, ...monsterTurns])
+}
+
+/** The turn being played; if that figure left (defeated, exhausted), the first in order that has not acted. */
+export function currentTurn(state: CombatState): CombatTurn | undefined {
+  if (state.phase !== 'turns') return undefined
+  const order = roundOrder(state)
+  return order.find((t) => t.id === state.activeTurn) ?? order.find((t) => !state.acted.includes(t.id))
+}
+
+/** Everyone whose initiative is still missing for the round. */
+export function missingInitiatives(state: CombatState): string[] {
+  const missingHeroes = heroes(state)
+    .filter((h) => !h.exhausted && !h.longRest && h.initiative === undefined)
+    .map((h) => h.key)
+  const missingMonsters = roundOrder(state)
+    .filter((t) => t.kind === 'monster' && state.monsterGroups[t.id]?.initiative === undefined)
+    .map((t) => t.id)
+  return [...missingHeroes, ...missingMonsters]
+}
+
+/** Whether a figure is acting right now: conditions applied now last through its next turn too. */
+function isActing(state: CombatState, key: string): boolean {
+  const turn = currentTurn(state)
+  if (!turn) return false
+  if (turn.kind === 'hero') return turn.hero.key === key || turn.summons.some((s) => s.key === key)
+  return turn.standees.some((m) => m.key === key)
+}
+
+// ------------------------------------------------------------------ changes
+
+const updateFigure = (state: CombatState, key: string, change: (f: Figure) => Figure): CombatState => ({
+  ...state,
+  figures: state.figures.map((f) => (f.key === key ? change(f) : f)),
+})
+
+export function changeHp(state: CombatState, key: string, delta: number): CombatState {
+  return updateFigure(state, key, (f) => ({ ...f, hp: Math.min(f.maxHp, Math.max(0, f.hp + delta)) }))
+}
+
+export function setCondition(state: CombatState, key: string, id: ConditionId, on: boolean): CombatState {
+  const duringOwnTurn = isActing(state, key)
+  return updateFigure(state, key, (f) => ({
+    ...f,
+    conditions: on ? applyCondition(f.conditions, id, duringOwnTurn) : removeCondition(f.conditions, id),
+  }))
+}
+
+export function changeHeroTally(state: CombatState, key: string, field: 'xp' | 'coins', delta: number): CombatState {
+  return updateFigure(state, key, (f) => (f.kind === 'hero' ? { ...f, [field]: Math.max(0, f[field] + delta) } : f))
+}
+
+export function setElement(state: CombatState, element: ElementId, value: ElementState): CombatState {
+  return { ...state, elements: { ...state.elements, [element]: value } }
+}
+
+export function setHeroInitiative(
+  state: CombatState,
+  key: string,
+  choice: { initiative: number; secondInitiative?: number } | 'longRest',
+): CombatState {
+  return updateFigure(state, key, (f) => {
+    if (f.kind !== 'hero') return f
+    if (choice === 'longRest') return { ...f, longRest: true, initiative: undefined, secondInitiative: undefined }
+    return { ...f, longRest: false, initiative: choice.initiative, secondInitiative: choice.secondInitiative }
+  })
+}
+
+export function setMonsterInitiative(state: CombatState, monsterId: string, initiative: number): CombatState {
+  const group = state.monsterGroups[monsterId] ?? { tieBreak: Object.keys(state.monsterGroups).length }
+  return { ...state, monsterGroups: { ...state.monsterGroups, [monsterId]: { ...group, initiative } } }
+}
+
+/** All initiatives in: the turns begin. */
+export function startTurns(state: CombatState): CombatState {
+  const started: CombatState = { ...state, phase: 'turns', acted: [], activeTurn: undefined }
+  return { ...started, activeTurn: roundOrder(started)[0]?.id }
+}
+
+/**
+ * Ends the current turn: expiring conditions of whoever acted count down. After the last turn comes the
+ * cleanup: elements wane, the round advances and initiatives are asked again.
+ */
+export function endTurn(state: CombatState): CombatState {
+  const turn = currentTurn(state)
+  if (!turn) return state
+  const keys =
+    turn.kind === 'hero'
+      ? [turn.hero.key, ...turn.summons.filter((s) => s.summonedRound < state.round).map((s) => s.key)]
+      : turn.standees.map((m) => m.key)
+  const afterTurn: CombatState = {
+    ...state,
+    acted: [...state.acted, turn.id],
+    activeTurn: undefined,
+    figures: state.figures.map((f) => (keys.includes(f.key) ? { ...f, conditions: endConditionTurn(f.conditions) } : f)),
+  }
+  const next = currentTurn(afterTurn)
+  return next ? { ...afterTurn, activeTurn: next.id } : endRound(afterTurn)
+}
+
+function endRound(state: CombatState): CombatState {
+  return {
+    ...state,
+    phase: 'initiative',
+    round: state.round + 1,
+    acted: [],
+    activeTurn: undefined,
+    elements: waneAll(state.elements),
+    figures: state.figures.map((f) =>
+      f.kind === 'hero' ? { ...f, initiative: undefined, secondInitiative: undefined, longRest: false } : f,
+    ),
+    monsterGroups: Object.fromEntries(
+      Object.entries(state.monsterGroups).map(([id, group]) => [id, { tieBreak: group.tieBreak }]),
+    ),
+  }
+}
+
+/**
+ * "Abrimos a porta": puts the room's monsters in play, each with the next free standee number of its type.
+ * Monsters beyond the standees in the box are not placed (the table is out of standees too).
+ */
+export function openRoom(state: CombatState, roomNumber: number, newMonsters: readonly NewMonster[]): CombatState {
+  if (state.openedRooms.includes(roomNumber)) return state
+  return addMonsters({ ...state, openedRooms: [...state.openedRooms, roomNumber] }, newMonsters)
+}
+
+export function addMonsters(state: CombatState, newMonsters: readonly NewMonster[]): CombatState {
+  let next = state
+  for (const m of newMonsters) {
+    const inUse = monsters(next).filter((x) => x.monsterId === m.monsterId).map((x) => x.standee)
+    const free = Array.from({ length: m.standees }, (_, i) => i + 1).find((n) => !inUse.includes(n))
+    if (free === undefined) continue
+    const figure: MonsterFigure = {
+      kind: 'monster',
+      key: `${m.monsterId}#${free}`,
+      monsterId: m.monsterId,
+      rank: m.rank,
+      standee: free,
+      adjustment: m.adjustment,
+      hp: m.maxHp,
+      maxHp: m.maxHp,
+      conditions: [],
+    }
+    const groups = next.monsterGroups[m.monsterId]
+      ? next.monsterGroups
+      : { ...next.monsterGroups, [m.monsterId]: { tieBreak: Object.keys(next.monsterGroups).length } }
+    next = { ...next, figures: [...next.figures, figure], monsterGroups: groups }
+  }
+  return next
+}
+
+/** The standee actually drawn has another number: swap it (with the one using it, if any). */
+export function changeStandee(state: CombatState, key: string, standee: number): CombatState {
+  const figure = state.figures.find((f) => f.key === key)
+  if (!figure || figure.kind !== 'monster') return state
+  const other = monsters(state).find((m) => m.monsterId === figure.monsterId && m.standee === standee)
+  return {
+    ...state,
+    figures: state.figures.map((f) => {
+      if (f.kind !== 'monster') return f
+      if (f.key === key) return { ...f, standee, key: `${f.monsterId}#${standee}` }
+      if (other && f.key === other.key) return { ...f, standee: figure.standee, key: `${f.monsterId}#${figure.standee}` }
+      return f
+    }),
+  }
+}
+
+/** A monster or summon defeated leaves the board. */
+export function removeFigure(state: CombatState, key: string): CombatState {
+  return { ...state, figures: state.figures.filter((f) => f.key !== key) }
+}
+
+export function setExhausted(state: CombatState, key: string, exhausted: boolean): CombatState {
+  return updateFigure(state, key, (f) => (f.kind === 'hero' ? { ...f, exhausted } : f))
+}
+
+export function addSummon(
+  state: CombatState,
+  summonerKey: string,
+  summon: { name: string; maxHp: number; attack?: number; movement?: number; range?: number },
+): CombatState {
+  const count = state.figures.filter((f) => f.kind === 'summon').length
+  const figure: SummonFigure = {
+    kind: 'summon',
+    key: `summon-${count + 1}-${state.round}`,
+    summonerKey,
+    name: summon.name,
+    summonedRound: state.round,
+    hp: summon.maxHp,
+    maxHp: summon.maxHp,
+    conditions: [],
+    attack: summon.attack,
+    movement: summon.movement,
+    range: summon.range,
+  }
+  return { ...state, figures: [...state.figures, figure] }
+}
+
+export function addReveal(state: CombatState, kind: string, id: string): CombatState {
+  if (state.reveals.some((r) => r.kind === kind && r.id === id)) return state
+  return { ...state, reveals: [...state.reveals, { kind, id }] }
+}
+
+export function removeReveal(state: CombatState, kind: string, id: string): CombatState {
+  return { ...state, reveals: state.reveals.filter((r) => !(r.kind === kind && r.id === id)) }
+}
+
+export function setMode(state: CombatState, mode: CombatMode): CombatState {
+  return { ...state, mode }
+}
+
+export function setObjectiveNote(state: CombatState, note: string): CombatState {
+  return { ...state, objectiveNote: note }
+}
+
+export function endScenario(state: CombatState, outcome: 'victory' | 'defeat'): CombatState {
+  return { ...state, phase: 'ended', outcome }
+}

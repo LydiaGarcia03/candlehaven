@@ -42,12 +42,13 @@ export function turnOrder<T extends Turn>(turns: readonly T[]): T[] {
 }
 
 export interface Standee {
-  number: number
+  /** The number on the standee. */
+  standee: number
   rank: 'normal' | 'elite' | 'boss'
 }
 
 /** Within a monster type: elites first, then normals, each in standee number order. Bosses act as one. */
 export function standeeOrder<T extends Standee>(standees: readonly T[]): T[] {
   const rankOrder = { boss: 0, elite: 1, normal: 2 } as const
-  return [...standees].sort((a, b) => rankOrder[a.rank] - rankOrder[b.rank] || a.number - b.number)
+  return [...standees].sort((a, b) => rankOrder[a.rank] - rankOrder[b.rank] || a.standee - b.standee)
 }

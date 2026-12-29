@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest'
+import {
+  addMonsters,
+  addSummon,
+  changeHp,
+  changeStandee,
+  createCombat,
+  currentTurn,
+  endTurn,
+  missingInitiatives,
+  openRoom,
+  removeFigure,
+  roundOrder,
+  setCondition,
+  setElement,
+  setHeroInitiative,
+  setMonsterInitiative,
+  startTurns,
+  type CombatState,
+} from './combat.ts'
+
+/** Made-up heroes and monsters: only numbers and IDs matter here. */
+function fight(): CombatState {
+  const state = createCombat({
+    scenarioId: '1',
+    mode: 'tracking',
+    level: 1,
+    difficulty: 'normal',
+    solo: false,
+    heroes: [
+      { classId: 'a', name: 'Ana', level: 1, maxHp: 10 },
+      { classId: 'b', name: 'Bia', level: 1, maxHp: 6 },
+    ],
+  })
+  return openRoom(state, 1, [
+    { monsterId: 'imp', rank: 'elite', adjustment: '', maxHp: 7, standees: 6 },
+    { monsterId: 'imp', rank: 'normal', adjustment: '', maxHp: 5, standees: 6 },
+  ])
+}
+
+function withInitiatives(state: CombatState) {
+  let s = setHeroInitiative(state, 'hero-1', { initiative: 18, secondInitiative: 40 })
+  s = setHeroInitiative(s, 'hero-2', { initiative: 42, secondInitiative: 10 })
+  return setMonsterInitiative(s, 'imp', 30)
+}
+
+describe('a fight', () => {
+  it('starts in round 1 asking for initiatives, heroes at full health', () => {
+    const state = fight()
+    expect(state).toMatchObject({ round: 1, phase: 'initiative' })
+    expect(state.figures.filter((f) => f.kind === 'hero').map((h) => h.hp)).toEqual([10, 6])
+    expect(missingInitiatives(state)).toEqual(['hero-1', 'hero-2', 'imp'])
+  })
+
+  it('opening a door puts its monsters in play with standee numbers, once', () => {
+    const state = fight()
+    expect(state.figures.filter((f) => f.kind === 'monster').map((m) => m.key)).toEqual(['imp#1', 'imp#2'])
+    expect(openRoom(state, 1, [{ monsterId: 'imp', rank: 'normal', adjustment: '', maxHp: 5, standees: 6 }])).toBe(state)
+  })
+
+  it('does not place more monsters than standees in the box', () => {
+    const many = Array.from({ length: 4 }, () => ({ monsterId: 'rat', rank: 'normal' as const, adjustment: '', maxHp: 2, standees: 3 }))
+    expect(addMonsters(fight(), many).figures.filter((f) => f.key.startsWith('rat'))).toHaveLength(3)
+  })
+
+  it('plays turns by initiative, then cleans up: elements wane and initiatives are asked again', () => {
+    let state = startTurns(setElement(withInitiatives(fight()), 'fire', 'strong'))
+    expect(roundOrder(state).map((t) => t.id)).toEqual(['hero-1', 'imp', 'hero-2'])
+    expect(currentTurn(state)?.id).toBe('hero-1')
+    state = endTurn(state)
+    expect(currentTurn(state)?.id).toBe('imp')
+    state = endTurn(endTurn(state))
+    expect(state).toMatchObject({ round: 2, phase: 'initiative', elements: { fire: 'waning' } })
+    expect(missingInitiatives(state)).toEqual(['hero-1', 'hero-2', 'imp'])
+  })
+
+  it('a monster entering mid-turn does not take the turn away', () => {
+    let state = startTurns(withInitiatives(fight()))
+    state = openRoom(state, 2, [{ monsterId: 'bat', rank: 'normal', adjustment: '', maxHp: 3, standees: 4 }])
+    state = setMonsterInitiative(state, 'bat', 5)
+    expect(currentTurn(state)?.id).toBe('hero-1')
+    expect(currentTurn(endTurn(state))?.id).toBe('bat')
+  })
+
+  it('a condition applied on the own turn lasts through the next turn', () => {
+    let state = startTurns(withInitiatives(fight()))
+    state = setCondition(state, 'hero-1', 'strengthen', true)
+    state = setCondition(state, 'imp#2', 'stun', true)
+    state = endTurn(state) // hero-1
+    expect(state.figures.find((f) => f.key === 'hero-1')?.conditions.map((c) => c.id)).toEqual(['strengthen'])
+    state = endTurn(state) // imp: stun applied outside its turn ends now
+    expect(state.figures.find((f) => f.key === 'imp#2')?.conditions).toEqual([])
+    state = endTurn(state) // hero-2, round ends
+    state = startTurns(withInitiatives(state))
+    state = endTurn(state) // hero-1 again
+    expect(state.figures.find((f) => f.key === 'hero-1')?.conditions).toEqual([])
+  })
+
+  it('health stays between 0 and the maximum', () => {
+    const state = fight()
+    expect(changeHp(state, 'hero-1', -15).figures[0]?.hp).toBe(0)
+    expect(changeHp(state, 'hero-1', 5).figures[0]?.hp).toBe(10)
+  })
+
+  it('a long rest acts at 99', () => {
+    const state = startTurns(setHeroInitiative(withInitiatives(fight()), 'hero-1', 'longRest'))
+    expect(roundOrder(state).map((t) => t.id)).toEqual(['imp', 'hero-2', 'hero-1'])
+  })
+
+  it('swaps standee numbers to match the one drawn', () => {
+    const state = changeStandee(fight(), 'imp#1', 2)
+    expect(state.figures.filter((f) => f.kind === 'monster').map((m) => [m.key, m.rank])).toEqual([
+      ['imp#2', 'elite'],
+      ['imp#1', 'normal'],
+    ])
+  })
+
+  it('a defeated type leaves the order; summons act with their summoner, but not in the round they arrive', () => {
+    let state = removeFigure(removeFigure(withInitiatives(fight()), 'imp#1'), 'imp#2')
+    state = addSummon(startTurns(state), 'hero-1', { name: 'Urso', maxHp: 4 })
+    expect(roundOrder(state).map((t) => t.id)).toEqual(['hero-1', 'hero-2'])
+    const summon = state.figures.find((f) => f.kind === 'summon')!
+    state = setCondition(state, summon.key, 'muddle', true)
+    state = endTurn(state)
+    expect(state.figures.find((f) => f.key === summon.key)?.conditions.map((c) => c.id)).toEqual(['muddle'])
+  })
+})

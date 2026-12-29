@@ -119,12 +119,12 @@ describe('turn order', () => {
 
   it('within a type: elites first, then normals, by number', () => {
     const standees = [
-      { number: 3, rank: 'normal' as const },
-      { number: 4, rank: 'elite' as const },
-      { number: 1, rank: 'normal' as const },
-      { number: 2, rank: 'elite' as const },
+      { standee: 3, rank: 'normal' as const },
+      { standee: 4, rank: 'elite' as const },
+      { standee: 1, rank: 'normal' as const },
+      { standee: 2, rank: 'elite' as const },
     ]
-    expect(standeeOrder(standees).map((s) => `${s.rank}${s.number}`)).toEqual(['elite2', 'elite4', 'normal1', 'normal3'])
+    expect(standeeOrder(standees).map((s) => `${s.rank}${s.standee}`)).toEqual(['elite2', 'elite4', 'normal1', 'normal3'])
   })
 })
 
