@@ -32,9 +32,10 @@ import { useCombat } from './combat-context.ts'
 import { ConditionSheet } from './ConditionSheet.tsx'
 import { figureName, monsterLabel, statsFor, tileStat } from './content.ts'
 import { useHpBuzz, useKeepScreenOn } from './device.ts'
+import { AttackSheet } from './AttackSheet.tsx'
 import { FigureSheet } from './FigureSheet.tsx'
 
-type Open = { kind: 'figure'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
+type Open = { kind: 'figure'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
 
 /** The fight: the turn in the candle-colored block, the others in order, elements and "Encerrar turno". */
 export function CombatBoard() {
@@ -84,6 +85,7 @@ export function CombatBoard() {
       ))}
 
       {open?.kind === 'figure' && figure && <FigureSheet figure={figure} onClose={() => setOpen(undefined)} />}
+      {open?.kind === 'attack' && figure && <AttackSheet attacker={figure} onClose={() => setOpen(undefined)} />}
       {open?.kind === 'condition' && figure && (
         <ConditionSheet figure={figure} condition={open.condition} onClose={() => setOpen(undefined)} />
       )}
@@ -133,7 +135,7 @@ function BlockTitle({ name, initiative, current }: { name: string; initiative: n
 }
 
 function HeroBlock({ hero, initiative, current, onOpen }: { hero: HeroFigure; initiative: number; current: boolean; onOpen: (open: Open) => void }) {
-  const { act } = useCombat()
+  const { act, state } = useCombat()
   const buzz = useHpBuzz()
   return (
     <>
@@ -161,6 +163,11 @@ function HeroBlock({ hero, initiative, current, onOpen }: { hero: HeroFigure; in
           Mais
         </Chip>
       </div>
+      {current && state.mode === 'calculated' && (
+        <Button tone="ground" onClick={() => onOpen({ kind: 'attack', key: hero.key })}>
+          Atacar
+        </Button>
+      )}
     </>
   )
 }
@@ -188,6 +195,11 @@ function SummonRow({ summon, current, onOpen }: { summon: SummonFigure; current:
         <Chip onClick={() => onOpen({ kind: 'figure', key: summon.key })} className={current ? 'border-on-accent text-on-accent' : ''}>
           Mais
         </Chip>
+        {current && state.mode === 'calculated' && summon.summonedRound < state.round && (
+          <Chip onClick={() => onOpen({ kind: 'attack', key: summon.key })} className="border-on-accent text-on-accent">
+            Atacar
+          </Chip>
+        )}
       </div>
     </div>
   )
@@ -237,6 +249,16 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
               onOpen={() => onOpen({ kind: 'figure', key: m.key })}
             />
             <MonsterConditions monster={m} onOpen={onOpen} />
+            {current && state.mode === 'calculated' && (
+              <button
+                type="button"
+                onClick={() => onOpen({ kind: 'attack', key: m.key })}
+                className="min-h-touch rounded-base bg-ground text-strong font-bold text-ink"
+                aria-label={`Atacar com ${figureName(gate, m)}`}
+              >
+                Atacar
+              </button>
+            )}
           </div>
         ))}
       </div>

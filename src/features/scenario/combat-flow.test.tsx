@@ -23,6 +23,39 @@ async function typeOnPad(digits: string, confirm: RegExp) {
   fireEvent.click(within(pad).getByRole('button', { name: confirm }))
 }
 
+describe('an attack in "com cálculo"', () => {
+  it('works out base, card and shield, and applies the damage', async () => {
+    renderCombat()
+    fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Com cálculo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: /Carta da iniciativa/ }))
+    await typeOnPad('10', /Iniciativa 10/)
+    await typeOnPad('20', /Iniciativa 20/)
+    fireEvent.click(screen.getAllByRole('button', { name: /Iniciativa: –/ })[0]!)
+    await typeOnPad('50', /Iniciativa 50/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Começar rodada' }))
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Atacar' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Ataque de Bruto' })
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Bandido Guardião, elite/ }))
+    for (let i = 0; i < 3; i++) fireEvent.click(within(sheet).getByRole('button', { name: 'Aumentar ataque' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: '+1' }))
+
+    // Elite with Escudo 1: 3 base + 1 card − 1 shield.
+    const apply = within(sheet).getByRole('button', { name: /^Aplicar 3 de dano em Bandido Guardião, elite/ })
+    const run = await currentRun()
+    const elite = run?.state.figures.find((f) => f.kind === 'monster' && f.rank === 'elite')
+    fireEvent.click(apply)
+    await waitFor(async () => {
+      const after = (await currentRun())?.state.figures.find((f) => f.key === elite?.key)
+      expect(after?.hp).toBe((elite?.hp ?? 0) - 3)
+    })
+    expect(await within(sheet).findByRole('button', { name: 'Concluir ataque' })).toBeInTheDocument()
+  })
+})
+
 describe('a fight in "só marcação"', () => {
   it('starts scenario 1, asks initiatives, plays a turn and undoes it', async () => {
     renderCombat()
