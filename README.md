@@ -1,0 +1,170 @@
+<div align="center">
+
+<img src="docs/icone/icon-192.png" alt="Candlehaven icon: a white candle with an amber flame" width="96" height="96">
+
+# Candlehaven
+
+**Your whole board game campaign in your pocket — without spoiling the story.**
+
+Run the fights, level up the characters and keep track of the campaign on a phone,<br>
+while the board, the miniatures and the surprises stay on the table.
+
+<!-- Once milestone 0 is live: [**Open the app →**](https://lydiagarcia03.github.io/candlehaven/) -->
+
+![Status](https://img.shields.io/badge/status-in_development-f2b84b)
+![React](https://img.shields.io/badge/React-20232a?logo=react&logoColor=61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646cff?logo=vite&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-offline_first-3d2c4c)
+![Cost](https://img.shields.io/badge/running_cost-%240-2e7d32)
+
+<br>
+
+<img src="docs/telas/capa.png" alt="Design of three Candlehaven screens: the campaign, with the scenario in progress, the characters and prosperity shown as lit candles; a fight, with the active character's health, the enemies and six candles for the elements; and a locked chest with a hold-to-open button" width="900">
+
+<sub>Approved designs. The app's interface is in Brazilian Portuguese.</sub>
+
+</div>
+
+> **Status:** the design, the rules and the architecture are done; the code starts at milestone 0. This page describes what is being built, and the roadmap at the end shows what already exists.
+
+---
+
+## 🎲 What is Gloomhaven?
+
+[Gloomhaven](https://en.wikipedia.org/wiki/Gloomhaven) is a cooperative board game in which a group of mercenaries plays a story over dozens of sessions. Characters gain levels and retire, the city grows, and sealed boxes and envelopes are opened along the way.
+
+That makes for a lot of bookkeeping. A single fight tracks the health and conditions of every hero and enemy, the turn order and six magical elements that fade each round. Between fights there is experience, gold, items and the choices that unlock what comes next.
+
+Candlehaven replaces the pen and paper. The hard part is that **the app has to know the entire game and never give away what the players haven't discovered yet.**
+
+> The name is *candle* + *haven*: a lit refuge, as opposed to the gloom.
+
+## ✨ What it's being built to do
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### ⚔️ Fights in one tap
+Health, conditions, turn order, experience and coins, always one tap away. Pick the scenario and the enemies come filled in for the party's level and size. Every change is saved at once and can be undone.
+
+### 🔒 No spoilers, by design
+A chest shows only its number until someone opens it at the table. The same goes for scenarios, classes, items, events and envelopes: hold to reveal, and the reward goes straight into the campaign.
+
+### 🕯️ Candles that mean something
+A strong element is a tall lit candle, a fading one burns halfway down, and an inert one is a stub. Progress towards the next level of prosperity is a row of candles waiting to be lit.
+
+</td>
+<td width="50%" valign="top">
+
+### 📜 The campaign remembers
+Characters, items, gold, reputation, prosperity and unlocked scenarios, updated as each fight ends. Personal quests stay hidden from whoever is sitting next to you.
+
+### 👥 Play together, or just watch
+Share the campaign with a link or a QR code. A friend can follow it live, read-only, or join in and change it from their own phone.
+
+### 📴 Offline-first
+Installs on the phone and works without internet. Data lives on the device, with a JSON backup. Sharing is optional, and changes made offline are sent once the connection is back.
+
+</td>
+</tr>
+</table>
+
+<div align="center">
+<table>
+<tr>
+<td align="center" valign="top" width="25%">
+<img src="docs/telas/4-personagem.png" alt="Design of the character sheet: level and experience, health, hand size and gold, perks as candles, items and a hidden personal quest" width="200">
+<br><sub><b>A character</b> — with a secret quest</sub>
+</td>
+<td align="center" valign="top" width="25%">
+<img src="docs/telas/5-regras.png" alt="Design of the rules screen: search, categories and the Poison condition explained, noting which character has it now" width="200">
+<br><sub><b>The rules</b> — aware of the current fight</sub>
+</td>
+<td align="center" valign="top" width="25%">
+<img src="docs/telas/9-acompanhando.png" alt="Design of the live view for a friend: a green candle marked live, the turn order, the elements and a list of what just happened" width="200">
+<br><sub><b>Following live</b> — from another phone</sub>
+</td>
+<td align="center" valign="top" width="25%">
+<img src="docs/telas/6-configuracoes.png" alt="Design of the settings: a live preview, four fonts, three text sizes, four candle colors and backup" width="200">
+<br><sub><b>Settings</b> — fonts, sizes and colors</sub>
+</td>
+</tr>
+</table>
+</div>
+
+### And also
+
+- 📖 **Rules at hand** — a quick reference, searchable from inside a fight.
+- 🎯 **One-off scenarios** — play a single scenario without touching the campaign.
+- 🔤 **Readable for everyone** — four fonts, one of them designed for low vision, and three text sizes.
+- ↩️ **Undo** — for the tap that hit the wrong enemy.
+
+## 🧭 How it works
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| How are spoilers kept out? | One module is the only door to the game data. For anything undiscovered it returns "locked" and an ID, nothing else | A screen can't leak what it never received. A lint rule blocks other imports, and tests will cover every kind of content |
+| Where does the data live? | IndexedDB on the device, as the single source of truth | It has to work at a table with no signal, and closing the app mid-fight can't lose anything |
+| How do phones stay in sync? | Local write first, then a queue to Firestore. Health and gold travel as differences, not totals | Two people tapping at the same time don't overwrite each other |
+| Who can see a shared campaign? | Random invite links, roles (owner, player, viewer) and database security rules, with no sign-up | Joining takes seconds, and access can be revoked |
+| When does it update? | Only when the user accepts | Nobody wants a new version in the middle of a fight |
+
+**No account to create and no server to run.** Personal quests never leave the device, and shared campaigns carry only progress and IDs, not game content.
+
+## 🛠️ Tech stack
+
+- [Vite](https://vite.dev/) + [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
+- [Tailwind CSS](https://tailwindcss.com/) — styling, with the design tokens as CSS variables
+- [Dexie](https://dexie.org/) — local storage (IndexedDB)
+- [Zod](https://zod.dev/) — validation of backups and game data
+- [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) — installable, offline-ready app
+- [Firebase](https://firebase.google.com/) (Firestore and anonymous sign-in) — optional live sharing, loaded only when used
+- [Vitest](https://vitest.dev/) + Testing Library — tests for the rules, the spoiler lock and the components
+- GitHub Pages + GitHub Actions — hosting and deployment
+
+## 📐 Design and documentation
+
+The project was specified before the first line of code. The documents are in Portuguese:
+
+- [`CLAUDE.md`](CLAUDE.md) — scope, architecture, data model and roadmap
+- [`docs/design.md`](docs/design.md) — colors, typography, components and the behavior of each screen
+- [`docs/regras.md`](docs/regras.md) — the game rules the app implements, and the glossary
+- [`docs/compartilhamento.md`](docs/compartilhamento.md) — invites, security rules and sync
+
+## 🚀 Getting started
+
+There is nothing to run yet. Setup instructions arrive with milestone 0.
+
+## 💸 Keeping it free
+
+Candlehaven is designed to run at **zero cost**:
+
+- **Hosting** — GitHub Pages (free for public repositories).
+- **Live sharing** — Firestore's free tier, with taps grouped to save writes. No card on file.
+- **Everything else** — runs on the phone.
+
+## 🗺️ Roadmap
+
+- [x] **Design & specification** — visual identity, screens, rules, architecture
+- [ ] **0. Foundation** — project setup, theme and settings, installable PWA, automatic deployment
+- [ ] **1. Game data & spoiler lock** — data import, the single door to it and its tests
+- [ ] **2. Fights** — a full scenario without paper
+- [ ] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, backup
+- [ ] **4. Sharing** — invites, live view, playing together
+- [ ] **5. Quick rules** — searchable reference
+- [ ] **6. Card decks** *(optional)* — attack modifiers and monster abilities
+- [ ] **7. City & road** — events, donations, envelopes, retirement
+- [ ] **8. Polish** — whatever gets in the way during real sessions
+
+## 📜 Credits and legal
+
+Candlehaven is an unofficial, non-commercial fan project, not affiliated with or endorsed by Cephalofair Games. Gloomhaven and all related properties, images and text are owned by [Cephalofair Games](https://cephalofair.com/). All rights reserved. You need the board game to play.
+
+Game data will come from [Gloomhaven Secretariat](https://github.com/Lurkars/gloomhavensecretariat), a community project.
+
+<div align="center">
+<br>
+<sub>A personal project, built with the help of <a href="https://claude.ai">Claude</a>. 🕯️</sub>
+</div>
