@@ -6,8 +6,8 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { useCombat } from './combat-context.ts'
 import { figureName } from './content.ts'
 
-/** Tapping a condition: what it does, how long it lasts, and the button to remove it. */
-export function ConditionSheet({ figure, condition, onClose }: { figure: Figure; condition: ConditionId; onClose: () => void }) {
+/** Tapping a condition: what it does, how long it lasts, the whole rule and the button to remove it. */
+export function ConditionSheet({ figure, condition, onClose, onRule }: { figure: Figure; condition: ConditionId; onClose: () => void; onRule: () => void }) {
   const { act, gate, state } = useCombat()
   const active = figure.conditions.find((c) => c.id === condition)
   const name = figureName(gate, figure)
@@ -44,6 +44,9 @@ export function ConditionSheet({ figure, condition, onClose }: { figure: Figure;
       <p className="text-body">{CONDITION_EFFECTS[condition]}</p>
       {active && <p className="text-body font-bold">{duration}</p>}
       {state.mode === 'tracking' && <p className="text-support text-ink-soft">{TRACKING_REMINDER}</p>}
+      <Button variant="text" className="self-start" onClick={onRule}>
+        Ver a regra completa
+      </Button>
     </Sheet>
   )
 }

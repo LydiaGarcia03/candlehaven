@@ -224,7 +224,10 @@ número da carta de missão pessoal, sem mostrar o texto.
 lista pelas regras encontradas; quando a busca bate com outro nome, a linha diz "Também: desarme". Sem resultado, oferece os assuntos.
 A regra aberta tem o nome, os textos curtos, a tabela se houver, "Veja também" e a página do manual. Condição abre em bloco com a cor dela
 (`poison` nas negativas, `ink` nas positivas). Voltar cai no mesmo ponto da lista ou da busca.
-No combate, com "Agora: Bruto está envenenado" quando se aplica.
+No combate, o livro no topo abre as regras em painel alto por cima da luta, que continua como estava. Entre a busca e os assuntos, "Agora neste
+combate": condições em jogo e em quem, dano da armadilha e quem faz descanso longo. O painel tem o próprio voltar; ✕ fecha tudo. A regra aberta
+diz o que vale agora ("Agora com esta condição: Bruto"), e a tabela do nível marca a linha deste cenário. Tocar numa condição oferece "Ver a regra
+completa". Quem só acompanha tem o mesmo painel; o descanso longo só aparece para essa pessoa depois que a rodada começa.
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
 

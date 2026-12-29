@@ -21,13 +21,13 @@ while the board, the miniatures and the surprises stay on the table.
 
 <br>
 
-<img src="docs/telas/capa.png" alt="Design of three Candlehaven screens: the campaign, with the scenario in progress, the characters and prosperity shown as lit candles; a fight, with the active character's health, the enemies and six candles for the elements; and a locked chest with a hold-to-open button" width="900">
+<img src="docs/app/capa.png" alt="Three Candlehaven screens: the campaign, with the scenario in progress, the characters and prosperity shown as candles; a fight, with the active character's health, the enemies and six candles for the elements; and a locked chest with a hold-to-open button" width="900">
 
-<sub>Approved designs. The app's interface is in Brazilian Portuguese.</sub>
+<sub>Screens of the app, with made-up progress. The interface is in Brazilian Portuguese.</sub>
 
 </div>
 
-> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is done: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario, the campaign chests, the end of a scenario with its rewards, and JSON backups. Milestone 4 is done: a campaign can be shared by link or QR code, changes reach the other phones live, friends can follow read-only or play along from their own phones, and undo takes back only your own last tap. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is done: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario, the campaign chests, the end of a scenario with its rewards, and JSON backups. Milestone 4 is done: a campaign can be shared by link or QR code, changes reach the other phones live, friends can follow read-only or play along from their own phones, and undo takes back only your own last tap. Milestone 5 is done: a searchable quick reference of the general rules, which also opens over a fight and starts with what applies at that moment. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -76,19 +76,19 @@ Installs on the phone and works without internet. Data lives on the device, with
 <table>
 <tr>
 <td align="center" valign="top" width="25%">
-<img src="docs/telas/4-personagem.png" alt="Design of the character sheet: level and experience, health, hand size and gold, perks as candles, items and a hidden personal quest" width="200">
+<img src="docs/app/personagem.png" alt="The character sheet: level and experience, health, hand size and gold, perks as candles, items and a hidden personal quest" width="200">
 <br><sub><b>A character</b> — with a secret quest</sub>
 </td>
 <td align="center" valign="top" width="25%">
-<img src="docs/telas/5-regras.png" alt="Design of the rules screen: search, categories and the Poison condition explained, noting which character has it now" width="200">
+<img src="docs/app/regras.png" alt="The rules open over a fight: the Poison condition explained, noting who has it now, with related rules" width="200">
 <br><sub><b>The rules</b> — aware of the current fight</sub>
 </td>
 <td align="center" valign="top" width="25%">
-<img src="docs/telas/9-acompanhando.png" alt="Design of the live view for a friend: a green candle marked live, the turn order, the elements and a list of what just happened" width="200">
+<img src="docs/app/acompanhando.png" alt="The live view for a friend: a green candle marked live, the turn order, the elements and a list of what just happened" width="200">
 <br><sub><b>Following live</b> — from another phone</sub>
 </td>
 <td align="center" valign="top" width="25%">
-<img src="docs/telas/6-configuracoes.png" alt="Design of the settings: a live preview, four fonts, three text sizes, four candle colors and backup" width="200">
+<img src="docs/app/configuracoes.png" alt="The settings: a live preview, four fonts, three text sizes, four candle colors and backup" width="200">
 <br><sub><b>Settings</b> — fonts, sizes and colors</sub>
 </td>
 </tr>
@@ -97,7 +97,7 @@ Installs on the phone and works without internet. Data lives on the device, with
 
 ### And also
 
-- 📖 **Rules at hand** — a quick reference, searchable from inside a fight.
+- 📖 **Rules at hand** — a quick reference, searchable from inside a fight, that starts with the conditions in play.
 - 🎯 **One-off scenarios** — play a single scenario without touching the campaign.
 - 🔤 **Readable for everyone** — four fonts, one of them designed for low vision, and three text sizes.
 - ↩️ **Undo** — for the tap that hit the wrong enemy.
@@ -176,7 +176,7 @@ Candlehaven is designed to run at **zero cost**:
 - [ ] **2. Fights** — a full scenario without paper *(built; waiting for a full game at the table)*
 - [x] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, scenario rewards, backup
 - [x] **4. Sharing** — invites, live view, playing together
-- [ ] **5. Quick rules** — searchable reference
+- [x] **5. Quick rules** — searchable reference, also over a fight
 - [ ] **6. Card decks** *(optional)* — attack modifiers and monster abilities
 - [ ] **7. City & road** — events, donations, envelopes, retirement
 - [ ] **8. Polish** — whatever gets in the way during real sessions

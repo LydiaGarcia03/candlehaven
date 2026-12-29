@@ -2,13 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CONDITION_EFFECTS } from '../../content/conditions.ts'
-import { CONDITION_LABELS } from '../../content/glossary.ts'
+import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import { getShare } from '../../db/sync-store.ts'
 import { currentTurn, heroes, heroTallies, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
 import { ELEMENTS } from '../../rules/elements.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { ElementCandle } from '../../ui/ElementCandle.tsx'
+import { ForwardIcon } from '../../ui/icons.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { itemText, itemViews, usageText } from '../character/items.ts'
@@ -18,12 +19,14 @@ import { useCombat } from './combat-context.ts'
 import { monsterLabel, rankLabel, statLines, statsFor } from './content.ts'
 import { useKeepScreenOn } from './device.ts'
 import { HappenedPanel } from './Happened.tsx'
+import { RulesButton, RulesSheet } from './RulesSheet.tsx'
 import { ResultsList, ScenarioSheet } from './ScenarioSheet.tsx'
 
 /** The fight for whoever only follows it (image 9): everything the table sees, nothing that changes it. */
 export function WatchBoard() {
   const { state, gate } = useCombat()
   const [open, setOpen] = useState<string>()
+  const [rule, setRule] = useState<ConditionId>()
   useKeepScreenOn(state.phase !== 'ended')
 
   if (state.phase === 'ended') {
@@ -55,7 +58,7 @@ export function WatchBoard() {
         <TurnRow key={t.id} turn={t} current={t.id === current?.id} acted={t.id !== current?.id && acted(t)} onOpen={() => setOpen(t.id)} />
       ))}
       {exhausted.length > 0 && <p className="text-support text-ink-soft">Fora do cenário, exaustos: {exhausted.map((h) => h.name).join(', ')}</p>}
-      <div className="grid grid-cols-6 gap-1">
+      <div className="grid grid-cols-[repeat(6,auto)] gap-0.5">
         {ELEMENTS.map((element) => (
           <ElementCandle key={element} compact element={element} state={state.elements[element]} />
         ))}
@@ -63,9 +66,16 @@ export function WatchBoard() {
       <HappenedPanel />
       {opened && (
         <Sheet title={opened.kind === 'hero' ? opened.hero.name : monsterLabel(gate, opened.id)} onClose={() => setOpen(undefined)}>
-          <TurnDetails turn={opened} />
+          <TurnDetails
+            turn={opened}
+            onRule={(id) => {
+              setOpen(undefined)
+              setRule(id)
+            }}
+          />
         </Sheet>
       )}
+      {rule && <RulesSheet ruleId={rule} onClose={() => setRule(undefined)} />}
     </WatchFrame>
   )
 }
@@ -75,12 +85,15 @@ function WatchFrame({ title, children }: { title: string; children: ReactNode })
   const [sheet, setSheet] = useState(false)
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
-      <header className="flex items-start justify-between gap-3">
-        <button type="button" className="min-w-0 text-left" onClick={() => setSheet(true)} aria-haspopup="dialog">
+      <header className="flex flex-wrap-reverse items-end justify-end gap-x-3 gap-y-1">
+        <button type="button" className="min-w-min flex-1 text-left" onClick={() => setSheet(true)} aria-haspopup="dialog">
           <h1 className="font-display text-title font-medium break-words">{title}</h1>
           <p className="text-support text-ink-soft">Cenário {state.scenarioId}, você está acompanhando</p>
         </button>
-        <ConnectionCandle />
+        <div className="flex shrink-0 gap-2">
+          <ConnectionCandle />
+          <RulesButton />
+        </div>
       </header>
       <NotLive />
       {children}
@@ -155,19 +168,21 @@ function TurnRow({ turn, current, acted, onOpen }: { turn: CombatTurn; current: 
   )
 }
 
-function TurnDetails({ turn }: { turn: CombatTurn }) {
+type OnRule = (condition: ConditionId) => void
+
+function TurnDetails({ turn, onRule }: { turn: CombatTurn; onRule: OnRule }) {
   const { gate, monsterContext } = useCombat()
   if (turn.kind === 'hero') {
     const { hero, summons } = turn
     const items = itemViews(gate, hero.items ?? [])
     return (
       <>
-        <FigureLine figure={hero} title={`${hero.hp} de ${hero.maxHp} de vida`} />
+        <FigureLine figure={hero} title={`${hero.hp} de ${hero.maxHp} de vida`} onRule={onRule} />
         <p className="text-body">
           {hero.xp} de XP e {hero.coins} {hero.coins === 1 ? 'moeda' : 'moedas'} neste cenário.
         </p>
         {summons.map((s) => (
-          <FigureLine key={s.key} figure={s} title={`${s.name}, invocação: ${s.hp} de ${s.maxHp} de vida`} />
+          <FigureLine key={s.key} figure={s} title={`${s.name}, invocação: ${s.hp} de ${s.maxHp} de vida`} onRule={onRule} />
         ))}
         {items.length > 0 && (
           <>
@@ -191,7 +206,7 @@ function TurnDetails({ turn }: { turn: CombatTurn }) {
   return (
     <>
       {turn.standees.map((m) => (
-        <FigureLine key={m.key} figure={m} title={`${rankLabel(m.rank)} ${m.standee}: ${m.hp} de ${m.maxHp} de vida`} />
+        <FigureLine key={m.key} figure={m} title={`${rankLabel(m.rank)} ${m.standee}: ${m.hp} de ${m.maxHp} de vida`} onRule={onRule} />
       ))}
       {ranks.map((rank) => {
         const stats = statsFor(gate, turn.id, rank, monsterContext)
@@ -212,14 +227,17 @@ function TurnDetails({ turn }: { turn: CombatTurn }) {
   )
 }
 
-function FigureLine({ figure, title }: { figure: Figure; title: string }) {
+function FigureLine({ figure, title, onRule }: { figure: Figure; title: string; onRule: OnRule }) {
   return (
     <Panel inset className="flex flex-col gap-1">
       <p className="text-body font-bold">{title}</p>
       {figure.conditions.map((c) => (
-        <p key={c.id} className="text-support text-ink-soft">
-          <b className="text-ink">{CONDITION_LABELS[c.id]}:</b> {CONDITION_EFFECTS[c.id]}
-        </p>
+        <button key={c.id} type="button" onClick={() => onRule(c.id)} className="flex min-h-touch w-full items-center gap-3 text-left">
+          <span className="min-w-0 flex-1 text-support text-ink-soft">
+            <b className="text-ink">{CONDITION_LABELS[c.id]}:</b> {CONDITION_EFFECTS[c.id]}
+          </span>
+          <ForwardIcon />
+        </button>
       ))}
     </Panel>
   )

@@ -37,7 +37,7 @@ export function ElementCandle({ element, state, onTap, compact = false }: Elemen
       type="button"
       onClick={onTap}
       aria-label={label}
-      className="flex min-h-touch min-w-touch flex-col items-center gap-1 rounded-base px-1 pt-1 pb-1.5"
+      className={`flex min-h-touch min-w-touch flex-col items-center gap-1 rounded-base pt-1 pb-1.5 ${compact ? '' : 'px-1'}`}
     >
       <Candle state={state} color={FLAME_COLORS[element]} size={compact ? 'connection' : 'element'} />
       <span className="text-small font-bold">{name}</span>

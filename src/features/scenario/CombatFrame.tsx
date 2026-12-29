@@ -2,12 +2,12 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { undoCount, undoStep } from '../../db/runs.ts'
 import { getShare } from '../../db/sync-store.ts'
-import { RoundLink } from '../../ui/Screen.tsx'
 import { StickyFooter } from '../../ui/StickyFooter.tsx'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
 import { HappenedLine } from './Happened.tsx'
+import { RulesButton } from './RulesSheet.tsx'
 import { ScenarioSheet } from './ScenarioSheet.tsx'
 
 /**
@@ -57,11 +57,7 @@ export function CombatFrame({ title, children, footer }: { title?: string; child
                 <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
               </svg>
             </button>
-            <RoundLink to="/regras" label="Regras">
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 6c-2-1.5-5-2-8-2v15c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v15" />
-              </svg>
-            </RoundLink>
+            <RulesButton />
           </div>
         </header>
         {shared && <ConnectionNotice />}

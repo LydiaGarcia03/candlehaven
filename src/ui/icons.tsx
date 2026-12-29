@@ -33,6 +33,13 @@ export const MoreIcon = () => (
   </Icon>
 )
 
+/** The rules, over the fight. */
+export const BookIcon = () => (
+  <Icon>
+    <path d="M12 6c-2-1.5-5-2-8-2v15c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v15" />
+  </Icon>
+)
+
 /** A line that opens something. */
 export const ForwardIcon = () => (
   <Icon>

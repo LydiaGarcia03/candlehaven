@@ -7,16 +7,21 @@ import { ruleById, type RuleHit } from './search.ts'
 
 /** Pieces of the rules lookup. They only say what was tapped, so a screen and a panel can both use them. */
 
-interface Row {
+export interface Row {
   id: string
   title: string
   line: string
 }
 
+interface Look {
+  /** Inside a sheet, which already has the surface color. */
+  inset?: boolean
+}
+
 /** One tappable line each: a name and a few words. */
-function Rows({ label, rows, onOpen }: { label: string; rows: readonly Row[]; onOpen: (id: string) => void }) {
+export function Rows({ label, rows, onOpen, inset = false }: { label: string; rows: readonly Row[]; onOpen: (id: string) => void } & Look) {
   return (
-    <ul aria-label={label} className="divide-y divide-line rounded-base bg-surface px-4">
+    <ul aria-label={label} className={`divide-y divide-line rounded-base px-4 ${inset ? 'bg-ground' : 'bg-surface'}`}>
       {rows.map((row) => (
         <li key={row.id}>
           <button type="button" onClick={() => onOpen(row.id)} className="flex min-h-touch w-full items-center gap-3 py-2 text-left">
@@ -32,12 +37,12 @@ function Rows({ label, rows, onOpen }: { label: string; rows: readonly Row[]; on
   )
 }
 
-export function TopicRows({ onOpen }: { onOpen: (topic: string) => void }) {
-  return <Rows label="Assuntos" rows={RULE_TOPICS.map((t) => ({ id: t.id, title: t.title, line: t.hint }))} onOpen={onOpen} />
+export function TopicRows({ onOpen, inset }: { onOpen: (topic: string) => void } & Look) {
+  return <Rows label="Assuntos" rows={RULE_TOPICS.map((t) => ({ id: t.id, title: t.title, line: t.hint }))} onOpen={onOpen} inset={inset} />
 }
 
-export function RuleRows({ label, rules, onOpen }: { label: string; rules: readonly Rule[]; onOpen: (id: string) => void }) {
-  return <Rows label={label} rows={rules.map((r) => ({ id: r.id, title: r.title, line: r.short }))} onOpen={onOpen} />
+export function RuleRows({ label, rules, onOpen, inset }: { label: string; rules: readonly Rule[]; onOpen: (id: string) => void } & Look) {
+  return <Rows label={label} rows={rules.map((r) => ({ id: r.id, title: r.title, line: r.short }))} onOpen={onOpen} inset={inset} />
 }
 
 export function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -62,7 +67,7 @@ export function SearchField({ value, onChange }: { value: string; onChange: (val
 }
 
 /** What the search found, or the topics when nothing matches. */
-export function SearchResults({ query, hits, onOpen, onTopic }: { query: string; hits: readonly RuleHit[]; onOpen: (id: string) => void; onTopic: (topic: string) => void }) {
+export function SearchResults({ query, hits, onOpen, onTopic, inset }: { query: string; hits: readonly RuleHit[]; onOpen: (id: string) => void; onTopic: (topic: string) => void } & Look) {
   if (hits.length === 0) {
     return (
       <>
@@ -89,6 +94,7 @@ export function SearchResults({ query, hits, onOpen, onTopic }: { query: string;
         label="Regras encontradas"
         rows={hits.map(({ rule, alias }) => ({ id: rule.id, title: rule.title, line: alias ? `${rule.short}. Também: ${alias}` : rule.short }))}
         onOpen={onOpen}
+        inset={inset}
       />
     </>
   )
@@ -103,10 +109,23 @@ function Paragraph({ lead, text }: RuleParagraph) {
   )
 }
 
+export interface RuleViewProps {
+  rule: Rule
+  /** `h2` inside a sheet, over a screen that has its own title. */
+  heading?: 'h1' | 'h2'
+  /** What it means in the fight going on; for a condition, who has it. */
+  now?: string
+  /** The row of the table that applies now. */
+  current?: number
+  onOpen: (id: string) => void
+}
+
 /** A rule in full. A condition opens on its own color, like its chip. */
-export function RuleView({ rule, heading: Heading = 'h1', onOpen }: { rule: Rule; heading?: 'h1' | 'h2'; onOpen: (id: string) => void }) {
+export function RuleView({ rule, heading: Heading = 'h1', now, current, onOpen }: RuleViewProps) {
   const [first, ...rest] = rule.body
   const title = <Heading className="font-display text-hero-name font-bold break-words">{rule.title}</Heading>
+  const Related = Heading === 'h1' ? 'h2' : 'h3'
+  const nowLine = now && <p className="text-body font-bold break-words">{rule.condition ? 'Agora com esta condição' : 'Agora'}: {now}.</p>
   const related = (rule.seeAlso ?? []).flatMap((id) => ruleById(id) ?? [])
   return (
     <article className="flex flex-col gap-3">
@@ -114,6 +133,7 @@ export function RuleView({ rule, heading: Heading = 'h1', onOpen }: { rule: Rule
         <div className={`flex flex-col gap-1 rounded-hero p-4 ${isNegative(rule.condition) ? 'bg-poison text-on-poison' : 'bg-ink text-on-accent'}`}>
           {title}
           {first && <Paragraph {...first} />}
+          {nowLine}
         </div>
       ) : (
         <>
@@ -121,13 +141,14 @@ export function RuleView({ rule, heading: Heading = 'h1', onOpen }: { rule: Rule
           {first && <Paragraph {...first} />}
         </>
       )}
-      {rule.table && <RuleTableView table={rule.table} title={rule.title} />}
+      {rule.table && <RuleTableView table={rule.table} title={rule.title} {...(current === undefined ? {} : { current })} />}
+      {!rule.condition && nowLine}
       {rest.map((p) => (
         <Paragraph key={`${p.lead ?? ''}${p.text}`} {...p} />
       ))}
       {related.length > 0 && (
         <section className="flex flex-col gap-2 pt-1">
-          <h2 className="text-support font-bold text-ink-soft">Veja também</h2>
+          <Related className="text-support font-bold text-ink-soft">Veja também</Related>
           <div className="flex flex-wrap gap-2">
             {related.map((r) => (
               <Button key={r.id} variant="secondary" onClick={() => onOpen(r.id)}>

@@ -35,6 +35,7 @@ import { figureName, monsterLabel, statsFor, tileStat } from './content.ts'
 import { useHpBuzz, useKeepScreenOn } from './device.ts'
 import { AttackSheet } from './AttackSheet.tsx'
 import { FigureSheet } from './FigureSheet.tsx'
+import { RulesSheet } from './RulesSheet.tsx'
 
 type Open = { kind: 'figure'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
 
@@ -42,6 +43,7 @@ type Open = { kind: 'figure'; key: string } | { kind: 'attack'; key: string } | 
 export function CombatBoard() {
   const { state, act, gate } = useCombat()
   const [open, setOpen] = useState<Open>()
+  const [rule, setRule] = useState<ConditionId>()
   useKeepScreenOn(true)
 
   const order = roundOrder(state)
@@ -58,7 +60,7 @@ export function CombatBoard() {
     <CombatFrame
       footer={
         <>
-          <div className="grid grid-cols-6 gap-1">
+          <div className="grid grid-cols-[repeat(6,auto)] gap-0.5">
             {ELEMENTS.map((element) => (
               <ElementCandle
                 key={element}
@@ -90,8 +92,17 @@ export function CombatBoard() {
       {open?.kind === 'figure' && figure && <FigureSheet figure={figure} onClose={() => setOpen(undefined)} />}
       {open?.kind === 'attack' && figure && <AttackSheet attacker={figure} onClose={() => setOpen(undefined)} />}
       {open?.kind === 'condition' && figure && (
-        <ConditionSheet figure={figure} condition={open.condition} onClose={() => setOpen(undefined)} />
+        <ConditionSheet
+          figure={figure}
+          condition={open.condition}
+          onClose={() => setOpen(undefined)}
+          onRule={() => {
+            setOpen(undefined)
+            setRule(open.condition)
+          }}
+        />
       )}
+      {rule && <RulesSheet ruleId={rule} onClose={() => setRule(undefined)} />}
       {open?.kind === 'tally' && hero && (
         <NumberPad
           title={`${hero.name}: ${open.field === 'xp' ? 'XP' : 'moedas'}`}

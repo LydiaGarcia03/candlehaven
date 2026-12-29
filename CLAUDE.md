@@ -182,9 +182,9 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
   Andamento: 4a (regras de segurança testadas, banco versão 5, diferença e junção das mudanças),
   4b (convite por link e QR, entrar, remover, parar, mudanças ao vivo), 4c (acompanhar sem botões de alterar, "Acabou de acontecer")
   e 4d (jogar junto: Desfazer só do próprio toque, recompensas aplicadas uma vez só, avisos de envio parado e de limite do dia) prontas.
-- [ ] **5. Regras rápidas**: consulta com busca e atalhos a partir do combate.
-  Andamento: 5a (nomes do manual no app inteiro e textos das regras em `src/content/rules.ts`) e 5b (aba Regras: assuntos,
-  busca, regra aberta e tabelas) prontas. Falta: 5c (painel por cima do combate).
+- [x] **5. Regras rápidas**: consulta com busca e atalhos a partir do combate.
+  Andamento: 5a (nomes do manual no app inteiro e textos das regras em `src/content/rules.ts`), 5b (aba Regras: assuntos,
+  busca, regra aberta e tabelas) e 5c (painel por cima do combate, com "Agora neste combate") prontas.
 - [ ] **6. Decks (opcional, desligados por padrão)**: modificadores de ataque e cartas de habilidade dos monstros.
 - [ ] **7. Cidade e estrada**: eventos, doações, envelopes, aposentadoria.
 - [ ] **8. Ajustes**: o que incomodou nas partidas reais.
