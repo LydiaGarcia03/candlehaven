@@ -179,6 +179,7 @@ Candlehaven is designed to run at **zero cost**:
 - [ ] **6. Card decks** *(optional)* — attack modifiers and monster abilities
 - [ ] **7. City & road** — events, donations, envelopes, retirement
 - [ ] **8. Polish** — whatever gets in the way during real sessions
+- [ ] **9. Large screens** — layouts that use the width of tablets and desktops, keeping the phone layout as it is
 
 ## 📜 License and credits
 

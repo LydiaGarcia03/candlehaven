@@ -177,5 +177,8 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
 - [ ] **6. Decks (opcional, desligados por padrão)**: modificadores de ataque e cartas de habilidade dos monstros.
 - [ ] **7. Cidade e estrada**: eventos, doações, envelopes, aposentadoria.
 - [ ] **8. Ajustes**: o que incomodou nas partidas reais.
+- [ ] **9. Tela grande**: aproveitar a largura de tablet e computador em vez da coluna de 480 px no centro. Por exemplo, combate
+  em colunas (turno e ordem de um lado, monstros do outro), campanha e ficha lado a lado. O layout do celular não muda.
+  Proposta de layout antes de codificar. Pronto quando: cada tela usa bem 768 px e 1280 px sem quebrar a de 360 px.
 
 Fora de escopo por enquanto: contas com senha, chat, notificações, outras edições, movimento automático de monstros, mapa.
