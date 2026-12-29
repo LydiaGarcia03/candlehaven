@@ -142,7 +142,7 @@ Requires Node.js 22.12 or newer.
 npm install
 npm run dev       # development server
 npm run check     # lint, tests, type check and production build: must pass before any change is done
-npm run test:rules # Firestore security rules on the local emulator (needs Java 21+)
+npm run test:rules # Firestore security rules on the local emulator (needs Java 25+)
 npm run build     # production build in dist/
 npm run preview   # serves dist/ locally, with the service worker
 ```

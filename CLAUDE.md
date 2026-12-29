@@ -97,7 +97,7 @@ Node 22.12 ou mais novo. Sem servidor próprio, cadastro, analytics, biblioteca 
 ## Comandos
 
 `npm run dev`, `npm run build`, `npm run preview` e `npm run check`: `oxlint && vitest run && tsc -b && vite build`.
-`npm run test:rules`: testa `firestore.rules` no emulador (pede Java 21 ou mais novo). Rode ao mudar as regras.
+`npm run test:rules`: testa `firestore.rules` no emulador (pede Java 25 ou mais novo). Rode ao mudar as regras.
 
 ## Decisões de arquitetura
 

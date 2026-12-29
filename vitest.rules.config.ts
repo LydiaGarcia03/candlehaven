@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config'
 
-/** The Firestore rules, against the local emulator: npm run test:rules. Needs Java 21 or newer. */
+/** The Firestore rules, against the local emulator: npm run test:rules. Needs Java 25 or newer. */
 export default defineConfig({
   test: {
     environment: 'node',

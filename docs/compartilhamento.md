@@ -47,7 +47,7 @@ Regras de segurança (`firestore.rules`), negando tudo por padrão:
 - Cada aparelho acompanha o próprio documento em `members`. Se ele some, a cópia para e a tela avisa.
 - Convite revogado e convite que nunca existiu respondem igual: negado.
 - Cada regra tem teste de permissão e de negação, com `@firebase/rules-unit-testing` e o emulador do Firebase: `npm run test:rules`
-  (pede Java 21 ou mais novo). Roda também antes de publicar.
+  (pede Java 25 ou mais novo). Roda também antes de publicar.
 
 A configuração web do Firebase não é segredo e pode ficar no repositório público: quem protege os dados são as regras.
 Nunca coloque no repositório chave de conta de serviço.
