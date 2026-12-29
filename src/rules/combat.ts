@@ -435,11 +435,15 @@ export function addSummon(
   state: CombatState,
   summonerKey: string,
   summon: { name: string; maxHp: number; attack?: number; movement?: number; range?: number },
+  /** Tells apart two summons made at the same moment on two phones. */
+  tag = '',
 ): CombatState {
-  const count = state.figures.filter((f) => f.kind === 'summon').length
+  const keyOf = (n: number) => `summon-${state.round}-${n}${tag && `-${tag}`}`
+  let count = state.figures.filter((f) => f.kind === 'summon').length + 1
+  while (state.figures.some((f) => f.key === keyOf(count))) count++
   const figure: SummonFigure = {
     kind: 'summon',
-    key: `summon-${count + 1}-${state.round}`,
+    key: keyOf(count),
     summonerKey,
     name: summon.name,
     summonedRound: state.round,
@@ -468,6 +472,13 @@ export function setMode(state: CombatState, mode: CombatMode): CombatState {
 
 export function setObjectiveNote(state: CombatState, note: string): CombatState {
   return { ...state, objectiveNote: note }
+}
+
+/** The end was a mistake: back to where the fight was. */
+export function reopenScenario(state: CombatState): CombatState {
+  if (state.phase !== 'ended') return state
+  const { outcome: _outcome, ...rest } = state
+  return { ...rest, phase: state.activeTurn === undefined ? 'initiative' : 'turns' }
 }
 
 export function endScenario(state: CombatState, outcome: 'victory' | 'defeat'): CombatState {

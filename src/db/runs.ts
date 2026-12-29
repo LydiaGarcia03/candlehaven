@@ -2,8 +2,10 @@
  * The only functions that write fights. Every tap saves at once, keeping the state before it for Desfazer
  * (the last UNDO_LIMIT actions per run).
  */
-import type { CombatState } from '../rules/combat.ts'
-import { db as defaultDb, type CandlehavenDb, type RunRow } from './database.ts'
+import { reopenScenario, type CombatState } from '../rules/combat.ts'
+import { applyReversal, reversal } from '../sync/undo.ts'
+import { countersOf, decode, encode } from '../sync/wire.ts'
+import { db as defaultDb, type CandlehavenDb, type RunHistoryRow, type RunRow } from './database.ts'
 import { newId } from './reveal-ids.ts'
 
 export const UNDO_LIMIT = 50
@@ -29,6 +31,16 @@ export async function activeRun(db: CandlehavenDb = defaultDb): Promise<RunRow |
   return active.sort((a, b) => b.updatedAt - a.updatedAt)[0]
 }
 
+const encodeRun = (run: RunRow) => encode('run', run) ?? {}
+
+/** Whether other phones are changing this fight too. */
+async function isShared(db: CandlehavenDb, run: RunRow): Promise<boolean> {
+  const share = run.campaignId === undefined ? undefined : await db.shares.get(run.campaignId)
+  return share !== undefined && !share.ended
+}
+
+const statusOf = (state: CombatState) => (state.phase === 'ended' ? 'ended' : 'active')
+
 /**
  * Applies one action: `change` gets the stored state and returns the next one. An action that changes
  * nothing (returns the same object) is not stored and leaves no undo step.
@@ -45,8 +57,10 @@ export async function act(
     const next = change(run.state)
     if (next === run.state) return
     const now = Date.now()
-    await db.runHistory.add({ runId, at: now, label, before: run.state })
-    await db.runs.put({ ...run, state: next, status: next.phase === 'ended' ? 'ended' : 'active', updatedAt: now })
+    const step: RunHistoryRow = { runId, at: now, label, before: run.state }
+    if (run.campaignId !== undefined) step.back = reversal(encodeRun(run), encodeRun({ ...run, state: next }), countersOf('run'))
+    await db.runHistory.add(step)
+    await db.runs.put({ ...run, state: next, status: statusOf(next), updatedAt: now })
     const ids = (await db.runHistory.where('runId').equals(runId).primaryKeys()).filter((k): k is number => k !== undefined)
     if (ids.length > UNDO_LIMIT) await db.runHistory.bulkDelete(ids.sort((a, b) => a - b).slice(0, ids.length - UNDO_LIMIT))
   })
@@ -63,21 +77,65 @@ export async function archiveRun(runId: string, db: CandlehavenDb = defaultDb): 
   await db.runs.update(runId, { status: 'archived' })
 }
 
-/** Desfazer: goes back to the state before the last action. Returns what was undone, or undefined if nothing. */
-export async function undo(runId: string, db: CandlehavenDb = defaultDb): Promise<string | undefined> {
-  return db.transaction('rw', db.runs, db.runHistory, async () => {
+export interface UndoResult {
+  label: string
+  /** False: the table moved on since, and taking it back would throw away what the others did. */
+  done: boolean
+}
+
+/**
+ * Desfazer. Alone, goes back to the state before the last action. In a shared fight, takes back only what the last
+ * action made on this phone changed, and that goes to the others as one more change. Undefined if there is nothing.
+ */
+export async function undoStep(runId: string, db: CandlehavenDb = defaultDb): Promise<UndoResult | undefined> {
+  return db.transaction('rw', db.runs, db.runHistory, db.shares, async () => {
     const run = await db.runs.get(runId)
     const last = await db.runHistory.where('runId').equals(runId).last()
     // Once in the campaign, the ending is taken back first (undoEnding).
     if (!run || run.applied || !last?.id) return undefined
-    await db.runs.put({ ...run, state: last.before, status: last.before.phase === 'ended' ? 'ended' : 'active', updatedAt: Date.now() })
+    const now = Date.now()
+    if (!(await isShared(db, run))) {
+      await db.runs.put({ ...run, state: last.before, status: statusOf(last.before), updatedAt: now })
+      await db.runHistory.delete(last.id)
+      return { label: last.label, done: true }
+    }
+    if (!last.back) return undefined
+    // Taken back or not, the step is over: the next tap goes on to the one before.
     await db.runHistory.delete(last.id)
-    return last.label
+    const data = applyReversal(encodeRun(run), last.back)
+    if (!data) return { label: last.label, done: false }
+    const { state } = decode('run', data, run.campaignId ?? '', run, now)
+    await db.runs.put({ ...run, state, status: statusOf(state), updatedAt: now })
+    return { label: last.label, done: true }
   })
 }
 
+/** What was undone, or undefined if nothing was. */
+export async function undo(runId: string, db: CandlehavenDb = defaultDb): Promise<string | undefined> {
+  const result = await undoStep(runId, db)
+  return result?.done ? result.label : undefined
+}
+
+/** "Voltar ao combate", from the ending. In a shared fight someone else may have ended it. */
+export async function reopenRun(runId: string, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', db.runs, db.runHistory, db.shares, async () => {
+    const run = await db.runs.get(runId)
+    if (!run || run.applied || run.state.phase !== 'ended') return
+    if (!(await isShared(db, run))) {
+      await undo(runId, db)
+      return
+    }
+    const last = await db.runHistory.where('runId').equals(runId).last()
+    if (last?.id && last.back?.some(({ op }) => op.path[1] === 'outcome')) await db.runHistory.delete(last.id)
+    await db.runs.put({ ...run, state: reopenScenario(run.state), status: 'active', updatedAt: Date.now() })
+  })
+}
+
+/** How many steps Desfazer still has. */
 export async function undoCount(runId: string, db: CandlehavenDb = defaultDb): Promise<number> {
-  return db.runHistory.where('runId').equals(runId).count()
+  const steps = db.runHistory.where('runId').equals(runId)
+  const run = await db.runs.get(runId)
+  return run && (await isShared(db, run)) ? steps.filter((s) => s.back !== undefined).count() : steps.count()
 }
 
 /** Removes a fight and its history. The screen confirms first: this cannot be undone. */

@@ -4,15 +4,18 @@
 import { useSyncExternalStore } from 'react'
 import type { ShareRow } from '../db/database.ts'
 import { markShareEnded } from '../db/sync-store.ts'
-import type { Invite, Member, ShareStatus } from './types.ts'
+import type { ClaimStep, Invite, Member, ShareStatus } from './types.ts'
 
+let watching = false
 const load = async () => {
-  const [remote, { connect }] = await Promise.all([import('./remote.ts'), import('./connection.ts')])
+  const [remote, { connect, watchQuota }] = await Promise.all([import('./remote.ts'), import('./connection.ts')])
+  if (!watching) watchQuota(() => set({ ...current, quota: true }))
+  watching = true
   return { remote, connection: await connect() }
 }
 type Loaded = Awaited<ReturnType<typeof load>>
 
-export type ShareFailure = 'offline' | 'outdated' | 'empty' | 'failed'
+export type ShareFailure = 'offline' | 'outdated' | 'empty' | 'quota' | 'failed'
 export type ShareResult<T> = { ok: true; value: T } | { ok: false; reason: ShareFailure }
 
 const PATIENCE_MS = 20_000
@@ -29,6 +32,7 @@ async function attempt<T>(work: (loaded: Loaded) => Promise<T>): Promise<ShareRe
   } catch (error) {
     const code = typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : ''
     if (code === 'outdated' || code === 'empty') return { ok: false, reason: code }
+    if (code === 'resource-exhausted') return { ok: false, reason: 'quota' }
     if (code === 'unavailable' || code === 'auth/network-request-failed') return { ok: false, reason: 'offline' }
     console.error('Compartilhar:', error)
     return { ok: false, reason: 'failed' }
@@ -43,6 +47,7 @@ export const joinCampaign = (invite: Invite, name: string) => attempt(({ remote,
 export const removeMember = (share: ShareRow, member: Member) => attempt(({ remote, connection }) => remote.removeMember(connection, share, member))
 export const leaveCampaign = (share: ShareRow) => attempt(({ remote, connection }) => remote.leaveCampaign(connection, share))
 export const stopSharing = (share: ShareRow) => attempt(({ remote, connection }) => remote.stopSharing(connection, share))
+export const claim = (share: ShareRow, entity: string, step: ClaimStep) => attempt(({ remote, connection }) => remote.claim(connection, share, entity, step))
 
 /** Runs `start` once Firebase is loaded, unless it was cancelled before. */
 function whenLoaded(start: (loaded: Loaded) => () => void, onError: () => void): () => void {
@@ -75,12 +80,19 @@ export interface LiveStatus {
   status: ShareStatus
   /** Last time it was live. */
   liveAt: number | undefined
+  /** What was changed here is not getting to the server. */
+  stalled: boolean
+  /** The day's free quota is over. */
+  quota: boolean
 }
 
-let current: LiveStatus = { campaignId: undefined, status: 'connecting', liveAt: undefined }
+const NOTHING: LiveStatus = { campaignId: undefined, status: 'connecting', liveAt: undefined, stalled: false, quota: false }
+
+let current = NOTHING
 const watchers = new Set<() => void>()
 function set(next: LiveStatus) {
-  if (next.campaignId === current.campaignId && next.status === current.status) return
+  const same = (['campaignId', 'status', 'stalled', 'quota'] as const).every((k) => next[k] === current[k])
+  if (same) return
   current = next
   for (const w of watchers) w()
 }
@@ -103,8 +115,12 @@ export function startSync(share: ShareRow): () => void {
     // Leaving "live" marks the moment: "Sem internet desde 16:38".
     if (last === 'live' || status === 'live') liveAt = Date.now()
     last = status
-    set({ campaignId, status, liveAt })
+    // Something arrived from the server, and nothing of ours is stuck: there is quota again.
+    const quota = current.quota && !(status === 'live' && !current.stalled)
+    set({ campaignId, status, liveAt, stalled: current.stalled, quota })
   }
+  // An answer from the server also says there is quota.
+  const stall = (stalled: boolean) => set({ ...current, stalled, quota: stalled && current.quota })
   const offline = () => show('offline')
   globalThis.addEventListener?.('offline', offline)
   show(globalThis.navigator?.onLine === false ? 'offline' : 'connecting')
@@ -112,6 +128,8 @@ export function startSync(share: ShareRow): () => void {
   let stop: (() => void) | undefined
   const start = () => {
     stop?.()
+    // Counted again from here: what was stuck may have arrived meanwhile.
+    set({ ...current, stalled: false })
     stop = whenLoaded(({ remote, connection }) => {
       if (connection.uid !== share.uid) {
         // The anonymous login was lost: this device is a stranger now, and enters again with an invite.
@@ -119,7 +137,7 @@ export function startSync(share: ShareRow): () => void {
         show('ended')
         return () => undefined
       }
-      return remote.startSync(connection, share, show)
+      return remote.startSync(connection, share, show, stall)
     }, offline)
   }
   // Without internet Firebase may not even log in: try again when it is back.
@@ -132,6 +150,6 @@ export function startSync(share: ShareRow): () => void {
     globalThis.removeEventListener?.('offline', offline)
     globalThis.removeEventListener?.('online', online)
     stop?.()
-    set({ campaignId: undefined, status: 'connecting', liveAt: undefined })
+    set(NOTHING)
   }
 }

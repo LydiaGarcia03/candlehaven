@@ -19,6 +19,16 @@ export interface Member {
   seenAt?: number
 }
 
+/** Applying something once at the table, or taking it back. */
+export type ClaimStep = 'apply' | 'undo'
+
+/** Who reserved it, so two phones never do it at the same time. */
+export interface Claim {
+  by: string
+  at: number
+  step: ClaimStep
+}
+
 /**
  * `ended`: removed, or no longer shared. `outdated`: someone uses a newer app, so this one stops writing.
  * `error`: the server refused something.

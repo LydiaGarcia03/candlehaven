@@ -3,23 +3,21 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { CONDITION_EFFECTS } from '../../content/conditions.ts'
 import { CONDITION_LABELS } from '../../content/glossary.ts'
-import { getShare, recentHappenings } from '../../db/sync-store.ts'
+import { getShare } from '../../db/sync-store.ts'
 import { currentTurn, heroes, heroTallies, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
 import { ELEMENTS } from '../../rules/elements.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
-import { useLiveStatus } from '../../sync/client.ts'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { ElementCandle } from '../../ui/ElementCandle.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { itemText, itemViews, usageText } from '../character/items.ts'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
-import { seenAtLine, timeOf } from '../share/text.ts'
-import { useMembers } from '../share/useMembers.ts'
+import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
 import { monsterLabel, rankLabel, statLines, statsFor } from './content.ts'
 import { useKeepScreenOn } from './device.ts'
-import { happeningText } from './happening-text.ts'
+import { HappenedPanel } from './Happened.tsx'
 import { ResultsList, ScenarioSheet } from './ScenarioSheet.tsx'
 
 /** The fight for whoever only follows it (image 9): everything the table sees, nothing that changes it. */
@@ -37,7 +35,7 @@ export function WatchBoard() {
           <ResultsList results={scenarioResults(heroTallies(state), state.level, victory)} names={new Map(heroes(state).map((h) => [h.key, h.name]))} />
         </HeroPanel>
         <p className="text-body">A mesa ainda vai aplicar o resultado à campanha.</p>
-        <Happened />
+        <HappenedPanel />
       </WatchFrame>
     )
   }
@@ -62,7 +60,7 @@ export function WatchBoard() {
           <ElementCandle key={element} compact element={element} state={state.elements[element]} />
         ))}
       </div>
-      <Happened />
+      <HappenedPanel />
       {opened && (
         <Sheet title={opened.kind === 'hero' ? opened.hero.name : monsterLabel(gate, opened.id)} onClose={() => setOpen(undefined)}>
           <TurnDetails turn={opened} />
@@ -94,7 +92,6 @@ function WatchFrame({ title, children }: { title: string; children: ReactNode })
 /** Why the fight on the screen may be old. Nothing while it is live. */
 function NotLive() {
   const { run } = useCombat()
-  const { status, liveAt } = useLiveStatus()
   const ended = useLiveQuery(async () => (run.campaignId ? (await getShare(run.campaignId))?.ended === true : false), [run.campaignId], false)
   if (ended) {
     return (
@@ -106,12 +103,7 @@ function NotLive() {
       </Panel>
     )
   }
-  if (status !== 'offline') return null
-  return (
-    <Panel>
-      <p className="text-body">{seenAtLine(liveAt)}</p>
-    </Panel>
-  )
+  return <ConnectionNotice following />
 }
 
 const conditionNames = (f: Figure) => f.conditions.map((c) => CONDITION_LABELS[c.id].toLowerCase())
@@ -229,42 +221,6 @@ function FigureLine({ figure, title }: { figure: Figure; title: string }) {
           <b className="text-ink">{CONDITION_LABELS[c.id]}:</b> {CONDITION_EFFECTS[c.id]}
         </p>
       ))}
-    </Panel>
-  )
-}
-
-const SHOWN = 8
-
-/** "Acabou de acontecer": the last changes that arrived, with who made them when it is known. */
-function Happened() {
-  const { run, state, gate } = useCombat()
-  const list = useLiveQuery(() => recentHappenings(run.id, SHOWN), [run.id])
-  const share = useLiveQuery(async () => (run.campaignId ? await getShare(run.campaignId) : undefined), [run.campaignId])
-  const members = useMembers(share?.ended ? undefined : share?.remoteId)
-  if (!list) return null
-  return (
-    <Panel>
-      <h2 className="pb-1 font-display text-name font-bold">Acabou de acontecer</h2>
-      {list.length === 0 ? (
-        <p className="text-support text-ink-soft">O que a mesa fizer aparece aqui.</p>
-      ) : (
-        <ol className="flex flex-col gap-1.5">
-          {list.map((row) => {
-            const by = members?.find((m) => m.uid === row.by)?.name
-            return (
-              <li key={row.id} className="flex gap-3 text-body">
-                <time dateTime={new Date(row.at).toISOString()} className="shrink-0 text-ink-soft tabular-nums">
-                  {timeOf(row.at)}
-                </time>
-                <span className="min-w-0 break-words">
-                  {by && <b>{by}: </b>}
-                  {happeningText(gate, state.scenarioId, row.what)}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-      )}
     </Panel>
   )
 }

@@ -10,6 +10,8 @@ import {
   missingInitiatives,
   openRoom,
   removeFigure,
+  reopenScenario,
+  endScenario,
   roundOrder,
   applyChest,
   damage,
@@ -148,6 +150,22 @@ describe('a fight', () => {
     state = setCondition(state, summon.key, 'muddle', true)
     state = endTurn(state)
     expect(state.figures.find((f) => f.key === summon.key)?.conditions.map((c) => c.id)).toEqual(['muddle'])
+  })
+
+  it('two summons never share a key, not even from two phones at once', () => {
+    const bear = { name: 'Urso', maxHp: 4 }
+    const start = fight()
+    const keys = (s: CombatState) => s.figures.filter((f) => f.kind === 'summon').map((f) => f.key)
+    expect(keys(addSummon(start, 'hero-1', bear, 'a'))).not.toEqual(keys(addSummon(start, 'hero-1', bear, 'b')))
+    let state = addSummon(addSummon(start, 'hero-1', bear), 'hero-1', bear)
+    state = addSummon(removeFigure(state, keys(state)[0]!), 'hero-1', bear)
+    expect(new Set(keys(state)).size).toBe(2)
+  })
+
+  it('reopening an ended fight goes back to where it was', () => {
+    const turns = startTurns(withInitiatives(fight()))
+    expect(reopenScenario(endScenario(turns, 'defeat'))).toEqual(turns)
+    expect(reopenScenario(endScenario(fight(), 'victory')).phase).toBe('initiative')
   })
 
   it('summons act before a long rest at 99, and leave when their summoner is exhausted', () => {

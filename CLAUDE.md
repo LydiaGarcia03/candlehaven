@@ -178,11 +178,11 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
   Em aberto: texto em pt-BR dos privilégios especiais (`%game.custom.perks.*%`, hoje "Privilégio especial: veja o tabuleiro da
   classe") e confirmar "Cura N", "+1 alvo" "recarrega um item", "Salto" e "Voo", que não estão no glossário, e a
   recompensa `battleGoal` dos baús, lida como marcas de objetivo.
-- [ ] **4. Compartilhar**: convite por link e QR, acompanhar ao vivo, jogar junto. Siga `docs/compartilhamento.md`.
+- [x] **4. Compartilhar**: convite por link e QR, acompanhar ao vivo, jogar junto. Siga `docs/compartilhamento.md`.
   Pronto quando: um toque em um celular aparece no outro, e os testes das regras de segurança passam.
   Andamento: 4a (regras de segurança testadas, banco versão 5, diferença e junção das mudanças),
-  4b (convite por link e QR, entrar, remover, parar, mudanças ao vivo) e 4c (acompanhar sem botões de alterar, "Acabou de acontecer")
-  prontas. Falta 4d, jogar junto (Desfazer ainda volta o combate inteiro, inclusive o que os outros fizeram).
+  4b (convite por link e QR, entrar, remover, parar, mudanças ao vivo), 4c (acompanhar sem botões de alterar, "Acabou de acontecer")
+  e 4d (jogar junto: Desfazer só do próprio toque, recompensas aplicadas uma vez só, avisos de envio parado e de limite do dia) prontas.
 - [ ] **5. Regras rápidas**: consulta com busca e atalhos a partir do combate.
 - [ ] **6. Decks (opcional, desligados por padrão)**: modificadores de ataque e cartas de habilidade dos monstros.
 - [ ] **7. Cidade e estrada**: eventos, doações, envelopes, aposentadoria.

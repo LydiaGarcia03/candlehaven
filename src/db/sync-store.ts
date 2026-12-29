@@ -219,11 +219,11 @@ function usable(entity: RemoteEntity, campaignId: string, now: number): boolean 
 }
 
 /** Notes down what this record says that happened in the fight since the last one that came. */
-async function tell(db: CandlehavenDb, campaignId: string, entity: RemoteEntity, before: LocalEntity | undefined, now: number): Promise<void> {
+async function tell(db: CandlehavenDb, campaignId: string, entity: RemoteEntity, before: LocalEntity | undefined, now: number, me: string): Promise<void> {
   const run = decode('run', entity.data, campaignId, undefined, now)
   if (run.status === 'archived') return
   const rows = happenings((before?.row as EntityRows['run'] | undefined)?.state, run.state).map(
-    (what): FeedRow => ({ campaignId, runId: run.id, at: entity.at ?? now, ...(entity.by === undefined ? {} : { by: entity.by }), what }),
+    (what): FeedRow => ({ campaignId, runId: run.id, at: entity.at ?? now, ...(entity.by === undefined || entity.by === me ? {} : { by: entity.by }), what }),
   )
   if (rows.length === 0) return
   await db.feed.bulkAdd(rows)
@@ -256,8 +256,11 @@ export async function receive(campaignId: string, entities: readonly RemoteEntit
       // Whoever only follows changes nothing: whatever is different here gives way to the table's.
       const following = share.role === 'viewer'
       const next = following ? (remote.deleted ? undefined : remote.data) : merge({ shadow, local: data, inFlight, acked: hasIt, remote }, countersOf(entity.type))
-      if (next === undefined ? before !== undefined : !sameJson(next, data)) await write(db, campaignId, entity.type, before, next, now)
-      if (following && entity.type === 'run' && !entity.deleted) await tell(db, campaignId, entity, before, now)
+      if (next === undefined ? before !== undefined : !sameJson(next, data)) {
+        await write(db, campaignId, entity.type, before, next, now)
+        // What was changed here is already in `before`: the rest is what the others did.
+        if (entity.type === 'run' && next !== undefined) await tell(db, campaignId, { ...entity, data: next }, before, now, share.uid)
+      }
       await db.shadows.put({ campaignId, entityId: entity.id, type: entity.type, ...remote })
       if (hasIt) done.add(entity.id)
     }

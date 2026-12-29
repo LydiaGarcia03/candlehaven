@@ -148,7 +148,8 @@ Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-
 ## Telas
 
 **Combate**, de cima para baixo:
-1. "Rodada 3", cenário e nível; à direita, desfazer e regras.
+1. "Rodada 3", cenário e nível; à direita, desfazer e regras. Em campanha compartilhada, também a vela da conexão e, abaixo, uma linha fixa com
+   a última mudança dos outros ("Ana: Bruto sofreu 2 de dano"), que abre "Acabou de acontecer". Se algo vai mal, um `Panel` diz o quê.
 2. Figura do turno em `HeroPanel`: nome, iniciativa, vida, condições, XP e moedas.
 3. Os próximos na ordem de iniciativa, em `Panel`. Quem já jogou vai para o fim, mais apagado.
 4. Seis velas dos elementos.

@@ -72,7 +72,8 @@ export function CombatBoard() {
               />
             ))}
           </div>
-          <Button main tone="ink" disabled={!turn} onClick={() => act(lastTurn ? `Fim da rodada ${state.round}` : `Fim do turno de ${turnName}`, endTurn)}>
+          {/* Someone else may have just ended this same turn: then this tap changes nothing. */}
+          <Button main tone="ink" disabled={!turn} onClick={() => act(lastTurn ? `Fim da rodada ${state.round}` : `Fim do turno de ${turnName}`, (s) => (s.round === state.round && currentTurn(s)?.id === turn?.id ? endTurn(s) : s))}>
             {lastTurn ? 'Encerrar rodada' : `Encerrar turno de ${turnName}`}
           </Button>
         </>

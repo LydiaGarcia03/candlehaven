@@ -138,6 +138,22 @@ describe('whoever only follows', () => {
   })
 })
 
+it('whoever plays along sees the connection and what the others did, and keeps the fight controls', async () => {
+  const { campaign, hero } = await followed('player')
+  const run = await startRun(fight(hero), campaign)
+  const row = (await db.runs.get(run))!
+  open('/combate')
+  expect(await screen.findByText('O que os outros fizerem aparece aqui.')).toBeInTheDocument()
+  expect(screen.getByText('Conectando')).toBeInTheDocument()
+  const data = encode('run', { ...row, state: damage(row.state, 'hero-1', 2) })!
+  await receive(campaign, [{ id: entityId.run(run), type: 'run', data, deleted: false, acks: {}, at: Date.now(), by: 'ana' }])
+  const line = screen.getByRole('button', { name: 'Acabou de acontecer' })
+  await vi.waitFor(() => expect(line).toHaveTextContent('Ana: Bruto sofreu 2 de dano'))
+  expect(changesOnScreen()).not.toEqual([])
+  fireEvent.click(line)
+  expect(within(await screen.findByRole('dialog')).getByText('Bruto sofreu 2 de dano', { exact: false })).toBeInTheDocument()
+})
+
 it('whoever plays along keeps every control', async () => {
   const { campaign } = await followed('player')
   open(`/campanha/${campaign}`)

@@ -3,13 +3,37 @@ import { readFileSync } from 'node:fs'
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import type { Firestore } from 'firebase/firestore'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createCampaign, createCharacter, updateCharacter } from '../src/db/campaigns.ts'
+import { addCampaignReveal, createCampaign, createCharacter, updateCharacter } from '../src/db/campaigns.ts'
 import { createDb } from '../src/db/database.ts'
-import { act, startRun } from '../src/db/runs.ts'
+import { act, startRun, undo } from '../src/db/runs.ts'
 import { getShare } from '../src/db/sync-store.ts'
 import { changeHp, createCombat } from '../src/rules/combat.ts'
-import { joinCampaign, leaveCampaign, readInvite, removeMember, shareCampaign, startSync, stopSharing, watchMembers, type Connection } from '../src/sync/remote.ts'
+import { claim, joinCampaign, leaveCampaign, readInvite, removeMember, shareCampaign, startSync, stopSharing, watchMembers, type Connection } from '../src/sync/remote.ts'
 import type { Member, ShareStatus } from '../src/sync/types.ts'
+import { entityId } from '../src/sync/wire.ts'
+
+/** Holds every write inside Firestore, as it does when the server does not answer (no quota, for example). */
+const held = vi.hoisted(() => ({ until: Promise.resolve() }))
+vi.mock('firebase/firestore', async (original) => {
+  const real = await original<typeof import('firebase/firestore')>()
+  return {
+    ...real,
+    writeBatch: (fs: Firestore) => {
+      const batch = real.writeBatch(fs)
+      const commit = batch.commit.bind(batch)
+      batch.commit = async () => {
+        await held.until
+        return commit()
+      }
+      return batch
+    },
+  }
+})
+function holdWrites(): () => void {
+  let release = () => {}
+  held.until = new Promise((resolve) => (release = resolve))
+  return release
+}
 
 /** Whole devices, each with its database and login, against the emulator with the real rules. Made-up data only. */
 let env: RulesTestEnvironment
@@ -34,10 +58,11 @@ const until = (check: () => Promise<void>) => vi.waitFor(check, { timeout: 8000,
 
 async function live(on: Connection, campaign: string) {
   const seen: ShareStatus[] = []
+  const stalls: boolean[] = []
   const share = (await getShare(campaign, on.db))!
-  const stop = startSync(on, share, (s) => seen.push(s))
+  const stop = startSync(on, share, (s) => seen.push(s), (s) => stalls.push(s))
   stops.push(stop)
-  return { seen, stop }
+  return { seen, stalls, stop }
 }
 
 async function shared() {
@@ -84,6 +109,78 @@ describe('sharing through the server', () => {
       expect(await hp(bia, run)).toBe(4)
       expect(await ana.db.outbox.count()).toBe(0)
     })
+  })
+
+  it('undoing takes back only what this device did, for everyone', async () => {
+    const { ana, campaign, run, invites } = await shared()
+    const bia = device('bia')
+    await enter(bia, invites.player)
+    await live(bia, campaign)
+    await act(run, 'Vida', (s) => changeHp(s, 'hero-1', -1), ana.db)
+    await until(async () => expect(await hp(bia, run)).toBe(9))
+    await act(run, 'Vida', (s) => changeHp(s, 'hero-1', -3), bia.db)
+    await until(async () => expect(await hp(ana, run)).toBe(6))
+    expect(await undo(run, ana.db)).toBe('Vida')
+    await until(async () => {
+      expect(await hp(ana, run)).toBe(7)
+      expect(await hp(bia, run)).toBe(7)
+    })
+    expect(await undo(run, ana.db)).toBeUndefined()
+  })
+
+  it('says when a change is stuck, and starting again meanwhile does not count it twice', { timeout: 40_000 }, async () => {
+    const { ana, campaign, run, invites, anaLive } = await shared()
+    const bia = device('bia')
+    await enter(bia, invites.player)
+    await live(bia, campaign)
+    await until(async () => expect(await ana.db.outbox.count()).toBe(0))
+    const release = holdWrites()
+    await act(run, 'Vida', (s) => changeHp(s, 'hero-1', -1), ana.db)
+    await vi.waitFor(() => expect(anaLive.stalls.at(-1)).toBe(true), { timeout: 18_000, interval: 100 })
+    anaLive.stop()
+    const again = await live(ana, campaign)
+    await until(async () => expect(again.seen).toContain('live'))
+    // Time for it to try to send what is still waiting.
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    release()
+    await until(async () => {
+      expect(await hp(bia, run)).toBe(9)
+      expect(await ana.db.outbox.count()).toBe(0)
+    })
+    // One more, so anything sent twice would have arrived by now.
+    await act(run, 'Vida', (s) => changeHp(s, 'hero-1', -1), ana.db)
+    await until(async () => expect(await hp(bia, run)).toBe(8))
+    expect(await hp(ana, run)).toBe(8)
+  })
+
+  it('two devices applying the same chest: only one goes through', async () => {
+    const { ana, campaign, invites } = await shared()
+    const bia = device('bia')
+    await enter(bia, invites.player)
+    await live(bia, campaign)
+    await addCampaignReveal(campaign, { kind: 'chest', id: '7' }, 'scenario:1', ana.db)
+    const chest = async (on: Connection) => (await on.db.reveals.where({ campaignId: campaign, contentId: '7' }).first())!
+    await until(async () => expect(await chest(bia)).toBeDefined())
+    const { syncId } = await chest(ana)
+    const ask = async (on: Connection, step: 'apply' | 'undo') => claim(on, (await getShare(campaign, on.db))!, entityId.reveal(syncId), step)
+
+    const both = await Promise.all([ask(ana, 'apply'), ask(bia, 'apply')])
+    expect(both.toSorted()).toEqual(['ok', 'taken'])
+    const [first, second] = both[0] === 'ok' ? [ana, bia] : [bia, ana]
+    // If applying failed after the reservation, the same person can try again.
+    expect(await ask(first, 'apply')).toBe('ok')
+    await first.db.reveals.put({ ...(await chest(first)), applied: { gold: 0, xp: 0, checkmarks: 0, items: [], sold: [], added: [] } })
+    await until(async () => expect((await chest(second)).applied).toBeDefined())
+    expect(await ask(second, 'apply')).toBe('taken')
+    expect(await ask(second, 'undo')).toBe('ok')
+    expect(await ask(first, 'undo')).toBe('taken')
+  })
+
+  it('whoever only follows cannot reserve anything', async () => {
+    const { campaign, run, invites } = await shared()
+    const bia = device('bia')
+    await enter(bia, invites.viewer)
+    await expect(claim(bia, (await getShare(campaign, bia.db))!, entityId.run(run), 'apply')).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   it('sends on the next opening what was changed with the app closed, once', async () => {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
+import { newId } from '../../db/reveal-ids.ts'
 import { isNegative } from '../../rules/conditions.ts'
 import {
   addSummon,
@@ -182,7 +183,7 @@ export function FigureSheet({ figure, onClose }: { figure: Figure; onClose: () =
         <SummonForm
           onClose={() => setPad(undefined)}
           onDone={(summon) => {
-            act(`${name}: invocou ${summon.name}`, (s) => addSummon(s, figure.key, summon))
+            act(`${name}: invocou ${summon.name}`, (s) => addSummon(s, figure.key, summon, newId().slice(0, 8)))
             setPad(undefined)
             onClose()
           }}

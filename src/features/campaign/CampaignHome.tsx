@@ -18,7 +18,7 @@ import { useCampaignChests } from './useCampaignChests.ts'
 import { SettingsIcon } from './icons.tsx'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { useFollowing } from '../share/following.ts'
-import { STATUS } from '../share/text.ts'
+import { allWell, STATUS, statusLabel } from '../share/text.ts'
 import { campaignSubtitle } from './text.ts'
 
 /** One campaign: fight under way or scenarios to play, characters, prosperity and reputation. */
@@ -173,10 +173,11 @@ function ChestsBlock({ campaignId }: { campaignId: string }) {
 /** "Compartilhar", or how the shared campaign is doing. */
 function ShareBlock({ campaignId }: { campaignId: string }) {
   const share = useLiveQuery(async () => (await getShare(campaignId)) ?? null, [campaignId])
-  const { status, campaignId: live } = useLiveStatus()
+  const live = useLiveStatus()
+  const mine = live.campaignId === campaignId
   if (share === undefined) return null
-  const line = !share ? 'Só neste aparelho' : share.ended ? 'Cópia parada' : STATUS[live === campaignId ? status : 'connecting']
-  return <LinkBlock to={`/campanha/${campaignId}/compartilhar`} title={share && !share.ended ? 'Compartilhada' : 'Compartilhar'} line={line} live={line === STATUS.live} />
+  const line = !share ? 'Só neste aparelho' : share.ended ? 'Cópia parada' : mine ? statusLabel(live) : STATUS.connecting
+  return <LinkBlock to={`/campanha/${campaignId}/compartilhar`} title={share && !share.ended ? 'Compartilhada' : 'Compartilhar'} line={line} live={mine && allWell(live)} />
 }
 
 function LinkBlock({ to, title, line, live = false }: { to: string; title: string; line: string; live?: boolean }) {

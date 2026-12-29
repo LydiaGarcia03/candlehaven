@@ -62,7 +62,11 @@ Nunca coloque no repositório chave de conta de serviço.
 - Listas em que a ordem não importa (itens, cartas, salas abertas, condições, figuras do combate) vão como mapa: dois acréscimos
   ao mesmo tempo valem os dois.
 - O que chega passa pelos mesmos esquemas Zod do backup. Registro incompleto fica de fora.
-- Aplicar as recompensas do cenário ou de um baú, em campanha compartilhada, exige internet: dois aparelhos desconectados somariam tudo em dobro.
+- Aplicar as recompensas do cenário ou de um baú, e desfazer isso, exige internet em campanha compartilhada. Uma transação reserva a ação no
+  registro (`busy`) e o servidor deixa passar um só aparelho; a reserva de quem sumiu vale 10 minutos.
+- Um lote entregue ao Firestore fica com ele até ter resposta, mesmo se a sincronização recomeçar. Nunca o entregue de novo: somaria em dobro.
+- Lote sem resposta por 15 segundos: vela apagada, "Envio parado" e aviso no combate. Fim da cota do plano gratuito: "Limite do dia". O Firestore
+  não devolve esse erro ao app, só o escreve no log; `src/sync/connection.ts` lê dali. Ao atualizar o Firebase, confira se o texto continua igual.
 - Importar um backup tira a cópia importada do compartilhamento, para não sobrescrever a campanha da mesa.
 - PV, XP, ouro e moedas vão como diferença (`increment`), para dois toques simultâneos não se anularem.
   Os outros campos seguem "vale a última alteração", campo a campo, pela ordem de chegada ao servidor.
@@ -71,8 +75,11 @@ Nunca coloque no repositório chave de conta de serviço.
 - Quem só acompanha não muda nada, nem por engano: as telas não têm os controles, e o que chega da mesa vence qualquer diferença local.
 - "Acabou de acontecer" é a diferença entre o combate que estava no aparelho e o que chegou (`src/rules/happenings.ts`). Não gasta
   escrita nem leitura a mais. O nome de quem fez aparece ao vivo; depois de um tempo sem internet, as mudanças chegam somadas e sem nome.
-- **Desfazer** reverte só a última ação feita neste aparelho e envia a reversão como alteração nova.
-- Indicador sempre visível: vela verde acesa "Ao vivo", vela apagada "Sem internet, visto às 16:38".
+- **Desfazer** reverte só a última ação feita neste aparelho e envia a reversão como alteração nova (`src/sync/undo.ts`). O que outra pessoa
+  mudou depois fica. Se a mesa já passou daquele turno, ou já lutou com o que a ação pôs em jogo, avisa que não deu.
+- Encerrar turno e começar rodada só valem se o combate ainda está onde a pessoa via: dois toques ao mesmo tempo não pulam um turno.
+- Quem joga junto vê no combate a vela da conexão e uma linha com a última mudança dos outros; tocar abre a lista.
+- Indicador sempre visível: vela verde acesa "Ao vivo", vela apagada nos outros casos, com o motivo.
 - Versões diferentes do app: se o `schemaVersion` da campanha for maior que o do aparelho, bloqueie a escrita e peça para atualizar.
 
 ## O que nunca sai do aparelho

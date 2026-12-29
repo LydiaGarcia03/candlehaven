@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { changeHp, createCombat, endScenario, setElement } from '../rules/combat.ts'
 import { createDb } from './database.ts'
-import { act, activeRun, archiveRun, currentRun, deleteRun, startRun, undo, undoCount, UNDO_LIMIT } from './runs.ts'
+import { act, activeRun, archiveRun, currentRun, deleteRun, reopenRun, startRun, undo, undoCount, undoStep, UNDO_LIMIT } from './runs.ts'
+import { startShare } from './sync-store.ts'
 
 let counter = 0
 const dbs: ReturnType<typeof createDb>[] = []
@@ -88,6 +89,49 @@ describe('fights in the database', () => {
     await deleteRun(id, db)
     expect(await db.runs.count()).toBe(0)
     expect(await db.runHistory.count()).toBe(0)
+  })
+
+  /** Something another phone did: it arrives without going through act. */
+  const arrives = async (db: ReturnType<typeof createDb>, id: string, change: (s: typeof setup) => typeof setup) => {
+    const run = (await db.runs.get(id))!
+    await db.runs.put({ ...run, state: change(run.state) })
+  }
+  const sharedFight = async () => {
+    const db = freshDb()
+    const id = await startRun(setup, 'c1', db)
+    await startShare({ campaignId: 'c1', remoteId: 'r', uid: 'bia', role: 'player', memberName: 'Bia' }, db)
+    return { db, id }
+  }
+
+  it('in a shared fight, undoes only what this phone did', async () => {
+    const { db, id } = await sharedFight()
+    await act(id, 'Ana −3', (s) => changeHp(s, 'hero-1', -3), db)
+    await arrives(db, id, (s) => setElement(changeHp(s, 'hero-1', -2), 'fire', 'strong'))
+    expect(await undo(id, db)).toBe('Ana −3')
+    expect(await hp(db, id)).toBe(8)
+    expect((await db.runs.get(id))?.state.elements.fire).toBe('strong')
+    expect(await undo(id, db)).toBeUndefined()
+  })
+
+  it('in a shared fight, says when it can no longer undo, and goes on to the step before', async () => {
+    const { db, id } = await sharedFight()
+    await act(id, 'Ana −1', (s) => changeHp(s, 'hero-1', -1), db)
+    await act(id, 'Fogo', (s) => setElement(s, 'fire', 'strong'), db)
+    await arrives(db, id, (s) => setElement(s, 'fire', 'waning'))
+    expect(await undoStep(id, db)).toEqual({ label: 'Fogo', done: false })
+    expect((await db.runs.get(id))?.state.elements.fire).toBe('waning')
+    expect(await undoStep(id, db)).toEqual({ label: 'Ana −1', done: true })
+    expect(await hp(db, id)).toBe(10)
+  })
+
+  it('in a shared fight, reopens an ending made on another phone', async () => {
+    const { db, id } = await sharedFight()
+    await act(id, 'Ana −1', (s) => changeHp(s, 'hero-1', -1), db)
+    await arrives(db, id, (s) => endScenario(s, 'victory'))
+    await db.runs.update(id, { status: 'ended' })
+    await reopenRun(id, db)
+    expect((await activeRun(db))?.state).toMatchObject({ phase: 'initiative', figures: [{ hp: 9 }] })
+    expect(await undoCount(id, db)).toBe(1)
   })
 
   it('upgrading from v1 keeps the settings', async () => {

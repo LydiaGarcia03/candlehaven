@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { applyEnding, chooseEnding, undoEnding } from '../../db/ending.ts'
 import type { EndingApplied, RunRow } from '../../db/database.ts'
 import { db } from '../../db/database.ts'
-import { archiveRun, undo } from '../../db/runs.ts'
+import { archiveRun, reopenRun } from '../../db/runs.ts'
 import type { Gate } from '../../reveal/index.ts'
 import { canLevelUp, prosperityLevel } from '../../rules/campaign.ts'
 import { chestNeedsOwner, goldShares, NOBODY, rewardCopies } from '../../rules/ending.ts'
@@ -14,7 +14,9 @@ import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { StickyFooter } from '../../ui/StickyFooter.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
+import { entityId } from '../../sync/wire.ts'
 import { useFollowing } from '../share/following.ts'
+import { useOnce } from '../share/useOnce.ts'
 import { ExportBackup } from '../settings/ExportBackup.tsx'
 import { chestLines } from './chest-text.ts'
 import { endingPlan, endingView, itemName, rewardLines, tableSteps, type EndingView } from './ending-content.ts'
@@ -27,6 +29,7 @@ import { Stepper } from './Stepper.tsx'
 export function CampaignEnding({ run, campaignId, gate }: { run: RunRow; campaignId: string; gate: Gate }) {
   const campaignGate = useCampaignGate(campaignId)
   const [step, setStep] = useState<'results' | 'rewards'>('results')
+  const once = useOnce(campaignId)
   if (!campaignGate) return null
   if (run.applied) return <Applied run={run} applied={run.applied} campaignId={campaignId} gate={campaignGate} />
 
@@ -34,15 +37,22 @@ export function CampaignEnding({ run, campaignId, gate }: { run: RunRow; campaig
   const victory = run.state.outcome === 'victory'
   const apply = () => {
     const listed = campaignGate.listScenarios().map((s) => s.id)
-    void applyEnding(run.id, endingPlan(run, gate, view, listed))
+    void once.run(entityId.run(run.id), 'apply', () => applyEnding(run.id, endingPlan(run, gate, view, listed)))
   }
   const { missing } = view.ending
   const applyButton = (
-    <Button main tone="ink" disabled={missing > 0} onClick={apply}>
-      {missing > 0 ? `Falta${missing > 1 ? 'm' : ''} ${missing} ${missing > 1 ? 'escolhas' : 'escolha'}` : 'Aplicar à campanha'}
-    </Button>
+    <>
+      {once.error && (
+        <p role="alert" className="text-body font-bold">
+          {once.error}
+        </p>
+      )}
+      <Button main tone="ink" disabled={missing > 0 || once.busy} onClick={apply}>
+      {missing > 0 ? `Falta${missing > 1 ? 'm' : ''} ${missing} ${missing > 1 ? 'escolhas' : 'escolha'}` : once.busy ? 'Aplicando…' : 'Aplicar à campanha'}
+      </Button>
+    </>
   )
-  const reopen = <BackButton label="Voltar ao combate" onClick={() => void undo(run.id)} />
+  const reopen = <BackButton label="Voltar ao combate" onClick={() => void reopenRun(run.id)} />
   const heading = (
     <HeroPanel>
       <h1 className="font-display text-title font-bold">{victory ? 'Vitória' : 'Derrota'}</h1>
@@ -289,6 +299,7 @@ function HeroChoice({ label, view, value, onChange, nobody = false }: { label: s
 function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: EndingApplied; campaignId: string; gate: Gate }) {
   const navigate = useNavigate()
   const following = useFollowing(campaignId)
+  const once = useOnce(campaignId)
   const [refused, setRefused] = useState(false)
   const names = useLiveQuery(async () => new Map((await db.characters.where('campaignId').equals(campaignId).toArray()).map((c) => [c.id, c.name])), [campaignId])
   if (!names) return null
@@ -327,7 +338,7 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
           <Button main onClick={() => void leave()}>
             Ir para a campanha
           </Button>
-          <Button variant="text" onClick={() => void undoEnding(run.id).then((done) => setRefused(!done))}>
+          <Button variant="text" disabled={once.busy} onClick={() => void once.run(entityId.run(run.id), 'undo', () => undoEnding(run.id)).then((done) => setRefused(done === false))}>
             Desfazer: ainda não terminou
           </Button>
         </>
@@ -339,6 +350,11 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
           Cenário {run.state.scenarioId} {victory ? 'vencido' : 'perdido, e continua disponível'}
         </p>
       </HeroPanel>
+      {once.error && (
+        <p role="alert" className="text-body font-bold">
+          {once.error}
+        </p>
+      )}
       {refused && (
         <p role="status" className="text-support">
           Não dá mais para desfazer: algum personagem ou a campanha mudou depois. Ajuste direto na ficha.

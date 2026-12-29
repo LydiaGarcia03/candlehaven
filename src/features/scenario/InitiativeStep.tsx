@@ -38,7 +38,7 @@ export function InitiativeStep() {
   return (
     <CombatFrame
       footer={
-        <Button main disabled={missing > 0} onClick={() => act(`Começou a rodada ${state.round}`, startTurns)}>
+        <Button main disabled={missing > 0} onClick={() => act(`Começou a rodada ${state.round}`, (s) => (s.phase === 'initiative' ? startTurns(s) : s))}>
           {missing > 0 ? `Falta${missing > 1 ? 'm' : ''} ${missing} iniciativa${missing > 1 ? 's' : ''}` : 'Começar rodada'}
         </Button>
       }

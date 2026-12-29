@@ -4,7 +4,8 @@ import type { CombatState } from '../rules/combat.ts'
 import type { EndingChoices } from '../rules/ending.ts'
 import type { Happening } from '../rules/happenings.ts'
 import type { SharedState } from '../sync/merge.ts'
-import type { InviteRole, Role } from '../sync/types.ts'
+import type { Claim, InviteRole, Role } from '../sync/types.ts'
+import type { UndoOp } from '../sync/undo.ts'
 import type { EntityType } from '../sync/wire.ts'
 import { giveSyncIds } from './reveal-ids.ts'
 import type { Settings } from './settings-schema.ts'
@@ -35,6 +36,8 @@ export interface RunRow {
   choices?: EndingChoices
   /** Campaign fights: what the ending changed. Absent until applied. */
   applied?: EndingApplied
+  /** Shared campaigns: who reserved applying the ending, or taking it back. */
+  busy?: Claim
 }
 
 export type CharacterSnapshot = Pick<CharacterRow, 'id' | 'level' | 'xp' | 'gold' | 'checkmarks' | 'perks' | 'items'>
@@ -72,6 +75,8 @@ export interface RunHistoryRow {
   /** What the action did, in pt-BR, for the "Desfeito: …" notice. */
   label: string
   before: CombatState
+  /** How to take back this action alone, in a shared fight. Absent in steps from before this was kept. */
+  back?: UndoOp[]
 }
 
 /**
@@ -103,6 +108,8 @@ export interface RevealRow {
   origin: string
   /** Chests only: what was applied to the campaign, so it can be undone. Absent while only opened. */
   applied?: ChestApplied
+  /** Shared campaigns: who reserved applying it, or taking it back. */
+  busy?: Claim
 }
 
 export interface ChestApplied {

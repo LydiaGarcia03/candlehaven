@@ -1,10 +1,20 @@
 /** Opens Firebase once, with an anonymous login kept on this device. */
-import { initializeApp } from 'firebase/app'
+import { initializeApp, onLog } from 'firebase/app'
 import { connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, signInAnonymously } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { FIREBASE_CONFIG } from '../config/firebase.ts'
 import { db } from '../db/database.ts'
 import type { Connection } from './remote.ts'
+
+/**
+ * The day's free quota is over. Firestore does not hand this to the app: it only logs it, and goes on trying at
+ * longer intervals.
+ */
+export function watchQuota(onExhausted: () => void): void {
+  onLog(({ message }) => {
+    if (/resource-exhausted/i.test(message)) onExhausted()
+  }, { level: 'error' })
+}
 
 let opened: Promise<Connection> | undefined
 

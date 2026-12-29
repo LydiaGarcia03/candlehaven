@@ -11,6 +11,7 @@ import {
   getDocs,
   increment,
   onSnapshot,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -25,7 +26,7 @@ import { SHARE_SCHEMA } from '../config/firebase.ts'
 import type { CandlehavenDb, OutboxRow, ShareRow } from '../db/database.ts'
 import { newId } from '../db/reveal-ids.ts'
 import { confirmBatch, endShare, joinShare, markShareEnded, nextBatch, receive, startShare, updateShare, type RemoteEntity } from '../db/sync-store.ts'
-import type { Invite, InviteRole, Member, ShareStatus } from './types.ts'
+import type { Claim, ClaimStep, Invite, InviteRole, Member, ShareStatus } from './types.ts'
 
 export interface Connection {
   fs: Firestore
@@ -172,13 +173,58 @@ export function watchMembers({ fs }: Connection, remoteId: string, onChange: (me
   )
 }
 
+// ------------------------------------------------------------------ once at the table
+
+/** After this long without the result showing up, whoever reserved it is taken as gone. */
+const CLAIM_MS = 10 * 60_000
+const CLAIM_TRIES = 15
+
+/**
+ * Reserves applying a fight's ending or a chest, or taking it back: the server lets only one phone through. Needs
+ * internet. 'taken' when someone else did it, or is doing it.
+ */
+export async function claim({ fs, uid }: Connection, share: ShareRow, entity: string, step: ClaimStep): Promise<'ok' | 'taken'> {
+  const ref = doc(fs, 'campaigns', share.remoteId, 'entities', entity)
+  for (let i = 0; i < CLAIM_TRIES; i++) {
+    const result = await runTransaction(fs, async (tx): Promise<'ok' | 'taken' | 'wait'> => {
+      const data = (await tx.get(ref)).data()?.data as { applied?: unknown; busy?: Claim } | undefined
+      // What was just done here may still be on its way.
+      if (!data || (step === 'undo' && data.applied === undefined)) return 'wait'
+      if (step === 'apply' && data.applied !== undefined) return 'taken'
+      const { busy } = data
+      if (busy && busy.step === step && busy.by !== uid && Date.now() - busy.at < CLAIM_MS) return 'taken'
+      const mine: Claim = { by: uid, at: Date.now(), step }
+      tx.update(ref, 'updatedAt', serverTimestamp(), 'updatedBy', uid, new FieldPath('data', 'busy'), mine)
+      return 'ok'
+    })
+    if (result !== 'wait') return result
+    await new Promise((resolve) => setTimeout(resolve, 300))
+  }
+  return 'taken'
+}
+
 // ------------------------------------------------------------------ live
 
 /** Taps closer than this go together: the free plan counts writes. */
 export const GROUP_MS = 500
 const SEEN_EVERY_MS = 4 * 60_000
+/** A batch without an answer for this long is stuck: Firestore keeps trying and says nothing. */
+export const STALLED_MS = 15_000
 
-async function send({ fs, uid }: Connection, remoteId: string, { changes, seq }: OutboxRow): Promise<void> {
+/**
+ * Batches handed to Firestore with no answer yet. It keeps them and goes on trying even after startSync stops, so
+ * starting again must wait for the same one: handing it over twice would count every tap twice.
+ */
+const onTheWay = new Map<string, Promise<void>>()
+
+function send(connection: Connection, remoteId: string, batch: OutboxRow): Promise<void> {
+  const key = `${remoteId} ${connection.uid} ${batch.seq}`
+  const sent = onTheWay.get(key) ?? commit(connection, remoteId, batch).finally(() => onTheWay.delete(key))
+  onTheWay.set(key, sent)
+  return sent
+}
+
+async function commit({ fs, uid }: Connection, remoteId: string, { changes, seq }: OutboxRow): Promise<void> {
   const batch = writeBatch(fs)
   for (const { id, type, change } of changes) {
     const ref = doc(fs, 'campaigns', remoteId, 'entities', id)
@@ -207,7 +253,7 @@ async function send({ fs, uid }: Connection, remoteId: string, { changes, seq }:
  * Keeps the campaign up to date both ways while it is on the screen. Returns how to stop.
  * Nothing is sent before the first answer from the server: it says whether the last batch had already arrived.
  */
-export function startSync(connection: Connection, share: ShareRow, onStatus: (status: ShareStatus) => void): () => void {
+export function startSync(connection: Connection, share: ShareRow, onStatus: (status: ShareStatus) => void, onStalled: (stalled: boolean) => void = () => undefined): () => void {
   const { fs, uid, db } = connection
   const { campaignId, remoteId } = share
   let stopped = false
@@ -216,12 +262,14 @@ export function startSync(connection: Connection, share: ShareRow, onStatus: (st
   let sending = false
   let again = false
   let timer: ReturnType<typeof setTimeout> | undefined
+  let patience: ReturnType<typeof setTimeout> | undefined
   let queue = Promise.resolve()
   const stops: (() => void)[] = []
 
   const stop = () => {
     stopped = true
     clearTimeout(timer)
+    clearTimeout(patience)
     for (const s of stops.splice(0)) s()
   }
   // Removed, or the owner stopped sharing. The copy stays, and the screen says why it is still.
@@ -253,11 +301,16 @@ export function startSync(connection: Connection, share: ShareRow, onStatus: (st
         again = false
         const batch = stopped ? undefined : await nextBatch(campaignId, db)
         if (batch) {
+          clearTimeout(patience)
+          patience = setTimeout(() => onStalled(true), STALLED_MS)
           await send(connection, remoteId, batch)
+          clearTimeout(patience)
           await confirmBatch(campaignId, batch.seq, db)
+          if (!stopped) onStalled(false)
         } else if (!again) break
       }
     } catch (error) {
+      clearTimeout(patience)
       fail(error)
     } finally {
       sending = false

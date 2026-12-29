@@ -85,7 +85,7 @@ describe('only following', () => {
     await receive(campaign, server.all().map((e) => ({ ...e, by: 'ana', at: 5 })), caio)
     expect((await caio.runs.get(run))?.state.figures[0]?.hp).toBe(8)
     expect((await recentHappenings(run, 1, caio))[0]).toMatchObject({ by: 'ana', at: 5, what: { type: 'damage', amount: 2 } })
-    // The table itself has no use for the list.
+    // Whoever did it has nothing to be told.
     expect(await recentHappenings(run, 9, ana)).toEqual([])
   })
 
