@@ -23,7 +23,7 @@ export function CombatFrame({ title, children, footer }: { title?: string; child
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
+      <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3.5 px-screen pt-4 pb-6">
         <header className="flex items-start justify-between gap-3">
           <button type="button" className="min-w-0 text-left" onClick={() => setSheet(true)} aria-haspopup="dialog">
             <h1 className="font-display text-title font-medium break-words">{title ?? `Rodada ${state.round}`}</h1>
@@ -63,7 +63,8 @@ export function CombatFrame({ title, children, footer }: { title?: string; child
         {children}
       </div>
       {footer && (
-        <div className="sticky bottom-0 bg-ground">
+        // The line on top marks where the list ends, so a block cut by the footer reads as "scroll for more".
+        <div className="sticky bottom-0 border-t border-line bg-ground">
           <div className="pb-safe mx-auto flex w-full max-w-[480px] flex-col gap-2 px-screen pt-2 pb-3">{footer}</div>
         </div>
       )}

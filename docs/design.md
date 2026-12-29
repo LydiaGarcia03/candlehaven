@@ -114,7 +114,7 @@ const y = TOP[state]
 </svg>
 ```
 
-- Elemento: 44 × 104 px, nome embaixo, a coluna toda é o botão. Marca: 36 × 76 px, sem nome. Conexão: 26 × 54 px.
+- Elemento: 44 × 104 px, nome embaixo, a coluna toda é o botão. No rodapé do combate, no tamanho de conexão. Marca: 36 × 76 px, sem nome. Conexão: 26 × 54 px.
 - Toque no elemento: inerte → forte → diminuindo → inerte. Fim da rodada diminui todos juntos.
 - `aria-label` com nome e estado: "Fogo: forte".
 
@@ -148,8 +148,18 @@ Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-
 4. Seis velas dos elementos.
 5. "Encerrar turno do Bruto". No último turno, vira "Encerrar rodada".
 
-A lista rola; velas e botão ficam fixos embaixo. Antes de cada rodada, uma tela pede a iniciativa de cada figura.
-Com muitos grupos, os que não estão no turno encolhem para uma linha com nome, iniciativa e vida.
+A lista rola; velas e botão ficam fixos embaixo, separados da lista por uma linha `line`. Antes de cada rodada, uma tela pede a iniciativa de cada figura.
+Heróis que não estão no turno encolhem para uma linha com nome, iniciativa e vida; tocar no nome abre o painel do herói.
+No bloco do turno, as opções ficam no ícone ⋯ ao lado do nome; embaixo, só condições ativas, XP e moedas e, no modo com cálculo, "Atacar".
+
+**Ícones**: ações secundárias podem ser só ícone de traço de 2 px num botão redondo de 48 px, sempre com `aria-label`: ✕ fecha painel,
+⋯ abre mais opções, lixeira remove, ⌫ apaga a última carta. Ações que mudam o jogo continuam com texto.
+
+**Ataque (modo com cálculo)**: painel em dois passos. 1: quem ataca (monstros), alvos agrupados por tipo, ataque e bônus; Perfurar
+só se pedido. 2: para cada alvo, escudo, o dano em destaque com a conta, as 9 cartas comuns; rolagem e condições ficam recolhidas.
+
+**Iniciativa**: uma linha por herói, com duas caixas de número (a primeira marcada, é a que vale) e o botão "99" do descanso longo;
+uma linha por tipo de monstro, com uma caixa.
 
 **Revelação**: baú de vela acesa, número, uma frase e `HoldToReveal`. Depois de abrir: conteúdo em `HeroPanel` e o botão "Aplicar à campanha".
 Mesma tela para classe, envelope e recompensa de cenário, trocando desenho e texto.

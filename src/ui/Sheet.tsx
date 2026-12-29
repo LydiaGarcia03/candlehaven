@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Button } from './Button.tsx'
+import { CloseIcon, IconButton } from './icons.tsx'
 
 export interface SheetProps {
   title: string
@@ -11,7 +11,7 @@ export interface SheetProps {
 
 /**
  * A panel that rises from the bottom, over the screen (keypad, monster, condition, scenario).
- * Escape, the "Fechar" button or a tap outside closes it. Focus moves into it and back when it closes.
+ * Escape, the ✕ button ("Fechar") or a tap outside closes it. Focus moves into it and back when it closes.
  */
 export function Sheet({ title, onClose, children, footer }: SheetProps) {
   const id = useId()
@@ -41,13 +41,13 @@ export function Sheet({ title, onClose, children, footer }: SheetProps) {
         tabIndex={-1}
         className="relative mx-auto flex max-h-[90dvh] w-full max-w-[480px] flex-col rounded-t-[18px] bg-surface text-ink outline-none"
       >
-        <header className="flex items-start justify-between gap-3 px-screen pt-4 pb-2">
+        <header className="flex items-center justify-between gap-3 pt-3 pr-2 pb-2 pl-screen">
           <h2 id={id} className="font-display text-name font-medium break-words">
             {title}
           </h2>
-          <Button variant="text" onClick={onClose}>
-            Fechar
-          </Button>
+          <IconButton aria-label="Fechar" onClick={onClose}>
+            <CloseIcon />
+          </IconButton>
         </header>
         <div className="flex flex-col gap-3 overflow-y-auto px-screen pb-4">{children}</div>
         {footer && <div className="pb-safe px-screen pt-2 pb-4">{footer}</div>}

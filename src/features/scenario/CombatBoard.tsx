@@ -25,6 +25,7 @@ import { ElementCandle } from '../../ui/ElementCandle.tsx'
 import { FoeTile } from '../../ui/FoeTile.tsx'
 import { HpControl } from '../../ui/HpControl.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
+import { IconButton, MoreIcon } from '../../ui/icons.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { usePress } from '../../ui/usePress.ts'
 import { CombatFrame } from './CombatFrame.tsx'
@@ -61,6 +62,7 @@ export function CombatBoard() {
             {ELEMENTS.map((element) => (
               <ElementCandle
                 key={element}
+                compact
                 element={element}
                 state={state.elements[element]}
                 onTap={() => {
@@ -107,65 +109,123 @@ export function CombatBoard() {
 }
 
 function TurnBlock({ turn, current = false, acted = false, onOpen }: { turn: CombatTurn; current?: boolean; acted?: boolean; onOpen: (open: Open) => void }) {
-  const Block = current ? HeroPanel : Panel
-  return (
-    <Block className={`flex flex-col gap-3 ${acted ? 'opacity-60' : ''}`} aria-current={current ? 'step' : undefined}>
+  // A hero whose turn it is not fits in one line: name, initiative and health.
+  const row = turn.kind === 'hero' && !current
+  const className = `flex flex-col ${row ? 'gap-2' : 'gap-3'} ${acted ? 'opacity-60' : ''}`
+  const body = (
+    <>
       {turn.kind === 'hero' ? (
         <>
           {turn.summons.map((summon) => (
             <SummonRow key={summon.key} summon={summon} current={current} onOpen={onOpen} />
           ))}
-          <HeroBlock hero={turn.hero} initiative={turn.initiative} current={current} onOpen={onOpen} />
+          {current ? (
+            <HeroBlock hero={turn.hero} initiative={turn.initiative} onOpen={onOpen} />
+          ) : (
+            <HeroRow hero={turn.hero} initiative={turn.initiative} onOpen={onOpen} />
+          )}
         </>
       ) : (
         <MonsterBlock turn={turn} current={current} onOpen={onOpen} />
       )}
       {current && <WoundReminders figures={turn.kind === 'hero' ? [turn.hero, ...turn.summons] : turn.standees} />}
-    </Block>
+    </>
+  )
+  return current ? (
+    <HeroPanel className={className} aria-current="step">
+      {body}
+    </HeroPanel>
+  ) : (
+    <Panel tight={row} className={className}>
+      {body}
+    </Panel>
   )
 }
 
-function BlockTitle({ name, initiative, current }: { name: string; initiative: number | string; current: boolean }) {
+function BlockTitle({ name, initiative, current, onMore }: { name: string; initiative: number | string; current: boolean; onMore?: () => void }) {
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <h2 className={`min-w-0 font-display break-words ${current ? 'text-hero-name font-bold' : 'text-name font-medium'}`}>{name}</h2>
+    <div className="flex items-center justify-between gap-2">
+      <h2 className={`min-w-0 flex-1 font-display break-words ${current ? 'text-hero-name font-bold' : 'text-name font-medium'}`}>{name}</h2>
       <span className={`shrink-0 text-strong font-bold ${current ? '' : 'text-accent'}`}>Iniciativa {initiative}</span>
+      {onMore && (
+        <IconButton tone={current ? 'onHero' : 'ground'} aria-label={`Mais de ${name}`} onClick={onMore}>
+          <MoreIcon />
+        </IconButton>
+      )}
     </div>
   )
 }
 
-function HeroBlock({ hero, initiative, current, onOpen }: { hero: HeroFigure; initiative: number; current: boolean; onOpen: (open: Open) => void }) {
+function heroInitiative(hero: HeroFigure, initiative: number) {
+  return hero.longRest ? '99 · descanso longo' : `Iniciativa ${initiative}`
+}
+
+/** The hero whose turn it is, in the candle-colored block: big health, conditions, XP, coins and, with calculation, "Atacar". */
+function HeroBlock({ hero, initiative, onOpen }: { hero: HeroFigure; initiative: number; onOpen: (open: Open) => void }) {
   const { act, state } = useCombat()
   const buzz = useHpBuzz()
   return (
     <>
-      <BlockTitle name={hero.name} initiative={hero.longRest ? '99 (descanso longo)' : initiative} current={current} />
+      <BlockTitle name={hero.name} initiative={hero.longRest ? '99' : initiative} current onMore={() => onOpen({ kind: 'figure', key: hero.key })} />
       <HpControl
         name={hero.name}
         value={hero.hp}
         max={hero.maxHp}
-        size={current ? 'turn' : 'block'}
+        size="turn"
         onChange={(delta) => {
           buzz()
           act(`${hero.name}: ${delta > 0 ? '+1' : '−1'} de vida`, (s) => changeHp(s, hero.key, delta))
         }}
         atZero={
-          <Button tone={current ? 'ground' : 'ink'} onClick={() => act(`${hero.name}: exausto`, (s) => setExhausted(s, hero.key, true))}>
+          <Button tone="ground" onClick={() => act(`${hero.name}: exausto`, (s) => setExhausted(s, hero.key, true))}>
             Exausto
           </Button>
         }
       />
       <div className="flex flex-wrap gap-2">
         <ConditionChips figure={hero} onOpen={onOpen} />
-        <TallyChip hero={hero} field="xp" current={current} onOpen={onOpen} />
-        <TallyChip hero={hero} field="coins" current={current} onOpen={onOpen} />
-        <Chip onHero={current} onClick={() => onOpen({ kind: 'figure', key: hero.key })}>
-          Mais
-        </Chip>
+        <TallyChip hero={hero} field="xp" current onOpen={onOpen} />
+        <TallyChip hero={hero} field="coins" current onOpen={onOpen} />
       </div>
-      {current && state.mode === 'calculated' && (
+      {state.mode === 'calculated' && (
         <Button tone="ground" onClick={() => onOpen({ kind: 'attack', key: hero.key })}>
           Atacar
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** A hero whose turn it is not: one line. The name opens the hero's panel (damage, healing, conditions, XP). */
+function HeroRow({ hero, initiative, onOpen }: { hero: HeroFigure; initiative: number; onOpen: (open: Open) => void }) {
+  const { act } = useCombat()
+  const buzz = useHpBuzz()
+  return (
+    <>
+      <div className="flex items-center gap-2">
+        <button type="button" className="min-h-touch min-w-0 flex-1 text-left" onClick={() => onOpen({ kind: 'figure', key: hero.key })}>
+          <span className="block font-display text-name font-medium break-words">{hero.name}</span>
+          <span className="block text-small text-ink-soft">{heroInitiative(hero, initiative)}</span>
+        </button>
+        <HpControl
+          name={hero.name}
+          value={hero.hp}
+          max={hero.maxHp}
+          size="row"
+          onChange={(delta) => {
+            buzz()
+            act(`${hero.name}: ${delta > 0 ? '+1' : '−1'} de vida`, (s) => changeHp(s, hero.key, delta))
+          }}
+        />
+      </div>
+      {hero.conditions.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <ConditionChips figure={hero} onOpen={onOpen} />
+        </div>
+      )}
+      {hero.hp <= 0 && (
+        <Button tone="ink" onClick={() => act(`${hero.name}: exausto`, (s) => setExhausted(s, hero.key, true))}>
+          Exausto
         </Button>
       )}
     </>
@@ -176,11 +236,16 @@ function SummonRow({ summon, current, onOpen }: { summon: SummonFigure; current:
   const { act, state } = useCombat()
   return (
     <div className={`flex flex-col gap-2 rounded-base p-3 ${current ? 'bg-ink' : 'bg-ground'}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className={`font-display text-name font-medium ${current ? 'text-on-accent' : ''}`}>{summon.name}</h3>
-        <span className={`text-small font-bold ${current ? 'text-on-accent' : 'text-ink-soft'}`}>
-          {summon.summonedRound === state.round ? 'Invocada nesta rodada: não age' : 'Invocação'}
-        </span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <h3 className={`font-display text-name font-medium break-words ${current ? 'text-on-accent' : ''}`}>{summon.name}</h3>
+          <span className={`text-small font-bold ${current ? 'text-on-accent' : 'text-ink-soft'}`}>
+            {summon.summonedRound === state.round ? 'Invocada nesta rodada: não age' : 'Invocação'}
+          </span>
+        </div>
+        <IconButton tone={current ? 'onHero' : 'ground'} aria-label={`Mais de ${summon.name}`} onClick={() => onOpen({ kind: 'figure', key: summon.key })}>
+          <MoreIcon />
+        </IconButton>
       </div>
       <div className={current ? 'text-on-accent' : ''}>
         <HpControl
@@ -190,17 +255,16 @@ function SummonRow({ summon, current, onOpen }: { summon: SummonFigure; current:
           onChange={(delta) => act(`${summon.name}: ${delta > 0 ? '+1' : '−1'} de vida`, (s) => (delta < 0 ? damage(s, summon.key, 1) : changeHp(s, summon.key, 1)))}
         />
       </div>
-      <div className="flex flex-wrap gap-2">
-        <ConditionChips figure={summon} onOpen={onOpen} />
-        <Chip onClick={() => onOpen({ kind: 'figure', key: summon.key })} className={current ? 'border-on-accent text-on-accent' : ''}>
-          Mais
-        </Chip>
-        {current && state.mode === 'calculated' && summon.summonedRound < state.round && (
-          <Chip onClick={() => onOpen({ kind: 'attack', key: summon.key })} className="border-on-accent text-on-accent">
-            Atacar
-          </Chip>
-        )}
-      </div>
+      {(summon.conditions.length > 0 || (current && state.mode === 'calculated' && summon.summonedRound < state.round)) && (
+        <div className="flex flex-wrap gap-2">
+          <ConditionChips figure={summon} onOpen={onOpen} />
+          {current && state.mode === 'calculated' && summon.summonedRound < state.round && (
+            <Chip onClick={() => onOpen({ kind: 'attack', key: summon.key })} className="border-on-accent text-on-accent">
+              Atacar
+            </Chip>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -211,6 +275,7 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
   const [asking, setAsking] = useState(false)
   const name = monsterLabel(gate, turn.id)
   const missing = state.monsterGroups[turn.id]?.initiative === undefined
+  const first = turn.standees[0]
   return (
     <>
       {missing ? (
@@ -249,20 +314,16 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
               onOpen={() => onOpen({ kind: 'figure', key: m.key })}
             />
             <MonsterConditions monster={m} onOpen={onOpen} />
-            {current && state.mode === 'calculated' && (
-              <button
-                type="button"
-                onClick={() => onOpen({ kind: 'attack', key: m.key })}
-                className="min-h-touch rounded-base bg-ground text-strong font-bold text-ink"
-                aria-label={`Atacar com ${figureName(gate, m)}`}
-              >
-                Atacar
-              </button>
-            )}
           </div>
         ))}
       </div>
-      <p className={`text-small ${current ? '' : 'text-ink-soft'}`}>Toque para tirar 1 de vida. Segure para abrir.</p>
+      {state.round === 1 && <p className={`text-small ${current ? '' : 'text-ink-soft'}`}>Toque para tirar 1 de vida. Segure para abrir.</p>}
+      {current && state.mode === 'calculated' && first && (
+        // One button for the group: who attacks is chosen in the panel.
+        <Button tone="ground" onClick={() => onOpen({ kind: 'attack', key: first.key })}>
+          Atacar
+        </Button>
+      )}
     </>
   )
 }

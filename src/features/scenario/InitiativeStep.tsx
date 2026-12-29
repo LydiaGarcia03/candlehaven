@@ -13,7 +13,6 @@ import {
 import { Button } from '../../ui/Button.tsx'
 import { Chip } from '../../ui/Chip.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
-import { Panel } from '../../ui/Panel.tsx'
 import { CombatFrame } from './CombatFrame.tsx'
 import { useCombat } from './combat-context.ts'
 import { monsterLabel } from './content.ts'
@@ -44,45 +43,61 @@ export function InitiativeStep() {
         </Button>
       }
     >
-      <p className="text-body">Escolham as cartas e informem a iniciativa de cada um.</p>
-      {activeHeroes.map((hero) => (
-        <Panel key={hero.key} className="flex flex-col gap-3">
-          <h2 className="font-display text-name font-medium">{hero.name}</h2>
-          {!hero.longRest && (
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" onClick={() => setAsking({ kind: 'hero', key: hero.key, card: 1 })}>
-                Carta da iniciativa: {hero.initiative ?? '–'}
-              </Button>
-              <Button variant="secondary" onClick={() => setAsking({ kind: 'hero', key: hero.key, card: 2 })}>
-                Outra carta: {hero.secondInitiative ?? '–'}
-              </Button>
-            </div>
-          )}
-          <Chip
-            on={hero.longRest}
-            aria-pressed={hero.longRest}
-            className="self-start"
-            onClick={() =>
-              act(`${hero.name}: descanso longo`, (s) =>
-                hero.longRest ? cancelLongRest(s, hero.key) : setHeroInitiative(s, hero.key, 'longRest'),
+      <p className="text-support text-ink-soft">Escolham as cartas e informem a iniciativa.</p>
+      <section className="flex flex-col gap-1">
+        <h2 className="text-small font-bold tracking-wide text-ink-soft uppercase">Heróis · carta 1 e carta 2</h2>
+        <ul className="border-t border-line">
+          {activeHeroes.map((hero) => (
+            <li key={hero.key} className="flex items-center gap-2 border-b border-line py-2">
+              <span className="min-w-0 flex-1 font-display text-name font-medium break-words">{hero.name}</span>
+              {hero.longRest ? (
+                <span className="text-support text-ink-soft">Descanso longo</span>
+              ) : (
+                <>
+                  <InitiativeBox
+                    label={`Carta da iniciativa de ${hero.name}`}
+                    value={hero.initiative}
+                    strong
+                    onClick={() => setAsking({ kind: 'hero', key: hero.key, card: 1 })}
+                  />
+                  <InitiativeBox label={`Outra carta de ${hero.name}`} value={hero.secondInitiative} onClick={() => setAsking({ kind: 'hero', key: hero.key, card: 2 })} />
+                </>
+              )}
+              <Chip
+                on={hero.longRest}
+                aria-pressed={hero.longRest}
+                aria-label={`Descanso longo de ${hero.name}`}
+                className="w-14 shrink-0"
+                onClick={() =>
+                  act(`${hero.name}: descanso longo`, (s) => (hero.longRest ? cancelLongRest(s, hero.key) : setHeroInitiative(s, hero.key, 'longRest')))
+                }
+              >
+                99
+              </Chip>
+            </li>
+          ))}
+        </ul>
+        <p className="pt-1 text-small text-ink-soft">A primeira caixa é a carta que vale a iniciativa. “99” é o descanso longo.</p>
+      </section>
+
+      <section className="flex flex-col gap-1">
+        <h2 className="text-small font-bold tracking-wide text-ink-soft uppercase">Monstros · carta de ação</h2>
+        {monsterTypes.length > 0 ? (
+          <ul className="border-t border-line">
+            {monsterTypes.map((turn) => {
+              const name = monsterLabel(gate, turn.id)
+              return (
+                <li key={turn.id} className="flex items-center gap-2 border-b border-line py-2">
+                  <span className="min-w-0 flex-1 font-display text-name font-medium break-words">{name}</span>
+                  <InitiativeBox label={`Iniciativa de ${name}`} value={state.monsterGroups[turn.id]?.initiative} onClick={() => setAsking({ kind: 'monster', id: turn.id })} />
+                </li>
               )
-            }
-          >
-            Descanso longo{hero.longRest ? ' (iniciativa 99)' : ''}
-          </Chip>
-        </Panel>
-      ))}
-      {monsterTypes.map((turn) => (
-        <Panel key={turn.id} className="flex items-center justify-between gap-3">
-          <h2 className="min-w-0 font-display text-name font-medium break-words">{monsterLabel(gate, turn.id)}</h2>
-          <Button variant="secondary" className="shrink-0" onClick={() => setAsking({ kind: 'monster', id: turn.id })}>
-            Iniciativa: {state.monsterGroups[turn.id]?.initiative ?? '–'}
-          </Button>
-        </Panel>
-      ))}
-      {monsterTypes.length === 0 && (
-        <p className="text-support text-ink-soft">Nenhum monstro em jogo. Abra uma porta pelo painel do cenário, tocando em "Rodada {state.round}".</p>
-      )}
+            })}
+          </ul>
+        ) : (
+          <p className="text-support text-ink-soft">Nenhum monstro em jogo. Abra uma porta pelo painel do cenário, tocando em "Rodada {state.round}".</p>
+        )}
+      </section>
 
       {asking?.kind === 'hero' && asked && (
         <NumberPad
@@ -108,5 +123,22 @@ export function InitiativeStep() {
         />
       )}
     </CombatFrame>
+  )
+}
+
+/** A number box: tap opens the keypad. Empty boxes have a dashed outline; `strong` marks the card that sets the initiative. */
+function InitiativeBox({ label, value, strong = false, onClick }: { label: string; value: number | undefined; strong?: boolean; onClick: () => void }) {
+  const empty = value === undefined
+  return (
+    <button
+      type="button"
+      aria-label={`${label}: ${value ?? '–'}`}
+      onClick={onClick}
+      className={`h-[52px] w-[60px] shrink-0 rounded-base border-2 bg-sunken font-display text-name font-bold tabular-nums ${
+        empty ? 'border-dashed border-outline text-outline' : strong ? 'border-accent text-ink' : 'border-outline text-ink-soft'
+      }`}
+    >
+      {value ?? '–'}
+    </button>
   )
 }

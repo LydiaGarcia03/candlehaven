@@ -1,0 +1,78 @@
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
+
+/** Stroke icons, 2 px, the same style as the bottom navigation. Always decorative: the button carries the name. */
+function Icon({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      aria-hidden="true"
+      fill={fill ? 'currentColor' : 'none'}
+      stroke={fill ? 'none' : 'currentColor'}
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
+  )
+}
+
+export const CloseIcon = () => (
+  <Icon>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </Icon>
+)
+
+export const MoreIcon = () => (
+  <Icon fill>
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </Icon>
+)
+
+export const TrashIcon = () => (
+  <Icon>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </Icon>
+)
+
+export const BackIcon = () => (
+  <Icon>
+    <path d="M15 6l-6 6 6 6" />
+  </Icon>
+)
+
+/** "Apagar a última": a backspace key. */
+export const EraseIcon = () => (
+  <Icon>
+    <path d="M9 5h11v14H9l-6-7z" />
+    <path d="M12 9l5 6M17 9l-5 6" />
+  </Icon>
+)
+
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Required: an icon alone has no visible name. */
+  'aria-label': string
+  /** `ground`: 2 px outline in the text color. `onHero`: outline in the dark text, inside the candle-colored block. `plain`: no outline. */
+  tone?: 'ground' | 'onHero' | 'plain'
+}
+
+const TONES = {
+  ground: 'border-2 border-outline text-ink',
+  onHero: 'border-2 border-on-accent text-on-accent',
+  plain: 'text-ink',
+} as const
+
+/** A round 48 px button with only an icon. */
+export function IconButton({ tone = 'plain', className = '', type = 'button', ...rest }: IconButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`flex size-touch shrink-0 items-center justify-center rounded-full disabled:opacity-40 ${TONES[tone]} ${className}`}
+      {...rest}
+    />
+  )
+}

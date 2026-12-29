@@ -15,10 +15,12 @@ export interface ElementCandleProps {
   element: ElementId
   state: ElementState
   onTap: () => void
+  /** `compact`: the combat footer, where the candles share the bottom with the main button. */
+  compact?: boolean
 }
 
 /** An element: the whole column (candle and name) is the button. */
-export function ElementCandle({ element, state, onTap }: ElementCandleProps) {
+export function ElementCandle({ element, state, onTap, compact = false }: ElementCandleProps) {
   const name = ELEMENT_LABELS[element]
   return (
     <button
@@ -27,7 +29,7 @@ export function ElementCandle({ element, state, onTap }: ElementCandleProps) {
       aria-label={`${name}: ${ELEMENT_STATE_LABELS[state].toLowerCase()}`}
       className="flex min-h-touch min-w-touch flex-col items-center gap-1 rounded-base px-1 pt-1 pb-1.5"
     >
-      <Candle state={state} color={FLAME_COLORS[element]} />
+      <Candle state={state} color={FLAME_COLORS[element]} size={compact ? 'connection' : 'element'} />
       <span className="text-small font-bold">{name}</span>
     </button>
   )

@@ -33,7 +33,7 @@ describe('an attack in "com cálculo"', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Carta da iniciativa/ }))
     await typeOnPad('10', /Iniciativa 10/)
     await typeOnPad('20', /Iniciativa 20/)
-    fireEvent.click(screen.getAllByRole('button', { name: /Iniciativa: –/ })[0]!)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Iniciativa de .+: –$/ })[0]!)
     await typeOnPad('50', /Iniciativa 50/)
     fireEvent.click(await screen.findByRole('button', { name: 'Começar rodada' }))
 
@@ -41,10 +41,11 @@ describe('an attack in "com cálculo"', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Ataque de Bruto' })
     fireEvent.click(within(sheet).getByRole('button', { name: /^Bandido Guardião, elite/ }))
     for (let i = 0; i < 3; i++) fireEvent.click(within(sheet).getByRole('button', { name: 'Aumentar ataque' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Comprar cartas' }))
     fireEvent.click(within(sheet).getByRole('button', { name: '+1' }))
 
     // Elite with Escudo 1: 3 base + 1 card − 1 shield.
-    const apply = within(sheet).getByRole('button', { name: /^Aplicar 3 de dano em Bandido Guardião, elite/ })
+    const apply = within(sheet).getByRole('button', { name: 'Aplicar 3 de dano' })
     const run = await currentRun()
     const elite = run?.state.figures.find((f) => f.kind === 'monster' && f.rank === 'elite')
     fireEvent.click(apply)
@@ -73,8 +74,8 @@ describe('a fight in "só marcação"', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /Carta da iniciativa/ })[0]!)
     await typeOnPad('18', /Iniciativa 18/)
     await typeOnPad('40', /Iniciativa 40/)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Descanso longo' })[1]!)
-    fireEvent.click(screen.getAllByRole('button', { name: /Iniciativa: –/ })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Descanso longo de Tece-Mágicas' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /^Iniciativa de .+: –$/ })[0]!)
     await typeOnPad('30', /Iniciativa 30/)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Começar rodada' }))
@@ -87,5 +88,8 @@ describe('a fight in "só marcação"', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar turno de Bruto' }))
     expect(await screen.findByRole('button', { name: 'Encerrar turno de Bandido Guardião' })).toBeInTheDocument()
+    // Bruto's turn is over: one line, health still one tap away.
+    expect(screen.getByRole('button', { name: 'Tirar 1 de vida de Bruto' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mais de Bruto' })).toBeNull()
   })
 })

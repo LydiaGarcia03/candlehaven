@@ -14,6 +14,7 @@ import { Toggle } from '../../ui/Toggle.tsx'
 import { heroMaxHp, roomMonsters, runDiscoveries, scenarioRooms, useGate, type UnknownHealth } from './content.ts'
 import { AskHealth } from './AskHealth.tsx'
 import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
+import { IconButton, TrashIcon } from '../../ui/icons.tsx'
 import { Stepper } from './Stepper.tsx'
 
 const DIFFICULTY_LABELS: Record<Difficulty, string> = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', veryHard: 'Muito difícil' }
@@ -117,16 +118,21 @@ export function StartCombat() {
         {heroDrafts.length === 0 && <p className="text-body text-ink-soft">Nenhum herói ainda. Escolha a classe do primeiro.</p>}
         {heroDrafts.map((hero, index) => (
           <div key={index} className="flex flex-col gap-2 rounded-base bg-ground p-3">
-            <label className="flex flex-col gap-1">
-              <span className="text-support text-ink-soft">
-                {classes.find((c) => c.name === hero.classId)?.label ?? hero.classId}: nome
-              </span>
-              <input
-                value={hero.name}
-                onChange={(event) => updateHero(index, { name: event.target.value })}
-                className="min-h-touch rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
-              />
-            </label>
+            <div className="flex items-end gap-2">
+              <label className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="text-support text-ink-soft">
+                  {classes.find((c) => c.name === hero.classId)?.label ?? hero.classId}: nome
+                </span>
+                <input
+                  value={hero.name}
+                  onChange={(event) => updateHero(index, { name: event.target.value })}
+                  className="min-h-touch w-full rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
+                />
+              </label>
+              <IconButton aria-label={`Tirar ${hero.name || 'herói'}`} className="text-ink-soft" onClick={() => setHeroDrafts((list) => list.filter((_, i) => i !== index))}>
+                <TrashIcon />
+              </IconButton>
+            </div>
             <Stepper
               label="Nível"
               value={hero.level}
@@ -134,9 +140,6 @@ export function StartCombat() {
               max={9}
               onChange={(value) => updateHero(index, { level: value })}
             />
-            <Button variant="text" onClick={() => setHeroDrafts((list) => list.filter((_, i) => i !== index))}>
-              Tirar {hero.name || 'herói'}
-            </Button>
           </div>
         ))}
         {heroDrafts.length < MAX_HEROES && (
