@@ -1,4 +1,5 @@
 import { Dexie, type EntityTable } from 'dexie'
+import type { RevealKind } from '../reveal/types.ts'
 import type { CombatState } from '../rules/combat.ts'
 import type { Settings } from './settings-schema.ts'
 
@@ -35,10 +36,78 @@ export interface RunHistoryRow {
   before: CombatState
 }
 
+/**
+ * A campaign: only progress and IDs; the content comes from the game data. Prosperity is stored as marks
+ * (the level comes from rules/campaign.ts). Achievements, unlocked classes and items are reveals.
+ */
+export interface CampaignRow {
+  id: string
+  name: string
+  reputation: number
+  prosperityMarks: number
+  /** Gold given to the Great Oak sanctuary, in total. */
+  donations: number
+  notes: string
+  createdAt: number
+  updatedAt: number
+}
+
+/** Something revealed in a campaign: "Abrimos este baú", a scenario unlocked, an achievement earned… */
+export interface RevealRow {
+  id?: number
+  campaignId: string
+  kind: RevealKind
+  contentId: string
+  at: number
+  /** Where it came from, in pt-BR: "Baú 7", "Cenário 1", "Pelo número". */
+  origin: string
+}
+
+export type CharacterStatus = 'active' | 'retired'
+
+/** A character. Health and hand size come from the class and level. */
+export interface CharacterRow {
+  id: string
+  campaignId: string
+  player: string
+  name: string
+  classId: string
+  level: number
+  xp: number
+  gold: number
+  /** Battle goal checkmarks, in total. */
+  checkmarks: number
+  /** Marked boxes per perk, by the perk's index in the class's list. */
+  perks: number[]
+  /** IDs of owned items. */
+  items: string[]
+  /** IDs of the ability cards in the character's pool, beyond the level 1 and X cards. */
+  cards: string[]
+  /** The personal quest kept, by card ID. Only its owner sees it. */
+  personalQuest?: string
+  notes: string
+  status: CharacterStatus
+  createdAt: number
+  updatedAt: number
+}
+
+export type ScenarioStatus = 'available' | 'completed' | 'blocked'
+
+export interface ScenarioProgressRow {
+  campaignId: string
+  scenarioId: string
+  status: ScenarioStatus
+  notes: string
+}
+
 export type CandlehavenDb = Dexie & {
   settings: EntityTable<SettingsRow, 'id'>
   runs: EntityTable<RunRow, 'id'>
   runHistory: EntityTable<RunHistoryRow, 'id'>
+  campaigns: EntityTable<CampaignRow, 'id'>
+  reveals: EntityTable<RevealRow, 'id'>
+  characters: EntityTable<CharacterRow, 'id'>
+  scenarioProgress: Dexie.Table<ScenarioProgressRow, [string, string]>
 }
 
 /**
@@ -54,6 +123,13 @@ export function createDb(name: string = DB_NAME): CandlehavenDb {
   db.version(2).stores({
     runs: 'id, status, updatedAt, campaignId',
     runHistory: '++id, runId',
+  })
+  // v3: campaigns, their reveals, characters and scenario progress. New tables only: nothing to migrate.
+  db.version(3).stores({
+    campaigns: 'id, updatedAt',
+    reveals: '++id, campaignId, [campaignId+kind+contentId]',
+    characters: 'id, campaignId, [campaignId+status]',
+    scenarioProgress: '[campaignId+scenarioId], campaignId',
   })
   return db
 }

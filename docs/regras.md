@@ -108,6 +108,12 @@ só na vitória. Moedas não coletadas são perdidas.
 - Cada nível dá 1 carta, 1 privilégio e mais PV máximo. O tamanho da mão não muda.
 - 3 marcas = 1 privilégio, até 6 por esse caminho.
 - Personagem novo pode começar em qualquer nível até a prosperidade, com ouro = 15 × (nível + 1).
+- Subir de nível (pesquisado: manual): só na cidade, ao atingir o XP total do nível. O XP não zera. A carta nova é da classe,
+  de nível igual ou menor que o novo nível. Privilégio com várias caixas pode ser marcado várias vezes, uma caixa por privilégio.
+- Começar acima do nível 1 (pesquisado: manual): passa por cada subida em ordem, do 2 até o nível escolhido (uma carta e um
+  privilégio por nível), e começa com o XP mínimo do nível.
+- Missão pessoal (pesquisado: manual): o personagem novo compra 2 cartas de missão, fica com 1 e devolve a outra ao baralho.
+  Sem cartas no baralho, fica sem missão.
 - Aposentadoria: ao cumprir a missão pessoal. Itens voltam à loja, ouro se perde, prosperidade +1, e os próximos
   personagens do jogador começam com 1 privilégio extra (cumulativo).
 
@@ -115,3 +121,13 @@ só na vitória. Moedas não coletadas são perdidas.
 Reputação vai de −20 a +20 e altera preços: ±3 a 6 = 1 de ouro; ±7 a 10 = 2; ±11 a 14 = 3; ±15 a 18 = 4; ±19 a 20 = 5
 (positiva dá desconto, negativa encarece).
 Marcas totais para prosperidade do 2 ao 9: 4, 9, 15, 22, 30, 39, 50, 64. Vender item: metade do preço, arredondada para baixo.
+
+**Itens** (pesquisado: manual)
+- A loja começa com os itens da prosperidade 1. Cada nível de prosperidade libera os seus (vem dos dados: `unlockProsperity`).
+  Os demais entram por projeto de item, baú ou outra recompensa. Item de personagem aposentado volta à loja.
+- Comprar e vender só na cidade. Um personagem não pode ter duas cópias do mesmo item. Não se troca ouro nem item entre jogadores.
+- Itens equipados: 1 de cabeça, 1 de corpo, 1 de pernas, até 2 de uma mão ou 1 de duas mãos, e itens pequenos até a metade
+  do nível, arredondada para cima.
+
+**Objetivo de batalha** (pesquisado: manual): cada personagem recebe 2 cartas e fica com 1, em segredo. Só na vitória, cumprido o
+objetivo, ganha as marcas da carta. Sobra de marcas conta para o próximo privilégio.

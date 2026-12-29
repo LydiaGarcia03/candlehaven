@@ -1,0 +1,165 @@
+/**
+ * The only functions that write campaigns, their reveals, characters and scenario progress.
+ * Every tap saves at once.
+ */
+import type { Discoveries, RevealRef } from '../reveal/types.ts'
+import { clampReputation, maxStartingLevel, prosperityLevel, startingGold, xpForLevel } from '../rules/campaign.ts'
+import { db as defaultDb, type CampaignRow, type CandlehavenDb, type CharacterRow, type ScenarioStatus } from './database.ts'
+
+function newId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
+/** Asks the browser not to clear the database under storage pressure. Not every browser has it. */
+async function requestPersistentStorage(): Promise<void> {
+  try {
+    await globalThis.navigator?.storage?.persist?.()
+  } catch {
+    // Refused or unsupported: the data still saves, it just may be cleared under pressure.
+  }
+}
+
+/** Creates a campaign at prosperity 1 and reputation 0. The first campaign asks for persistent storage. */
+export async function createCampaign(name: string, db: CandlehavenDb = defaultDb): Promise<string> {
+  const first = (await db.campaigns.count()) === 0
+  const id = newId()
+  const now = Date.now()
+  await db.campaigns.add({ id, name: name.trim() || 'Nossa campanha', reputation: 0, prosperityMarks: 0, donations: 0, notes: '', createdAt: now, updatedAt: now })
+  if (first) await requestPersistentStorage()
+  return id
+}
+
+/** All campaigns, the most recently changed first. */
+export async function listCampaigns(db: CandlehavenDb = defaultDb): Promise<CampaignRow[]> {
+  return (await db.campaigns.toArray()).sort((a, b) => b.updatedAt - a.updatedAt)
+}
+
+type CampaignChange = Partial<Pick<CampaignRow, 'name' | 'reputation' | 'prosperityMarks' | 'donations' | 'notes'>>
+
+/** Changes the campaign from its stored state. Reputation stays within −20 and +20; marks and donations not below 0. */
+export async function updateCampaign(id: string, change: (campaign: CampaignRow) => CampaignChange, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', db.campaigns, async () => {
+    const campaign = await db.campaigns.get(id)
+    if (!campaign) throw new Error(`Campanha ${id} não encontrada`)
+    const next = { ...campaign, ...change(campaign), updatedAt: Date.now() }
+    next.reputation = clampReputation(next.reputation)
+    next.prosperityMarks = Math.max(0, Math.trunc(next.prosperityMarks))
+    next.donations = Math.max(0, Math.trunc(next.donations))
+    await db.campaigns.put(next)
+  })
+}
+
+/** Records a reveal once. Returns false if it was already there. */
+export async function addCampaignReveal(campaignId: string, ref: RevealRef, origin: string, db: CandlehavenDb = defaultDb): Promise<boolean> {
+  return db.transaction('rw', db.reveals, db.campaigns, async () => {
+    const existing = await db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, ref.kind, ref.id]).first()
+    if (existing) return false
+    await db.reveals.add({ campaignId, kind: ref.kind, contentId: ref.id, at: Date.now(), origin })
+    await db.campaigns.update(campaignId, { updatedAt: Date.now() })
+    return true
+  })
+}
+
+/** Undoes a reveal record (the screen offers it after revealing). */
+export async function removeCampaignReveal(campaignId: string, ref: RevealRef, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, ref.kind, ref.id]).delete()
+}
+
+export async function setScenarioStatus(campaignId: string, scenarioId: string, status: ScenarioStatus, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', db.scenarioProgress, async () => {
+    const current = await db.scenarioProgress.get([campaignId, scenarioId])
+    await db.scenarioProgress.put({ campaignId, scenarioId, status, notes: current?.notes ?? '' })
+  })
+}
+
+/** What the reveal gate needs for this campaign: its reveals, the scenarios won and the prosperity level. */
+export async function campaignDiscoveries(campaignId: string, db: CandlehavenDb = defaultDb): Promise<Discoveries> {
+  const [campaign, reveals, progress] = await Promise.all([
+    db.campaigns.get(campaignId),
+    db.reveals.where('campaignId').equals(campaignId).toArray(),
+    db.scenarioProgress.where('campaignId').equals(campaignId).toArray(),
+  ])
+  return {
+    reveals: reveals.map((r) => ({ kind: r.kind, id: r.contentId })),
+    completedScenarios: progress.filter((p) => p.status === 'completed').map((p) => p.scenarioId),
+    prosperity: prosperityLevel(campaign?.prosperityMarks ?? 0),
+  }
+}
+
+export interface NewCharacter {
+  player: string
+  name: string
+  classId: string
+  level: number
+  personalQuest?: string
+}
+
+/**
+ * Creates a character at a level up to the prosperity, with that level's minimum XP and 15 × (level + 1) gold
+ * (docs/regras.md, "Evolução"). Cards and perks of the levels above 1 are chosen on the sheet.
+ */
+export async function createCharacter(campaignId: string, input: NewCharacter, db: CandlehavenDb = defaultDb): Promise<string> {
+  return db.transaction('rw', db.campaigns, db.characters, async () => {
+    const campaign = await db.campaigns.get(campaignId)
+    if (!campaign) throw new Error(`Campanha ${campaignId} não encontrada`)
+    const level = Math.min(Math.max(1, Math.trunc(input.level)), maxStartingLevel(campaign.prosperityMarks))
+    const id = newId()
+    const now = Date.now()
+    const row: CharacterRow = {
+      id,
+      campaignId,
+      player: input.player.trim(),
+      name: input.name.trim(),
+      classId: input.classId,
+      level,
+      xp: xpForLevel(level),
+      gold: startingGold(level),
+      checkmarks: 0,
+      perks: [],
+      items: [],
+      cards: [],
+      notes: '',
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    }
+    if (input.personalQuest !== undefined) row.personalQuest = input.personalQuest
+    await db.characters.add(row)
+    await db.campaigns.update(campaignId, { updatedAt: now })
+    return id
+  })
+}
+
+export async function campaignCharacters(campaignId: string, status: CharacterRow['status'] = 'active', db: CandlehavenDb = defaultDb): Promise<CharacterRow[]> {
+  return (await db.characters.where('[campaignId+status]').equals([campaignId, status]).toArray()).sort((a, b) => a.createdAt - b.createdAt)
+}
+
+type CharacterChange = Partial<Omit<CharacterRow, 'id' | 'campaignId' | 'classId' | 'createdAt' | 'updatedAt'>>
+
+/** Changes a character from its stored state. XP, gold and checkmarks never go below 0. */
+export async function updateCharacter(id: string, change: (character: CharacterRow) => CharacterChange, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', db.characters, async () => {
+    const character = await db.characters.get(id)
+    if (!character) throw new Error(`Personagem ${id} não encontrado`)
+    const next = { ...character, ...change(character), updatedAt: Date.now() }
+    next.xp = Math.max(0, Math.trunc(next.xp))
+    next.gold = Math.max(0, Math.trunc(next.gold))
+    next.checkmarks = Math.max(0, Math.trunc(next.checkmarks))
+    await db.characters.put(next)
+  })
+}
+
+/** Removes a campaign with everything in it: reveals, characters, progress and fights. The screen confirms first. */
+export async function deleteCampaign(id: string, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', [db.campaigns, db.reveals, db.characters, db.scenarioProgress, db.runs, db.runHistory], async () => {
+    const runIds = (await db.runs.where('campaignId').equals(id).primaryKeys()) as string[]
+    await db.runHistory.where('runId').anyOf(runIds).delete()
+    await db.runs.bulkDelete(runIds)
+    await db.scenarioProgress.where('campaignId').equals(id).delete()
+    await db.characters.where('campaignId').equals(id).delete()
+    await db.reveals.where('campaignId').equals(id).delete()
+    await db.campaigns.delete(id)
+  })
+}

@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { createCombat } from '../rules/combat.ts'
+import {
+  addCampaignReveal,
+  campaignCharacters,
+  campaignDiscoveries,
+  createCampaign,
+  createCharacter,
+  deleteCampaign,
+  listCampaigns,
+  removeCampaignReveal,
+  setScenarioStatus,
+  updateCampaign,
+  updateCharacter,
+} from './campaigns.ts'
+import { createDb } from './database.ts'
+import { startRun } from './runs.ts'
+
+let counter = 0
+const dbs: ReturnType<typeof createDb>[] = []
+function freshDb() {
+  const db = createDb(`campaigns-test-${counter++}`)
+  dbs.push(db)
+  return db
+}
+afterEach(async () => {
+  await Promise.all(dbs.splice(0).map((db) => db.delete()))
+})
+
+describe('campaigns in the database', () => {
+  it('creates a campaign at prosperity 1 and reputation 0', async () => {
+    const db = freshDb()
+    const id = await createCampaign('  Mesa de sexta ', db)
+    const [campaign] = await listCampaigns(db)
+    expect(campaign).toMatchObject({ id, name: 'Mesa de sexta', reputation: 0, prosperityMarks: 0, donations: 0 })
+    expect(await campaignDiscoveries(id, db)).toEqual({ reveals: [], completedScenarios: [], prosperity: 1 })
+  })
+
+  it('keeps reputation within −20 and +20 and marks not below 0', async () => {
+    const db = freshDb()
+    const id = await createCampaign('A', db)
+    await updateCampaign(id, (c) => ({ reputation: c.reputation + 30, prosperityMarks: c.prosperityMarks - 2 }), db)
+    expect(await db.campaigns.get(id)).toMatchObject({ reputation: 20, prosperityMarks: 0 })
+  })
+
+  it('records each reveal once and undoes it', async () => {
+    const db = freshDb()
+    const id = await createCampaign('A', db)
+    expect(await addCampaignReveal(id, { kind: 'chest', id: '7' }, 'Cenário 1', db)).toBe(true)
+    expect(await addCampaignReveal(id, { kind: 'chest', id: '7' }, 'Cenário 1', db)).toBe(false)
+    expect((await campaignDiscoveries(id, db)).reveals).toEqual([{ kind: 'chest', id: '7' }])
+    await removeCampaignReveal(id, { kind: 'chest', id: '7' }, db)
+    expect((await campaignDiscoveries(id, db)).reveals).toEqual([])
+  })
+
+  it('gives the gate the scenarios won and the prosperity level', async () => {
+    const db = freshDb()
+    const id = await createCampaign('A', db)
+    await setScenarioStatus(id, '1', 'completed', db)
+    await setScenarioStatus(id, '2', 'available', db)
+    await updateCampaign(id, () => ({ prosperityMarks: 9 }), db)
+    expect(await campaignDiscoveries(id, db)).toMatchObject({ completedScenarios: ['1'], prosperity: 3 })
+  })
+
+  it('creates a character with the minimum XP and gold of its level, capped by prosperity', async () => {
+    const db = freshDb()
+    const id = await createCampaign('A', db)
+    await updateCampaign(id, () => ({ prosperityMarks: 4 }), db)
+    const ana = await createCharacter(id, { player: 'Ana', name: 'Bruta', classId: 'brute', level: 5 }, db)
+    expect(await db.characters.get(ana)).toMatchObject({ level: 2, xp: 45, gold: 45, status: 'active', perks: [], items: [] })
+    await updateCharacter(ana, (c) => ({ gold: c.gold - 100, xp: c.xp + 10 }), db)
+    expect(await db.characters.get(ana)).toMatchObject({ gold: 0, xp: 55 })
+    expect((await campaignCharacters(id, 'active', db)).map((c) => c.id)).toEqual([ana])
+  })
+
+  it('deletes a campaign with everything in it, leaving other campaigns and one-off fights', async () => {
+    const db = freshDb()
+    const id = await createCampaign('A', db)
+    const other = await createCampaign('B', db)
+    await createCharacter(id, { player: 'Ana', name: 'Bruta', classId: 'brute', level: 1 }, db)
+    await addCampaignReveal(id, { kind: 'chest', id: '7' }, 'Cenário 1', db)
+    await addCampaignReveal(other, { kind: 'chest', id: '7' }, 'Cenário 1', db)
+    const setup = createCombat({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes: [] })
+    await startRun(setup, id, db)
+    await startRun(setup, undefined, db)
+    await deleteCampaign(id, db)
+    expect(await db.campaigns.count()).toBe(1)
+    expect(await db.characters.count()).toBe(0)
+    expect(await db.reveals.count()).toBe(1)
+    expect(await db.runs.count()).toBe(1)
+  })
+
+  it('upgrading from v2 keeps settings and fights', async () => {
+    const { Dexie } = await import('dexie')
+    const name = `campaigns-test-upgrade-${counter++}`
+    const old = new Dexie(name)
+    old.version(1).stores({ settings: 'id' })
+    old.version(2).stores({ runs: 'id, status, updatedAt, campaignId', runHistory: '++id, runId' })
+    await old.table('settings').put({ id: 'device', font: 'classic' })
+    await old.table('runs').put({ id: 'r1', status: 'active', createdAt: 1, updatedAt: 1, state: {} })
+    old.close()
+    const db = createDb(name)
+    dbs.push(db)
+    expect(await db.settings.get('device')).toMatchObject({ font: 'classic' })
+    expect(await db.runs.get('r1')).toMatchObject({ status: 'active' })
+    expect(await db.campaigns.count()).toBe(0)
+  })
+})
