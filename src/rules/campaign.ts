@@ -69,6 +69,12 @@ export function prosperityLevel(marks: number): number {
   return level
 }
 
+/** The marks of the current prosperity level: from its first mark to the next level's (undefined at level 9). */
+export function prosperityRange(marks: number): { level: number; from: number; to: number | undefined } {
+  const level = prosperityLevel(marks)
+  return { level, from: MARKS_FOR_PROSPERITY[level - 1] ?? 0, to: MARKS_FOR_PROSPERITY[level] }
+}
+
 /** Marks still missing for the next prosperity level, or undefined at level 9. */
 export function marksToNextProsperity(marks: number): number | undefined {
   const level = prosperityLevel(marks)

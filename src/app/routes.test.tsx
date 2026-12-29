@@ -25,7 +25,7 @@ afterEach(async () => {
 describe('navigation', () => {
   it('opens on the campaign, with the four tabs at the bottom', async () => {
     const router = renderAt('/')
-    expect(await screen.findByRole('heading', { name: 'Campanha' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Campanhas' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/campanha')
     const nav = screen.getByRole('navigation', { name: 'Principal' })
     for (const tab of ['Campanha', 'Personagens', 'Combate', 'Regras']) {

@@ -16,6 +16,7 @@ import {
   perksEarned,
   perksFromCheckmarks,
   prosperityLevel,
+  prosperityRange,
   reputationPriceChange,
   sellPrice,
   startingGold,
@@ -61,6 +62,9 @@ describe('prosperity', () => {
     expect(marksToNextProsperity(0)).toBe(4)
     expect(marksToNextProsperity(5)).toBe(4)
     expect(marksToNextProsperity(64)).toBeUndefined()
+    expect(prosperityRange(2)).toEqual({ level: 1, from: 0, to: 4 })
+    expect(prosperityRange(10)).toEqual({ level: 3, from: 9, to: 15 })
+    expect(prosperityRange(70)).toEqual({ level: 9, from: 64, to: undefined })
   })
 
   it('caps the starting level of a new character', () => {

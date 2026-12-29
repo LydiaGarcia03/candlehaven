@@ -165,7 +165,13 @@ uma linha por tipo de monstro, com uma caixa.
 Mesma tela para classe, envelope e recompensa de cenário, trocando desenho e texto.
 
 **Campanha**: cenário em andamento em destaque; personagens; prosperidade em velas; reputação em régua de −20 a +20; compartilhar.
-Engrenagem de configurações no topo.
+Engrenagem de configurações no topo, com ⋯ ao lado (renomear e apagar). Sem combate, o destaque mostra os cenários para jogar.
+Velas da prosperidade: uma por marca do nível atual; tocar acende até ela, tocar numa acesa apaga dali em diante.
+
+**Campanhas**: a mais recente em destaque com "Abrir"; as outras em blocos `surface`; "Nova campanha" embaixo.
+
+**Cenários da campanha**: grupos "Para jogar", "Vencidos" e "Bloqueados", com número, nome e de onde veio. Bloqueado diz só
+"Falta cumprir um requisito". Embaixo, fixo, "Liberar cenário pelo número": teclado e `HoldToReveal`, com "Desfazer" depois.
 
 **Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; privilégios em velas; itens com "Ir à loja";
 missão pessoal tracejada, com "Segure para ver".

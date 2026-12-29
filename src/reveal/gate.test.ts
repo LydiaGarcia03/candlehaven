@@ -59,6 +59,13 @@ describe('scenario', () => {
     expect(content(gateWith({ reveals: [{ kind: 'scenario', id: '3' }] }).scenario('3')).name).toBe('Terceiro cenário inventado')
   })
 
+  it('says only whether a number is in the book, locked or not', () => {
+    const gate = gateWith()
+    expect(gate.scenarioExists('2')).toBe(true)
+    expect(gate.scenarioExists('999')).toBe(false)
+    expectLocked(gate.scenario('2'), '2')
+  })
+
   it('shows every room, section and monster once unlocked', () => {
     const view = content(gateWith({ reveals: [{ kind: 'scenario', id: '3' }] }).scenario('3'))
     expect(view.rooms.map((r) => r.roomNumber)).toEqual([1])

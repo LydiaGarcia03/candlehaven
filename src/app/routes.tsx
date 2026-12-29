@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router'
-import { CampaignScreen } from '../features/campaign/CampaignScreen.tsx'
+import { CampaignList } from '../features/campaign/CampaignList.tsx'
 import { CharactersScreen } from '../features/character/CharactersScreen.tsx'
 import { RulesScreen } from '../features/reference/RulesScreen.tsx'
 import { NotFound, PageLayout, RootLayout, TabsLayout } from './layouts.tsx'
@@ -14,7 +14,15 @@ export const routes: RouteObject[] = [
         element: <TabsLayout />,
         children: [
           { index: true, element: <StartRedirect /> },
-          { path: 'campanha', element: <CampaignScreen /> },
+          { path: 'campanha', element: <CampaignList /> },
+          {
+            path: 'campanha/:campaignId',
+            lazy: async () => ({ Component: (await import('../features/campaign/CampaignHome.tsx')).CampaignHome }),
+          },
+          {
+            path: 'campanha/:campaignId/cenarios',
+            lazy: async () => ({ Component: (await import('../features/campaign/ScenarioList.tsx')).ScenarioList }),
+          },
           { path: 'personagens', element: <CharactersScreen /> },
           {
             path: 'combate',

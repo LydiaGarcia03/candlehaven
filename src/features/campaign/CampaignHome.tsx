@@ -1,0 +1,256 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, updateCampaign } from '../../db/campaigns.ts'
+import { activeRun } from '../../db/runs.ts'
+import { MAX_REPUTATION, MIN_REPUTATION, nextLevelXp, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
+import { Button } from '../../ui/Button.tsx'
+import { buttonClasses } from '../../ui/buttonClasses.ts'
+import { Candle } from '../../ui/Candle.tsx'
+import { IconButton, MoreIcon } from '../../ui/icons.tsx'
+import { HeroPanel, Panel } from '../../ui/Panel.tsx'
+import { RoundLink, Screen } from '../../ui/Screen.tsx'
+import { Sheet } from '../../ui/Sheet.tsx'
+import { useCampaignScenarios } from './content.ts'
+import { SettingsIcon } from './icons.tsx'
+import { campaignSubtitle } from './text.ts'
+
+/** One campaign: fight under way or scenarios to play, characters, prosperity and reputation. */
+export function CampaignHome() {
+  const { campaignId = '' } = useParams()
+  const campaign = useLiveQuery(async () => (await getCampaign(campaignId)) ?? null, [campaignId])
+  const counts = useLiveQuery(() => campaignCounts(campaignId), [campaignId])
+  const characters = useLiveQuery(() => campaignCharacters(campaignId), [campaignId])
+  const run = useLiveQuery(async () => {
+    const active = await activeRun()
+    return active?.campaignId === campaignId ? active : null
+  }, [campaignId])
+  const [options, setOptions] = useState(false)
+
+  if (campaign === null) {
+    return (
+      <Screen title="Campanha não encontrada" back={{ to: '/campanha', label: 'Todas as campanhas' }}>
+        <p className="text-body">Ela pode ter sido apagada neste aparelho.</p>
+      </Screen>
+    )
+  }
+  if (!campaign || !counts || !characters || run === undefined) return null
+
+  return (
+    <Screen
+      title={campaign.name}
+      subtitle={campaignSubtitle(counts.characters, counts.won)}
+      actions={
+        <>
+          <IconButton aria-label="Mais da campanha" className="bg-surface" onClick={() => setOptions(true)}>
+            <MoreIcon />
+          </IconButton>
+          <RoundLink to="/configuracoes" label="Configurações">
+            <SettingsIcon />
+          </RoundLink>
+        </>
+      }
+    >
+      {run ? (
+        <HeroPanel className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-hero-name font-bold">Cenário {run.state.scenarioId}</h2>
+            <span className="text-strong font-bold">Rodada {run.state.round}</span>
+          </div>
+          <Link to="/combate" className={buttonClasses({ tone: 'ground' })}>
+            Voltar ao combate
+          </Link>
+        </HeroPanel>
+      ) : (
+        <ScenariosBlock campaignId={campaignId} hero />
+      )}
+
+      <Panel className="flex flex-col">
+        {characters.length === 0 ? (
+          <p className="py-1 text-body">Nenhum personagem ainda. Criar personagens chega na próxima versão do app.</p>
+        ) : (
+          characters.map((c, index) => {
+            const next = nextLevelXp(c.level)
+            return (
+              <div key={c.id} className={`flex items-center gap-3 py-2 ${index > 0 ? 'border-t border-line' : ''}`}>
+                <div className="min-w-0 flex-1">
+                  <p className="font-display text-name font-bold break-words">{c.name}</p>
+                  <p className="text-support text-ink-soft">
+                    Nível {c.level}, {next === undefined ? `${c.xp} XP` : `${c.xp} de ${next} XP`}
+                  </p>
+                </div>
+                <span className="text-strong font-bold text-accent">{c.gold} de ouro</span>
+              </div>
+            )
+          })
+        )}
+      </Panel>
+
+      <Prosperity
+        marks={campaign.prosperityMarks}
+        onChange={(marks) => void updateCampaign(campaignId, () => ({ prosperityMarks: marks }))}
+      />
+
+      <Reputation
+        value={campaign.reputation}
+        onChange={(reputation) => void updateCampaign(campaignId, () => ({ reputation }))}
+      />
+
+      {run && <ScenariosBlock campaignId={campaignId} />}
+
+      {options && <CampaignOptions id={campaignId} name={campaign.name} onClose={() => setOptions(false)} />}
+    </Screen>
+  )
+}
+
+/** "Cenários: 3 para jogar". In the highlight when no fight is under way. */
+function ScenariosBlock({ campaignId, hero = false }: { campaignId: string; hero?: boolean }) {
+  const scenarios = useCampaignScenarios(campaignId)
+  const to = `/campanha/${campaignId}/cenarios`
+  if (!scenarios) return null
+  const { rows } = scenarios
+  const open = rows.filter((r) => r.situation === 'open').length
+  const won = rows.filter((r) => r.situation === 'won').length
+  const line = `${open} para jogar · ${won} ${won === 1 ? 'vencido' : 'vencidos'}`
+
+  if (hero) {
+    return (
+      <HeroPanel className="flex flex-col gap-3">
+        <div>
+          <h2 className="font-display text-hero-name font-bold">Cenários</h2>
+          <p className="text-support">{line}</p>
+        </div>
+        <Link to={to} className={buttonClasses({ tone: 'ground' })}>
+          Ver cenários
+        </Link>
+      </HeroPanel>
+    )
+  }
+  return (
+    <Link to={to} className="flex min-h-touch items-center gap-3 rounded-base bg-surface px-4 py-3 text-ink">
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-name font-bold">Cenários</span>
+        <span className="block text-support text-ink-soft">{line}</span>
+      </span>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </Link>
+  )
+}
+
+/**
+ * Prosperity in candles: one per mark of the current level. Tapping an unlit candle lights it and the ones before;
+ * tapping a lit one puts it and the ones after out.
+ */
+function Prosperity({ marks, onChange }: { marks: number; onChange: (marks: number) => void }) {
+  const { level, from, to } = prosperityRange(marks)
+  const slots = to === undefined ? 0 : to - from
+  const lit = marks - from
+  const small = slots > 6
+  return (
+    <Panel className={`flex gap-3 ${small || (lit === 0 && marks > 0) ? 'flex-col' : 'items-center justify-between'}`}>
+      <div className="min-w-0">
+        <h2 className="font-display text-name font-bold">Prosperidade {level}</h2>
+        <p className="text-support text-ink-soft">
+          {to === undefined
+            ? 'Nível máximo'
+            : `Faltam ${to - marks} ${to - marks === 1 ? 'marca' : 'marcas'} para o nível ${level + 1}`}
+        </p>
+      </div>
+      {slots > 0 && (
+        <div className="flex shrink-0 flex-wrap gap-1" role="group" aria-label={`Marcas de prosperidade: ${lit} de ${slots}`}>
+          {Array.from({ length: slots }, (_, i) => {
+            const on = i < lit
+            return (
+              <button
+                key={i}
+                type="button"
+                aria-label={on ? `Apagar a marca ${i + 1}` : `Marcar ${i + 1}`}
+                aria-pressed={on}
+                onClick={() => onChange(from + (on ? i : i + 1))}
+                className="flex min-h-touch min-w-10 items-end justify-center"
+              >
+                <Candle state={on ? 'strong' : 'inert'} size={small ? 'connection' : 'mark'} />
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {lit === 0 && marks > 0 && (
+        <Button variant="text" className="self-start" onClick={() => onChange(marks - 1)}>
+          Tirar uma marca (volta ao nível {level - 1})
+        </Button>
+      )}
+    </Panel>
+  )
+}
+
+/** Reputation on a ruler from −20 to +20, with what it does to the shop prices. */
+function Reputation({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+  const change = reputationPriceChange(value)
+  const prices = change === 0 ? 'Preços normais na loja' : change < 0 ? `Itens ${-change} de ouro mais baratos` : `Itens ${change} de ouro mais caros`
+  const shown = value > 0 ? `+${value}` : String(value)
+  return (
+    <Panel className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="font-display text-name font-bold">Reputação</h2>
+        <span className="text-strong font-bold text-accent tabular-nums">{shown}</span>
+      </div>
+      <input
+        type="range"
+        min={MIN_REPUTATION}
+        max={MAX_REPUTATION}
+        step={1}
+        value={value}
+        aria-label="Reputação"
+        aria-valuetext={shown}
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="min-h-touch w-full accent-accent"
+      />
+      <p className="text-support text-ink-soft">{prices}</p>
+    </Panel>
+  )
+}
+
+/** Rename, and delete with a confirmation: it removes everything of the campaign. */
+function CampaignOptions({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
+  const navigate = useNavigate()
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <Sheet title="Campanha" onClose={onClose}>
+      <label className="flex flex-col gap-1">
+        <span className="text-body">Nome</span>
+        <input
+          defaultValue={name}
+          onChange={(event) => {
+            const next = event.target.value.trim()
+            if (next) void updateCampaign(id, () => ({ name: next }))
+          }}
+          className="min-h-touch w-full rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
+        />
+      </label>
+      {confirming ? (
+        <div role="group" aria-label="Apagar a campanha?" className="flex flex-col gap-2">
+          <p className="text-body">Apagar “{name}” com personagens, cenários e combates? Não dá para desfazer.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Cancelar
+            </Button>
+            <Button
+              onClick={() => {
+                void deleteCampaign(id).then(() => navigate('/campanha', { replace: true }))
+              }}
+            >
+              Apagar
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button variant="secondary" onClick={() => setConfirming(true)}>
+          Apagar campanha
+        </Button>
+      )}
+    </Sheet>
+  )
+}

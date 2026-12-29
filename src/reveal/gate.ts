@@ -167,6 +167,10 @@ export function createGate(data: GameData, discoveries: Discoveries) {
     listScenarios(): Unlocked<ScenarioView>[] {
       return data.scenarios.filter((s) => availableScenarios.has(s.id)).map((s) => open(s.id, scenarioView(s)))
     },
+    /** Whether the book has a scenario with this number. Only the number: nothing of its content. */
+    scenarioExists(id: string): boolean {
+      return scenarioById.has(id)
+    },
     scenario(id: string): Revealed<ScenarioView> {
       const s = scenarioById.get(id)
       return s && availableScenarios.has(id) ? open(id, scenarioView(s)) : lock(id)

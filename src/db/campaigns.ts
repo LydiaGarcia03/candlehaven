@@ -13,7 +13,7 @@ import {
   startingGold,
   xpForLevel,
 } from '../rules/campaign.ts'
-import { db as defaultDb, type CampaignRow, type CandlehavenDb, type CharacterRow, type ScenarioStatus } from './database.ts'
+import { db as defaultDb, type CampaignRow, type CandlehavenDb, type CharacterRow, type RevealRow, type ScenarioStatus } from './database.ts'
 
 function newId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -45,6 +45,19 @@ export async function listCampaigns(db: CandlehavenDb = defaultDb): Promise<Camp
   return (await db.campaigns.toArray()).sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
+export async function getCampaign(id: string, db: CandlehavenDb = defaultDb): Promise<CampaignRow | undefined> {
+  return db.campaigns.get(id)
+}
+
+/** Active characters and scenarios won, for the campaign's summary line. */
+export async function campaignCounts(campaignId: string, db: CandlehavenDb = defaultDb): Promise<{ characters: number; won: number }> {
+  const [characters, won] = await Promise.all([
+    db.characters.where('[campaignId+status]').equals([campaignId, 'active']).count(),
+    db.scenarioProgress.where('campaignId').equals(campaignId).filter((p) => p.status === 'completed').count(),
+  ])
+  return { characters, won }
+}
+
 type CampaignChange = Partial<Pick<CampaignRow, 'name' | 'reputation' | 'prosperityMarks' | 'donations' | 'notes'>>
 
 /** Changes the campaign from its stored state. Reputation stays within −20 and +20; marks and donations not below 0. */
@@ -69,6 +82,11 @@ export async function addCampaignReveal(campaignId: string, ref: RevealRef, orig
     await db.campaigns.update(campaignId, { updatedAt: Date.now() })
     return true
   })
+}
+
+/** The reveals of one kind, oldest first, with where each came from. */
+export async function campaignReveals(campaignId: string, kind: RevealRow['kind'], db: CandlehavenDb = defaultDb): Promise<RevealRow[]> {
+  return (await db.reveals.where('campaignId').equals(campaignId).toArray()).filter((r) => r.kind === kind).sort((a, b) => a.at - b.at)
 }
 
 /** Undoes a reveal record (the screen offers it after revealing). */
