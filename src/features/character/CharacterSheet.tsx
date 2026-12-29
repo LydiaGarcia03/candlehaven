@@ -3,7 +3,6 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { advanceToCampaignProsperity, getCampaign, getCharacter, updateCharacter } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
-import type { Gate } from '../../reveal/index.ts'
 import {
   canLevelUp,
   checkmarksToNextPerk,
@@ -15,6 +14,7 @@ import {
   CHECKMARKS_PER_PERK,
 } from '../../rules/campaign.ts'
 import { markedPerks, pendingCards } from '../../rules/character.ts'
+import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { Candle } from '../../ui/Candle.tsx'
@@ -24,6 +24,7 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
 import { classView, maxHp } from './content.ts'
+import { ItemsBlock } from './ItemsBlock.tsx'
 import { CardPickSheet, LevelUpSheet } from './LevelUp.tsx'
 import { PerksSheet } from './PerksSheet.tsx'
 import { PersonalQuestBlock } from './PersonalQuest.tsx'
@@ -65,9 +66,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
-      <Link to="/personagens" className={`${buttonClasses({ variant: 'text' })} self-start`}>
-        Personagens
-      </Link>
+      <BackLink to="/personagens" label="Personagens" />
 
       <HeroPanel className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">
@@ -123,7 +122,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
         </Panel>
       )}
 
-      <ItemsBlock gate={gate} items={c.items} />
+      <ItemsBlock character={c} />
 
       {c.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={c.personalQuest} owner={c.player || c.name} />}
 
@@ -198,24 +197,3 @@ function PerksBlock({ character: c, toMark, onOpen }: { character: CharacterRow;
     </button>
   )
 }
-
-function ItemsBlock({ gate, items }: { gate: Gate; items: readonly string[] }) {
-  return (
-    <Panel className="flex flex-col gap-2">
-      <h2 className="font-display text-name font-bold">Itens</h2>
-      {items.length === 0 ? (
-        <p className="text-support text-ink-soft">Nenhum item ainda. A loja chega na próxima versão do app.</p>
-      ) : (
-        items.map((id) => {
-          const item = gate.item(id)
-          return (
-            <p key={id} className="text-body font-bold">
-              {item.locked ? `Item ${id}` : item.content.label}
-            </p>
-          )
-        })
-      )}
-    </Panel>
-  )
-}
-

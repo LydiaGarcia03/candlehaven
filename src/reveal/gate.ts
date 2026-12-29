@@ -242,13 +242,23 @@ export function createGate(data: GameData, discoveries: Discoveries) {
       return availableItems.has(key) && data.items.some((i) => String(i.id) === key) ? open(key, itemView(Number(key))) : lock(key)
     },
 
+    /** Whether the box has an item with this number. Only the number: nothing of its content. */
+    itemExists(id: string): boolean {
+      return data.items.some((i) => String(i.id) === id)
+    },
+
     // ------------------------------------------------------------ chests
     /** "Baú 67, fechado" until "Abrimos este baú". */
     chest(id: string | number): Revealed<ChestView> {
       const key = String(id)
       const c = data.chests.find((x) => String(x.id) === key)
       if (!c || !openedChests.has(key)) return lock(key)
-      return open(key, { id: c.id, rewards: c.rewards, text: data.labels[`data.treasures.gh.${c.id}`] })
+      const items = c.rewards
+        .filter((r) => r.type === 'item' || r.type === 'itemDesign')
+        .flatMap((r) => (r.value ?? '').split('+').map(Number))
+        .filter((itemId) => data.items.some((i) => i.id === itemId))
+        .map(itemView)
+      return open(key, { id: c.id, rewards: c.rewards, items, text: data.labels[`data.treasures.gh.${c.id}`] })
     },
 
     // ------------------------------------------------------------ events

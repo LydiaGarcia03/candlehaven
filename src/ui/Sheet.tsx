@@ -50,7 +50,7 @@ export function Sheet({ title, onClose, children, footer }: SheetProps) {
           </IconButton>
         </header>
         <div className="flex flex-col gap-3 overflow-y-auto px-screen pb-4">{children}</div>
-        {footer && <div className="pb-safe px-screen pt-2 pb-4">{footer}</div>}
+        {footer && <div className="px-screen pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>
   )

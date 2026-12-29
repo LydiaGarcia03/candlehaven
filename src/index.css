@@ -58,6 +58,76 @@
   }
 }
 
+/* The chest follows the hold: it opens in the time the bar takes to fill, and shuts quickly when let go. */
+.chest-lid,
+.chest-glow {
+  transform-box: view-box;
+  transition: transform 200ms ease-out;
+}
+.chest-lid {
+  transform-origin: 150px 172px;
+}
+.chest-glow {
+  transform-origin: 150px 150px;
+}
+.chest-light,
+.chest-spark {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+[data-chest='opening'] .chest-lid {
+  transform: translateY(-30px) rotate(-5deg);
+  transition: transform var(--hold) cubic-bezier(0.6, 0, 0.8, 0.6);
+}
+[data-chest='opening'] .chest-glow {
+  transform: scale(1.18);
+  transition: transform var(--hold) ease-in;
+}
+[data-chest='opening'] .chest-light {
+  opacity: 1;
+  transition: opacity 150ms ease-out;
+}
+[data-chest='opening'] .chest-shake {
+  animation: chest-shake 160ms linear infinite;
+}
+[data-chest='opening'] .chest-spark {
+  animation: chest-spark 400ms ease-out both;
+  animation-delay: calc(var(--at) * var(--hold));
+}
+[data-chest='open'] .chest-lid {
+  transform: translateY(-30px) rotate(-5deg);
+}
+[data-chest='open'] .chest-glow {
+  transform: scale(1.18);
+}
+[data-chest='open'] .chest-light {
+  opacity: 1;
+}
+@keyframes chest-shake {
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+@keyframes chest-spark {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-90px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-chest='opening'] .chest-shake,
+  [data-chest='opening'] .chest-spark {
+    animation: none;
+  }
+}
+
 /*
  * Movement only in response to a tap or a real change. With reduced motion, changes are immediate,
  * except the hold-to-reveal fill: it is the only feedback that the hold is working.

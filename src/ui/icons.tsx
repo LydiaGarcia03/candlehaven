@@ -41,7 +41,15 @@ export const TrashIcon = () => (
 
 export const BackIcon = () => (
   <Icon>
-    <path d="M15 6l-6 6 6 6" />
+    <path d="M20 12H5M11 6l-6 6 6 6" />
+  </Icon>
+)
+
+/** Gold, next to a price. */
+export const CoinIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 8l3 4-3 4-3-4z" />
   </Icon>
 )
 

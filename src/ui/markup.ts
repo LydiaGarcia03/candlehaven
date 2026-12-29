@@ -1,4 +1,4 @@
-import { CONDITION_LABELS, ELEMENT_LABELS, TERM_LABELS } from '../content/glossary.ts'
+import { CONDITION_LABELS, ELEMENT_LABELS, MODIFIER_LABELS, TERM_LABELS } from '../content/glossary.ts'
 
 /**
  * The game texts carry markup such as `%game.condition.poison%` or `%game.action.attack:2%`.
@@ -17,6 +17,12 @@ const ACTION_LABELS: Record<string, string> = {
   push: TERM_LABELS.push,
   pull: TERM_LABELS.pull,
   loot: TERM_LABELS.loot,
+  move: 'Movimento',
+  attack: 'Ataque',
+  range: 'Alcance',
+  heal: 'Cura',
+  jump: 'Salto',
+  fly: 'Voo',
 }
 
 export function renderMarkup(text: string, options: MarkupOptions = {}): string {
@@ -31,16 +37,26 @@ function renderToken(token: string, { resolveData }: MarkupOptions): string {
   const parts = path.split('.')
   if (parts[0] === 'data') return resolveData?.(path) ?? ''
   if (parts[0] !== 'game') return ''
-  const [, kind, id = ''] = parts
+  const [, kind, id = '', detail = ''] = parts
   const withValue = (word: string) => (value === undefined ? word : `${word} ${value}`)
   switch (kind) {
     case 'damage':
       return `${id || value} de dano`
     case 'condition':
       return withValue(CONDITION_LABELS[id as keyof typeof CONDITION_LABELS] ?? id)
+    case 'attackmodifier':
+      return MODIFIER_LABELS[id] ?? id
+    case 'card':
+      // The other card marks are icons next to a word that already says it ("recupere", "renove").
+      return id === 'experience' ? `${value} de XP` : ''
+    case 'items':
+      return detail === 'small' ? 'pequenos' : ''
     case 'element':
+      if (id === 'consume' || id === 'create') return ELEMENT_LABELS[detail as keyof typeof ELEMENT_LABELS] ?? 'qualquer elemento'
       return ELEMENT_LABELS[id as keyof typeof ELEMENT_LABELS] ?? id
     case 'action':
+      // A bonus: "adicione +2 ao movimento".
+      if (detail === 'valueSign') return Number(value) > 0 ? `+${value}` : (value ?? '').replace('-', '−')
       return withValue(ACTION_LABELS[id] ?? id)
     default:
       return withValue(id)

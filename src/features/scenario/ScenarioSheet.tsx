@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { endScenario, heroes, heroTallies, openRoom, setMode, setObjectiveNote } from '../../rules/combat.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
+import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { renderMarkup } from '../../ui/markup.ts'
@@ -38,9 +39,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
   return (
     <>
       <Sheet title={`${view.id}. ${view.name}`} onClose={onClose}>
-        <Link to="/campanha" className={`${buttonClasses({ variant: 'text' })} self-start`}>
-          Voltar à campanha
-        </Link>
+        <BackLink to="/campanha" label="Voltar à campanha" />
 
         <Panel inset className="flex flex-col gap-2">
           <h3 className="text-strong font-bold">Objetivo</h3>

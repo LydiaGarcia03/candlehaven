@@ -4,6 +4,7 @@ import { addCampaignReveal, removeCampaignReveal } from '../../db/campaigns.ts'
 import type { ScenarioSituation } from '../../rules/scenario-availability.ts'
 import { Button } from '../../ui/Button.tsx'
 import { HoldToReveal } from '../../ui/HoldToReveal.tsx'
+import { Notice } from '../../ui/Notice.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -48,21 +49,18 @@ export function ScenarioList() {
   return (
     <Screen title="Cenários" back={{ to: `/campanha/${campaignId}`, label: 'Voltar à campanha' }}>
       {notice && (
-        <div role="status" className="flex items-center gap-2 rounded-base border-2 border-outline px-4 py-2">
-          <p className="flex-1 text-support">{notice.text}</p>
-          {notice.undo !== undefined && (
-            <Button
-              variant="text"
-              onClick={() => {
-                const id = notice.undo as string
-                setNotice({ text: `Registro do cenário ${id} desfeito.` })
-                void removeCampaignReveal(campaignId, { kind: 'scenario', id })
-              }}
-            >
-              Desfazer
-            </Button>
-          )}
-        </div>
+        <Notice
+          text={notice.text}
+          onUndo={
+            notice.undo === undefined
+              ? undefined
+              : () => {
+                  const id = notice.undo as string
+                  setNotice({ text: `Registro do cenário ${id} desfeito.` })
+                  void removeCampaignReveal(campaignId, { kind: 'scenario', id })
+                }
+          }
+        />
       )}
 
       {GROUPS.map(({ situation, title }) => {

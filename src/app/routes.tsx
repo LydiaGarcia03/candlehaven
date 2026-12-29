@@ -23,6 +23,10 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/campaign/ScenarioList.tsx')).ScenarioList }),
           },
           {
+            path: 'campanha/:campaignId/baus',
+            lazy: async () => ({ Component: (await import('../features/campaign/ChestList.tsx')).ChestList }),
+          },
+          {
             path: 'campanha/:campaignId/combate',
             lazy: async () => ({ Component: (await import('../features/campaign/CampaignCombat.tsx')).CampaignCombat }),
           },
@@ -41,6 +45,10 @@ export const routes: RouteObject[] = [
           {
             path: 'personagens/:characterId/cartas',
             lazy: async () => ({ Component: (await import('../features/character/HandScreen.tsx')).HandScreen }),
+          },
+          {
+            path: 'personagens/:characterId/loja',
+            lazy: async () => ({ Component: (await import('../features/character/ShopScreen.tsx')).ShopScreen }),
           },
           {
             path: 'combate',
@@ -63,6 +71,10 @@ export const routes: RouteObject[] = [
           {
             path: 'combate/bau/:id',
             lazy: async () => ({ Component: (await import('../features/scenario/ChestScreen.tsx')).ChestScreen }),
+          },
+          {
+            path: 'campanha/:campaignId/baus/:chestId',
+            lazy: async () => ({ Component: (await import('../features/campaign/CampaignChest.tsx')).CampaignChest }),
           },
           {
             path: 'vitrine',

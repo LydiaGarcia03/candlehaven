@@ -34,7 +34,9 @@ describe('chest', () => {
   it('opening a chest does not apply it: the item stays locked until the reward is applied', () => {
     const gate = gateWith({ reveals: [{ kind: 'chest', id: '8' }] })
     expect(content(gate.chest(8)).rewards).toEqual([{ type: 'item', value: '4' }])
+    expect(content(gate.chest(8)).items.map((i) => i.label)).toEqual(['Capa do baú'])
     expectLocked(gate.item(4), '4')
+    expect(gate.listItems().map((i) => i.id)).toEqual(['1'])
   })
 
   it('lists the chest numbers of a scenario without their content', () => {
@@ -141,6 +143,13 @@ describe('item', () => {
   it('does not appear until prosperity, a design or a chest unlocks it', () => {
     const gate = gateWith()
     expectLocked(gate.item(2), '2')
+    expectLocked(gate.item(4), '4')
+  })
+
+  it('says only whether a number is in the box, locked or not', () => {
+    const gate = gateWith()
+    expect(gate.itemExists('4')).toBe(true)
+    expect(gate.itemExists('999')).toBe(false)
     expectLocked(gate.item(4), '4')
   })
 

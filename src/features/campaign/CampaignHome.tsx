@@ -12,6 +12,7 @@ import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { RoundLink, Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useCampaignScenarios } from './content.ts'
+import { useCampaignChests } from './useCampaignChests.ts'
 import { SettingsIcon } from './icons.tsx'
 import { campaignSubtitle } from './text.ts'
 
@@ -71,7 +72,9 @@ export function CampaignHome() {
 
       <Panel className="flex flex-col">
         {characters.length === 0 ? (
-          <p className="py-1 text-body">Nenhum personagem ainda. Criar personagens chega na próxima versão do app.</p>
+          <Link to="/personagens/novo" className="flex min-h-touch items-center text-body font-bold text-accent">
+            Criar o primeiro personagem
+          </Link>
         ) : (
           characters.map((c, index) => {
             const next = nextLevelXp(c.level)
@@ -101,6 +104,7 @@ export function CampaignHome() {
       />
 
       {run && <ScenariosBlock campaignId={campaignId} />}
+      <ChestsBlock campaignId={campaignId} />
 
       {options && <CampaignOptions id={campaignId} name={campaign.name} onClose={() => setOptions(false)} />}
     </Screen>
@@ -135,10 +139,25 @@ function ScenariosBlock({ campaignId, hero = false }: { campaignId: string; hero
       </HeroPanel>
     )
   }
+  return <LinkBlock to={to} title="Cenários" line={line} />
+}
+
+/** "Baús": only how many are closed and how many still have to be applied. */
+function ChestsBlock({ campaignId }: { campaignId: string }) {
+  const chests = useCampaignChests(campaignId)
+  if (!chests) return null
+  const count = (situation: string) => chests.rows.filter((r) => r.situation === situation).length
+  const closed = count('closed')
+  const toApply = count('toApply')
+  const line = [`${closed} ${closed === 1 ? 'fechado' : 'fechados'}`, ...(toApply > 0 ? [`${toApply} para aplicar`] : [])].join(' · ')
+  return <LinkBlock to={`/campanha/${campaignId}/baus`} title="Baús" line={line} />
+}
+
+function LinkBlock({ to, title, line }: { to: string; title: string; line: string }) {
   return (
     <Link to={to} className="flex min-h-touch items-center gap-3 rounded-base bg-surface px-4 py-3 text-ink">
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-name font-bold">Cenários</span>
+        <span className="block font-display text-name font-bold">{title}</span>
         <span className="block text-support text-ink-soft">{line}</span>
       </span>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">

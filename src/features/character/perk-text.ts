@@ -3,7 +3,7 @@
  * "Adicione 2 cartas +1 de rolagem com Empurrar 1". Terms come from the glossary (docs/regras.md).
  * A custom perk is a label reference, written through the markup.
  */
-import { CONDITION_LABELS, ELEMENT_LABELS, TERM_LABELS } from '../../content/glossary.ts'
+import { CONDITION_LABELS, ELEMENT_LABELS, MODIFIER_LABELS, TERM_LABELS } from '../../content/glossary.ts'
 import { renderMarkup } from '../../ui/markup.ts'
 
 interface ModifierEffect {
@@ -21,18 +21,6 @@ export interface PerkData {
   count: number
   cards?: PerkCard[]
   custom?: string
-}
-
-const VALUES: Record<string, string> = {
-  minus2: '−2',
-  minus1: '−1',
-  plus0: '+0',
-  plus1: '+1',
-  plus2: '+2',
-  plus3: '+3',
-  plus4: '+4',
-  null: 'nulo',
-  double: '2x',
 }
 
 function effectText(effect: ModifierEffect): string {
@@ -60,7 +48,7 @@ function effectText(effect: ModifierEffect): string {
 
 function cardText(card: PerkCard): string {
   const m = card.attackModifier
-  const parts = [`${card.count} ${card.count === 1 ? 'carta' : 'cartas'} ${VALUES[m.type] ?? m.type}`]
+  const parts = [`${card.count} ${card.count === 1 ? 'carta' : 'cartas'} ${MODIFIER_LABELS[m.type] ?? m.type}`]
   if (m.rolling) parts.push(`de ${TERM_LABELS.rollingModifier.split(' ').slice(-1)[0]?.toLowerCase()}`)
   const effects = (m.effects ?? []).map(effectText).filter(Boolean)
   if (effects.length > 0) parts.push(`com ${effects.join(' e ')}`)

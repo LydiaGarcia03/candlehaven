@@ -59,8 +59,25 @@ export interface RevealRow {
   kind: RevealKind
   contentId: string
   at: number
-  /** Where it came from, in pt-BR: "Baú 7", "Cenário 1", "Pelo número". */
+  /** Where it came from: `number`, `scenario:1`, `chest:7`, `design:7`. */
   origin: string
+  /** Chests only: what was applied to the campaign, so it can be undone. Absent while only opened. */
+  applied?: ChestApplied
+}
+
+export interface ChestApplied {
+  /** Who opened it; absent when nobody on the list did. */
+  characterId?: string
+  /** Gold received, sales of repeated items included. */
+  gold: number
+  xp: number
+  checkmarks: number
+  /** Items kept by whoever opened it. */
+  items: string[]
+  /** Items sold at once: whoever opened it already had one, or no copy was left. */
+  sold: string[]
+  /** Reveals this chest added (items and scenarios). */
+  added: { kind: RevealKind; id: string }[]
 }
 
 export type CharacterStatus = 'active' | 'retired'
@@ -81,6 +98,8 @@ export interface CharacterRow {
   perks: number[]
   /** IDs of owned items. */
   items: string[]
+  /** Items taken into the next scenario. Absent until chosen the first time. */
+  equipped?: string[]
   /** IDs of the ability cards in the character's pool, beyond the level 1 and X cards. */
   cards: string[]
   /** IDs of the cards chosen for the hand (from the pool). Absent until chosen the first time. */

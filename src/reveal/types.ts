@@ -124,6 +124,8 @@ export interface ItemView extends GameItem {
 export interface ChestView {
   id: number
   rewards: ChestReward[]
+  /** The cards of the items and designs inside. Seen with the chest; they reach the shop only once applied. */
+  items: ItemView[]
   /** Text of a custom reward, when there is one. */
   text: string | undefined
 }

@@ -132,6 +132,16 @@ Marcas totais para prosperidade do 2 ao 9: 4, 9, 15, 22, 30, 39, 50, 64. Vender 
 - Comprar e vender só na cidade. Um personagem não pode ter duas cópias do mesmo item. Não se troca ouro nem item entre jogadores.
 - Itens equipados: 1 de cabeça, 1 de corpo, 1 de pernas, até 2 de uma mão ou 1 de duas mãos, e itens pequenos até a metade
   do nível, arredondada para cima.
+- Antes de cada cenário, o jogador escolhe quais dos seus itens leva, dentro desses limites. A escolha não muda durante o cenário
+  (pesquisado: Dized). Só item equipado põe as suas cartas −1 no baralho. Entre cenários, todos os itens se renovam.
+- Item achado em baú só pode ser equipado a partir do próximo cenário (pesquisado: fontes secundárias, sem o texto do manual).
+- Item de baú que a pessoa já tem: ela recebe na hora o valor de venda e a cópia vai para a loja. Vale o mesmo quando não sobrou cópia.
+  Não passa para outro jogador (pesquisado: FAQ oficial e Dized).
+- Projeto de item: todas as cópias entram na loja. Projeto aleatório: compra-se 1 carta do baralho de projetos; se acabou, não há
+  efeito (pesquisado: Dized). Item achado em baú traz só aquela cópia.
+
+**Baús**: ouro, XP, marca e item vão para quem abriu. Dano e condição valem só no combate. A recompensa `battleGoal` dos dados é
+lida como marcas de objetivo de batalha (dedução nossa, a confirmar).
 
 **Objetivo de batalha** (pesquisado: manual): cada personagem recebe 2 cartas e fica com 1, em segredo. Só na vitória, cumprido o
 objetivo, ganha as marcas da carta. Sobra de marcas conta para o próximo privilégio.

@@ -9,6 +9,8 @@ export interface HoldToRevealProps {
   /** The question asked to keyboard and screen reader users, e.g. "Abrir o baú 7?". */
   question?: string
   onReveal: () => void
+  /** Follows the hold, for a picture that moves with it (the chest). */
+  onHoldChange?: (holding: boolean) => void
 }
 
 /**
@@ -16,12 +18,16 @@ export interface HoldToRevealProps {
  * Finger or mouse: hold for 800 ms while the background fills; letting go earlier cancels.
  * Keyboard and screen reader: one activation asks "Revelar?" with confirm and cancel.
  */
-export function HoldToReveal({ label, question = 'Revelar?', onReveal }: HoldToRevealProps) {
-  const [holding, setHolding] = useState(false)
+export function HoldToReveal({ label, question = 'Revelar?', onReveal, onHoldChange }: HoldToRevealProps) {
+  const [holding, setHoldingState] = useState(false)
   const [asking, setAsking] = useState(false)
   const [hint, setHint] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const pointerPressed = useRef(false)
+  const setHolding = (next: boolean) => {
+    setHoldingState(next)
+    onHoldChange?.(next)
+  }
 
   useEffect(() => () => clearTimeout(timer.current), [])
 

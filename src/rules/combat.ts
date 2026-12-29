@@ -43,6 +43,8 @@ export interface HeroFigure extends FigureBase {
   /** Gold from chests, besides the coins. */
   gold: number
   exhausted: boolean
+  /** Items taken into the scenario, chosen before it starts. */
+  items?: string[]
 }
 
 export interface MonsterFigure extends FigureBase {
@@ -109,6 +111,7 @@ export interface NewHero {
   name: string
   level: number
   maxHp: number
+  items?: readonly string[]
 }
 
 /** A monster about to enter play, with its stats already resolved. */
@@ -160,6 +163,7 @@ export function createCombat(setup: CombatSetup): CombatState {
       coins: 0,
       gold: 0,
       exhausted: false,
+      ...(h.items && h.items.length > 0 ? { items: [...h.items] } : {}),
     })),
     monsterGroups: {},
     reveals: [...(setup.reveals ?? [])],

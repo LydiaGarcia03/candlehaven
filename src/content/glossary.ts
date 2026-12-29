@@ -34,6 +34,29 @@ export const CONDITION_LABELS = {
 
 export type ConditionId = keyof typeof CONDITION_LABELS
 
+/** Attack modifier cards, as printed. */
+export const MODIFIER_LABELS: Record<string, string> = {
+  minus2: '−2',
+  minus1: '−1',
+  plus0: '+0',
+  plus1: '+1',
+  plus2: '+2',
+  plus3: '+3',
+  plus4: '+4',
+  null: 'nulo',
+  double: '2x',
+}
+
+/** Where an item goes on the character. */
+export const SLOT_LABELS: Record<string, string> = {
+  head: 'Cabeça',
+  body: 'Corpo',
+  legs: 'Pernas',
+  onehand: 'Uma mão',
+  twohand: 'Duas mãos',
+  small: 'Item pequeno',
+}
+
 export const TERM_LABELS = {
   shield: 'Escudo',
   retaliate: 'Retaliação',

@@ -3,6 +3,7 @@ import { CONDITION_LABELS } from '../../content/glossary.ts'
 import { ELEMENTS, INERT_BOARD, nextElementStateOnTap, waneAll, type ElementBoard } from '../../rules/elements.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Candle } from '../../ui/Candle.tsx'
+import { ChestArt } from '../../ui/ChestArt.tsx'
 import { Chip } from '../../ui/Chip.tsx'
 import { ElementCandle } from '../../ui/ElementCandle.tsx'
 import { FoeTile } from '../../ui/FoeTile.tsx'
@@ -26,6 +27,7 @@ export function ShowcaseScreen() {
   const [opened, setOpened] = useState<number | null>(null)
   const [elements, setElements] = useState<ElementBoard>(INERT_BOARD)
   const [revealed, setRevealed] = useState(false)
+  const [holding, setHolding] = useState(false)
 
   return (
     <Screen title="Vitrine" subtitle="Componentes de exemplo. Nada aqui é salvo." back={{ to: '/configuracoes', label: 'Voltar às configurações' }}>
@@ -136,6 +138,7 @@ export function ShowcaseScreen() {
 
       <Panel className="flex flex-col gap-3">
         <h2 className="font-display text-name font-medium">Baú 7</h2>
+        <ChestArt state={revealed ? 'open' : holding ? 'opening' : 'closed'} className="max-w-[220px]" />
         {revealed ? (
           <>
             <p className="text-body">Revelado. Aqui aparece o conteúdo.</p>
@@ -144,7 +147,7 @@ export function ShowcaseScreen() {
             </Button>
           </>
         ) : (
-          <HoldToReveal label="Segure para abrir" question="Abrir o baú 7?" onReveal={() => setRevealed(true)} />
+          <HoldToReveal label="Segure para abrir" question="Abrir o baú 7?" onReveal={() => setRevealed(true)} onHoldChange={setHolding} />
         )}
       </Panel>
 

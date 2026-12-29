@@ -134,6 +134,12 @@ Várias condições quebram linha. Toque abre a explicação, com o botão de re
 **`HoldToReveal`**: botão de 76 px, segurar por 800 ms. O fundo preenche da esquerda para a direita enquanto segura; soltar antes cancela.
 Leitor de tela e teclado: um toque abre a pergunta "Revelar?" com confirmar e cancelar.
 
+**`BackLink`**: volta à tela anterior, no canto superior esquerdo. Sempre com a seta antes do texto.
+
+**`CoinIcon`**: moeda de traço, sempre ao lado do preço.
+
+**`CheckRow`**: linha inteira como caixa de marcar, com nome e uma linha de apoio. **`Notice`**: o que acabou de acontecer, com "Desfazer".
+
 **`BottomNav`**: Campanha, Personagens, Combate, Regras. Bloco `surface` com 4 colunas; o item atual tem fundo `accent`. Ícones de traço de 2 px.
 Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-se à campanha pelo título da rodada.
 
@@ -162,6 +168,7 @@ só se pedido. 2: para cada alvo, escudo, o dano em destaque com a conta, as 9 c
 uma linha por tipo de monstro, com uma caixa.
 
 **Revelação**: baú de vela acesa, número, uma frase e `HoldToReveal`. Depois de abrir: conteúdo em `HeroPanel` e o botão "Aplicar à campanha".
+O baú abre junto com o botão: enquanto segura, treme, a tampa sobe e sai luz; soltar antes fecha. Depois, fica aberto e menor.
 Mesma tela para classe, envelope e recompensa de cenário, trocando desenho e texto.
 
 **Campanha**: cenário em andamento em destaque; personagens; prosperidade em velas; reputação em régua de −20 a +20; compartilhar.
@@ -179,6 +186,16 @@ missão pessoal tracejada, com "Segure para ver".
 Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; o privilégio se
 marca depois). As velas dos privilégios são as marcas de objetivo, 3 por privilégio. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
 
+**Loja** (de um personagem): ouro em destaque; filtros por lugar do corpo; uma linha por item com nome, duas linhas do efeito e o preço com
+a moeda, em `ink` quando dá para comprar. Senão, "Já tem", "faltam N" ou "sem cópias". Tocar abre a carta completa, a conta do preço e
+"Comprar por N" ou "Vender por N". Depois, aviso com "Desfazer". Embaixo, "Liberar item pelo número".
+
+**Itens que leva**: painel com caixas de marcar, aberto pela ficha ou ao começar o combate. O que não cabe fica desligado e diz por quê.
+No combate, o painel do herói lista os itens levados.
+
+**Baús da campanha**: grupos "Falta aplicar", "Abertos neste combate", "Fechados" e "Abertos", só com número e cenário. Aberto o baú, pergunta
+quem abriu, mostra o que muda e só então "Aplicar à campanha".
+
 **Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador e nível (até a prosperidade), e o
 número da carta de missão pessoal, sem mostrar o texto.
 
@@ -188,12 +205,12 @@ número da carta de missão pessoal, sem mostrar o texto.
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
 
-**Ainda sem desenho**: loja, evento, encerrar cenário, criar personagem, escolher cartas, subir de nível. Monte com os componentes acima e me
+**Ainda sem desenho**: evento, encerrar cenário. Monte com os componentes acima e me
 mostre uma proposta antes de codificar.
 
 ## Movimento
 
-Só em resposta a um toque ou mudança real: vela acende ou diminui (250 ms), número de vida troca (150 ms), `HoldToReveal` preenche.
+Só em resposta a um toque ou mudança real: vela acende ou diminui (250 ms), número de vida troca (150 ms), `HoldToReveal` preenche e o baú abre com ele.
 A chama não fica piscando. Com `prefers-reduced-motion`, a troca é imediata.
 
 ## Texto da interface

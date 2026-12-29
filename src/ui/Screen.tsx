@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { buttonClasses } from './buttonClasses.ts'
+import { BackLink } from './BackLink.tsx'
 
 export interface ScreenProps {
   title: string
@@ -17,11 +17,7 @@ export interface ScreenProps {
 export function Screen({ title, subtitle, back, actions, children }: ScreenProps) {
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
-      {back && (
-        <Link to={back.to} className={`${buttonClasses({ variant: 'text' })} self-start`}>
-          {back.label}
-        </Link>
-      )}
+      {back && <BackLink {...back} />}
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-title font-medium break-words">{title}</h1>

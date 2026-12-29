@@ -17,6 +17,7 @@ import { Chip } from '../../ui/Chip.tsx'
 import { HpControl } from '../../ui/HpControl.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
+import { itemText, itemViews, usageText } from '../character/items.ts'
 import { useCombat } from './combat-context.ts'
 import { figureName, statLines, statsFor } from './content.ts'
 import { useHpBuzz } from './device.ts'
@@ -92,6 +93,21 @@ export function FigureSheet({ figure, onClose }: { figure: Figure; onClose: () =
           <Button variant="secondary" onClick={() => setPad('standee')}>
             Trocar número da miniatura ({figure.standee})
           </Button>
+        )}
+        {figure.kind === 'hero' && figure.items && (
+          <>
+            <h3 className="text-strong font-bold">Itens levados</h3>
+            <ul className="flex flex-col gap-2">
+              {itemViews(gate, figure.items).map((item) => (
+                <li key={item.id}>
+                  <span className="block text-body font-bold">{item.label}</span>
+                  <span className="block text-support text-ink-soft">
+                    {itemText(item)} {usageText(item)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         {figure.kind === 'hero' && (
           <>

@@ -6,8 +6,10 @@ import type { CharacterRow } from '../../db/database.ts'
 import { startRun } from '../../db/runs.ts'
 import type { RevealRef } from '../../reveal/index.ts'
 import { createCombat, openRoom, type CombatMode, type CombatState, type NewHero } from '../../rules/combat.ts'
+import { takenItems } from '../../rules/items.ts'
 import { DIFFICULTIES, MAX_LEVEL, MIN_LEVEL, recommendedLevel, type Difficulty } from '../../rules/scenario-level.ts'
 import { Button } from '../../ui/Button.tsx'
+import { CheckRow } from '../../ui/CheckRow.tsx'
 import { HoldToReveal } from '../../ui/HoldToReveal.tsx'
 import { IconButton, TrashIcon } from '../../ui/icons.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
@@ -18,6 +20,8 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { Toggle } from '../../ui/Toggle.tsx'
 import { useCampaignScenarios } from '../campaign/content.ts'
 import { ORIGIN_BY_NUMBER } from '../campaign/scenarios.ts'
+import { EquipSheet } from '../character/EquipSheet.tsx'
+import { slotLookup } from '../character/items.ts'
 import { AskHealth } from './AskHealth.tsx'
 import { heroMaxHp, roomMonsters, runDiscoveries, scenarioRooms, useGate, type UnknownHealth } from './content.ts'
 import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
@@ -30,6 +34,7 @@ interface HeroDraft {
   classId: string
   name: string
   level: number
+  items?: string[]
 }
 
 const MAX_HEROES = 4
@@ -56,6 +61,7 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
   const [levelOverride, setLevelOverride] = useState<number>()
   const [asking, setAsking] = useState<'number' | { reveal: string } | undefined>()
   const [notice, setNotice] = useState<string>()
+  const [equipping, setEquipping] = useState<string>()
   const [pending, setPending] = useState<{ state: CombatState; unknown: UnknownHealth[] }>()
 
   if (!gate || !characters || (campaignId && !campaign)) {
@@ -71,11 +77,13 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
   const openIds = campaignScenarios?.rows.filter((r) => r.situation === 'open').map((r) => r.id) ?? []
   const scenarios = gate.listScenarios().filter((s) => !campaignId || openIds.includes(s.id))
   const scenarioId = pickedScenario ?? (campaignId ? (scenarios[0]?.id ?? '') : '1')
+  const slotOf = slotLookup(gate)
   const heroes: HeroDraft[] = campaignId
     ? characters
         .filter((c) => !benched.includes(c.id))
-        .map((c) => ({ characterId: c.id, classId: c.classId, name: c.name, level: c.level }))
+        .map((c) => ({ characterId: c.id, classId: c.classId, name: c.name, level: c.level, items: takenItems(c.equipped, c.items, slotOf, c.level) }))
     : drafts
+  const equipped = characters.find((c) => c.id === equipping)
   const classes = gate.listClasses().flatMap((c) => (c.locked ? [] : [c.content]))
   const recommended = recommendedLevel(heroes.map((h) => h.level), difficulty)
   const level = levelOverride ?? recommended
@@ -102,6 +110,7 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
         name: h.name.trim() || h.classId,
         level: h.level,
         maxHp: heroMaxHp(gate, h.classId, h.level) ?? 1,
+        ...(h.items ? { items: h.items } : {}),
       })),
       reveals,
     })
@@ -177,25 +186,20 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
           {characters.map((c) => {
             const going = !benched.includes(c.id)
             return (
-              <button
-                key={c.id}
-                type="button"
-                role="checkbox"
-                aria-checked={going}
-                onClick={() => setBenched((list) => (going ? [...list, c.id] : list.filter((id) => id !== c.id)))}
-                className="flex min-h-main items-center gap-3 border-b border-line text-left text-ink last:border-b-0"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`flex size-7 shrink-0 items-center justify-center rounded-base border-2 font-bold ${going ? 'border-accent bg-accent text-on-accent' : 'border-outline'}`}
+              <div key={c.id} className="flex flex-col gap-1 border-b border-line pb-2 last:border-b-0 last:pb-0">
+                <CheckRow
+                  title={c.name}
+                  checked={going}
+                  onToggle={() => setBenched((list) => (going ? [...list, c.id] : list.filter((id) => id !== c.id)))}
                 >
-                  {going ? '✓' : ''}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-strong font-bold">{c.name}</span>
-                  <span className="block text-support text-ink-soft">{[c.player, `nível ${c.level}`].filter(Boolean).join(' · ')}</span>
-                </span>
-              </button>
+                  {[c.player, `nível ${c.level}`].filter(Boolean).join(' · ')}
+                </CheckRow>
+                {going && c.items.length > 0 && (
+                  <Button variant="secondary" onClick={() => setEquipping(c.id)}>
+                    Itens que leva: {takenItems(c.equipped, c.items, slotOf, c.level).length} de {c.items.length}
+                  </Button>
+                )}
+              </div>
             )
           })}
           {heroes.length > MAX_HEROES && <p className="text-support">No máximo {MAX_HEROES} heróis por cenário.</p>}
@@ -275,6 +279,7 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
         </Button>
       </div>
 
+      {equipped && <EquipSheet character={equipped} gate={gate} onClose={() => setEquipping(undefined)} />}
       {asking === 'number' && (
         <NumberPad title="Liberar cenário" maxDigits={3} confirmLabel={(n) => `Cenário ${n}`} onClose={() => setAsking(undefined)} onConfirm={pickNumber} />
       )}
