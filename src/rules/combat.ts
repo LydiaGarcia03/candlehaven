@@ -359,8 +359,11 @@ export function removeFigure(state: CombatState, key: string): CombatState {
   return { ...state, figures: state.figures.filter((f) => f.key !== key) }
 }
 
+/** An exhausted hero leaves, and so do their summons (docs/regras.md, "Invocações"). */
 export function setExhausted(state: CombatState, key: string, exhausted: boolean): CombatState {
-  return updateFigure(state, key, (f) => (f.kind === 'hero' ? { ...f, exhausted } : f))
+  const next = updateFigure(state, key, (f) => (f.kind === 'hero' ? { ...f, exhausted } : f))
+  if (!exhausted) return next
+  return { ...next, figures: next.figures.filter((f) => !(f.kind === 'summon' && f.summonerKey === key)) }
 }
 
 export function addSummon(

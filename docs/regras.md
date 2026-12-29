@@ -73,12 +73,14 @@ Vantagem: compra 2 e usa a melhor. Desvantagem: compra 2 e usa a pior. As duas j
 Modificadores de rolagem: compre outra até sair uma sem rolagem e some todas. Com vantagem, some o de rolagem à outra carta; se as duas
 forem de rolagem, siga comprando e some tudo. Com desvantagem, ignore os de rolagem e use só a última sem rolagem.
 
-**Ataque** (rascunho pesquisado; os itens marcados "conferir" esperam a confirmação no manual da caixa)
+**Ataque** (pesquisado: manual, FAQ e respostas do autor do jogo)
 - Cada alvo é resolvido separadamente, com a própria carta de modificador e a própria defesa. Um bônus para a ação inteira vale para todos os alvos.
 - Ordem, para cada alvo:
   1. Valor do ataque: o da carta (ou dos atributos do monstro) mais os bônus de quem ataca (cartas ativas, itens) e +1 se o alvo estiver com Veneno.
   2. Modificador: soma o número da carta. 2x e Abençoado dobram o valor; Nulo e Amaldiçoado zeram o dano.
-     Com cartas de rolagem, soma tudo. Dentro do mesmo passo, quem ataca escolhe a ordem dos bônus (conferir: o app usa somar antes de dobrar).
+     O 2x dobra o valor já com os bônus do passo 1 (ataque 3 + 2 de bônus, com 2x, = 10).
+     Com cartas de rolagem, soma tudo. Se no mesmo passo houver soma e 2x, quem joga escolhe a ordem; o app soma antes de dobrar,
+     que é o melhor para quem ataca. Para ataques de monstros as fontes não dizem quem escolhe: o app usa a mesma ordem.
   3. Defesa: subtrai o Escudo do alvo (vários escudos se somam). Perfurar X ignora até X de escudo, só neste ataque; o que sobrar de Perfurar não vira dano.
      O dano nunca fica abaixo de 0.
   4. Aplica o dano. Depois, nos alvos que sobreviveram, os efeitos do ataque (Empurrar, Puxar, condições), mesmo com 0 de dano ou Nulo.
@@ -89,13 +91,13 @@ forem de rolagem, siga comprando e some tudo. Com desvantagem, ignore os de rola
 - Escudo não reduz dano de armadilha, de retaliação, de Ferimento nem outro dano que não seja de ataque.
 - Ferimento causa o dano no início do turno, antes da cura do descanso longo.
 
-**Invocações** (rascunho pesquisado)
+**Invocações** (pesquisado: manual e FAQ)
 - A invocação tem vida e atributos da própria carta. Age logo antes de quem a invocou, na mesma iniciativa, separada do turno dele;
   com várias, na ordem em que foram invocadas.
 - Não age na rodada em que foi invocada.
 - Segue as regras automáticas de movimento dos monstros e ataca com o deck de modificadores de quem a invocou.
-- Continua agindo mesmo quando quem a invocou faz descanso longo (conferir).
-- Sai do mapa ao chegar a 0 de vida, e quando quem a invocou fica exausto (conferir).
+- Continua agindo quando quem a invocou faz descanso longo: age logo antes da iniciativa 99.
+- Sai do mapa ao chegar a 0 de vida, quando a carta que a criou sai da área ativa, e quando quem a invocou fica exausto.
 - Empate de foco dos monstros: a invocação é escolhida antes de quem a invocou.
 
 **Fim do cenário**: XP e ouro obtidos ficam, mesmo na derrota. XP bônus, recompensas e marcas de objetivo de batalha,

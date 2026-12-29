@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { db } from '../db/database.ts'
+import { startRun } from '../db/runs.ts'
 import { readSettings } from '../db/settings.ts'
 import { routes } from './routes.tsx'
 
@@ -13,6 +14,8 @@ function renderAt(path: string) {
 
 afterEach(async () => {
   await db.settings.clear()
+  await db.runs.clear()
+  await db.runHistory.clear()
   delete document.documentElement.dataset.font
   delete document.documentElement.dataset.size
   delete document.documentElement.dataset.candle
@@ -27,6 +30,12 @@ describe('navigation', () => {
     for (const tab of ['Campanha', 'Personagens', 'Combate', 'Regras']) {
       expect(nav).toHaveTextContent(tab)
     }
+  })
+
+  it('opens straight into combat while a fight is under way', async () => {
+    await startRun({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes: [] })
+    const router = renderAt('/')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/combate'))
   })
 
   it('moves between tabs', async () => {

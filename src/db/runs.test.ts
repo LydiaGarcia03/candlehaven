@@ -1,0 +1,95 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { changeHp, endScenario, setElement, type CombatSetup } from '../rules/combat.ts'
+import { createDb } from './database.ts'
+import { act, activeRun, deleteRun, startRun, undo, undoCount, UNDO_LIMIT } from './runs.ts'
+
+let counter = 0
+const dbs: ReturnType<typeof createDb>[] = []
+function freshDb() {
+  const db = createDb(`runs-test-${counter++}`)
+  dbs.push(db)
+  return db
+}
+afterEach(async () => {
+  await Promise.all(dbs.splice(0).map((db) => db.delete()))
+})
+
+const setup: CombatSetup = {
+  scenarioId: '1',
+  mode: 'tracking',
+  level: 1,
+  difficulty: 'normal',
+  solo: false,
+  heroes: [{ classId: 'a', name: 'Ana', level: 1, maxHp: 10 }],
+}
+
+const hp = async (db: ReturnType<typeof createDb>, id: string) => (await db.runs.get(id))?.state.figures[0]?.hp
+
+describe('fights in the database', () => {
+  it('starts a fight and finds it as the active one', async () => {
+    const db = freshDb()
+    const id = await startRun(setup, undefined, db)
+    expect((await activeRun(db))?.id).toBe(id)
+    expect((await db.runs.get(id))?.campaignId).toBeUndefined()
+  })
+
+  it('saves every action and undoes them in reverse order', async () => {
+    const db = freshDb()
+    const id = await startRun(setup, 'c1', db)
+    await act(id, 'Ana −3', (s) => changeHp(s, 'hero-1', -3), db)
+    await act(id, 'Ana −2', (s) => changeHp(s, 'hero-1', -2), db)
+    expect(await hp(db, id)).toBe(5)
+    expect(await undo(id, db)).toBe('Ana −2')
+    expect(await hp(db, id)).toBe(7)
+    expect(await undo(id, db)).toBe('Ana −3')
+    expect(await hp(db, id)).toBe(10)
+    expect(await undo(id, db)).toBeUndefined()
+  })
+
+  it('an action that changes nothing leaves no undo step', async () => {
+    const db = freshDb()
+    const id = await startRun(setup, undefined, db)
+    await act(id, 'nada', (s) => s, db)
+    expect(await undoCount(id, db)).toBe(0)
+  })
+
+  it(`keeps only the last ${UNDO_LIMIT} actions`, async () => {
+    const db = freshDb()
+    const id = await startRun(setup, undefined, db)
+    for (let i = 0; i < UNDO_LIMIT + 5; i++) {
+      await act(id, `fogo ${i}`, (s) => setElement(s, 'fire', s.elements.fire === 'strong' ? 'inert' : 'strong'), db)
+    }
+    expect(await undoCount(id, db)).toBe(UNDO_LIMIT)
+  })
+
+  it('an ended fight is no longer active, until undone', async () => {
+    const db = freshDb()
+    const id = await startRun(setup, undefined, db)
+    await act(id, 'vitória', (s) => endScenario(s, 'victory'), db)
+    expect(await activeRun(db)).toBeUndefined()
+    await undo(id, db)
+    expect((await activeRun(db))?.id).toBe(id)
+  })
+
+  it('deletes a fight with its history', async () => {
+    const db = freshDb()
+    const id = await startRun(setup, undefined, db)
+    await act(id, 'Ana −1', (s) => changeHp(s, 'hero-1', -1), db)
+    await deleteRun(id, db)
+    expect(await db.runs.count()).toBe(0)
+    expect(await db.runHistory.count()).toBe(0)
+  })
+
+  it('upgrading from v1 keeps the settings', async () => {
+    const { Dexie } = await import('dexie')
+    const name = `runs-test-upgrade-${counter++}`
+    const old = new Dexie(name)
+    old.version(1).stores({ settings: 'id' })
+    await old.table('settings').put({ id: 'device', font: 'classic' })
+    old.close()
+    const db = createDb(name)
+    dbs.push(db)
+    expect(await db.settings.get('device')).toMatchObject({ font: 'classic' })
+    expect(await db.runs.count()).toBe(0)
+  })
+})

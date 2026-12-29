@@ -13,6 +13,7 @@ import {
   roundOrder,
   setCondition,
   setElement,
+  setExhausted,
   setHeroInitiative,
   setMonsterInitiative,
   startTurns,
@@ -123,5 +124,14 @@ describe('a fight', () => {
     state = setCondition(state, summon.key, 'muddle', true)
     state = endTurn(state)
     expect(state.figures.find((f) => f.key === summon.key)?.conditions.map((c) => c.id)).toEqual(['muddle'])
+  })
+
+  it('summons act before a long rest at 99, and leave when their summoner is exhausted', () => {
+    let state = addSummon(withInitiatives(fight()), 'hero-1', { name: 'Urso', maxHp: 4 })
+    state = startTurns(setHeroInitiative(state, 'hero-1', 'longRest'))
+    const last = roundOrder(state).at(-1)
+    expect(last?.kind === 'hero' && last.summons.map((s) => s.name)).toEqual(['Urso'])
+    state = setExhausted(state, 'hero-1', true)
+    expect(state.figures.some((f) => f.kind === 'summon')).toBe(false)
   })
 })
