@@ -3,7 +3,16 @@
  * Every tap saves at once.
  */
 import type { Discoveries, RevealRef } from '../reveal/types.ts'
-import { clampReputation, maxStartingLevel, prosperityLevel, startingGold, xpForLevel } from '../rules/campaign.ts'
+import {
+  advanceToProsperity,
+  clampReputation,
+  MAX_CHARACTER_LEVEL,
+  maxStartingLevel,
+  minCheckmarks,
+  prosperityLevel,
+  startingGold,
+  xpForLevel,
+} from '../rules/campaign.ts'
 import { db as defaultDb, type CampaignRow, type CandlehavenDb, type CharacterRow, type ScenarioStatus } from './database.ts'
 
 function newId(): string {
@@ -138,16 +147,36 @@ export async function campaignCharacters(campaignId: string, status: CharacterRo
 
 type CharacterChange = Partial<Omit<CharacterRow, 'id' | 'campaignId' | 'classId' | 'createdAt' | 'updatedAt'>>
 
-/** Changes a character from its stored state. XP, gold and checkmarks never go below 0. */
+/**
+ * Changes a character from its stored state, within the limits of docs/regras.md: XP never below the minimum of the
+ * level, gold never negative, and no checkmark lost that would cost an earned perk.
+ */
 export async function updateCharacter(id: string, change: (character: CharacterRow) => CharacterChange, db: CandlehavenDb = defaultDb): Promise<void> {
   await db.transaction('rw', db.characters, async () => {
     const character = await db.characters.get(id)
     if (!character) throw new Error(`Personagem ${id} não encontrado`)
     const next = { ...character, ...change(character), updatedAt: Date.now() }
-    next.xp = Math.max(0, Math.trunc(next.xp))
+    next.level = Math.min(MAX_CHARACTER_LEVEL, Math.max(1, Math.trunc(next.level)))
+    next.xp = Math.max(xpForLevel(next.level), Math.trunc(next.xp))
     next.gold = Math.max(0, Math.trunc(next.gold))
-    next.checkmarks = Math.max(0, Math.trunc(next.checkmarks))
+    next.checkmarks = Math.max(minCheckmarks(character.checkmarks), Math.trunc(next.checkmarks))
     await db.characters.put(next)
+  })
+}
+
+/**
+ * Prosperity rose above this character's level: the player may advance it to the prosperity level, with the XP
+ * raised to that level's minimum. Returns false when the character is not below the prosperity level.
+ */
+export async function advanceToCampaignProsperity(characterId: string, db: CandlehavenDb = defaultDb): Promise<boolean> {
+  return db.transaction('rw', db.campaigns, db.characters, async () => {
+    const character = await db.characters.get(characterId)
+    const campaign = character && (await db.campaigns.get(character.campaignId))
+    if (!character || !campaign) return false
+    const next = advanceToProsperity(character.level, character.xp, prosperityLevel(campaign.prosperityMarks))
+    if (!next) return false
+    await db.characters.put({ ...character, ...next, updatedAt: Date.now() })
+    return true
   })
 }
 

@@ -112,6 +112,10 @@ só na vitória. Moedas não coletadas são perdidas.
   de nível igual ou menor que o novo nível. Privilégio com várias caixas pode ser marcado várias vezes, uma caixa por privilégio.
 - Começar acima do nível 1 (pesquisado: manual): passa por cada subida em ordem, do 2 até o nível escolhido (uma carta e um
   privilégio por nível), e começa com o XP mínimo do nível.
+- Prosperidade subiu (pesquisado: manual): personagem com nível abaixo da prosperidade pode subir na hora até ela, seguindo cada
+  subida em ordem, e o XP passa ao mínimo do novo nível (se já tiver mais, o app mantém: o ajuste só sobe o XP).
+- Limites (pesquisado: manual): o XP nunca fica abaixo do mínimo do nível atual, o ouro nunca fica negativo, e não se perde uma
+  marca de objetivo de batalha que custaria um privilégio já ganho.
 - Missão pessoal (pesquisado: manual): o personagem novo compra 2 cartas de missão, fica com 1 e devolve a outra ao baralho.
   Sem cartas no baralho, fica sem missão.
 - Aposentadoria: ao cumprir a missão pessoal. Itens voltam à loja, ouro se perde, prosperidade +1, e os próximos

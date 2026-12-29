@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  advanceToProsperity,
   buyPrice,
+  minCheckmarks,
   canLevelUp,
   checkmarksToNextPerk,
   clampReputation,
@@ -37,6 +39,19 @@ describe('character level', () => {
     expect(canLevelUp(9, 900)).toBe(false)
     expect(nextLevelXp(1)).toBe(45)
     expect(nextLevelXp(9)).toBeUndefined()
+  })
+})
+
+describe('advancing to the prosperity level', () => {
+  it('raises level and XP to the prosperity level, never lowering the XP', () => {
+    expect(advanceToProsperity(1, 20, 3)).toEqual({ level: 3, xp: 95 })
+    expect(advanceToProsperity(1, 120, 2)).toEqual({ level: 2, xp: 120 })
+    expect(advanceToProsperity(3, 95, 3)).toBeUndefined()
+  })
+
+  it('does not let checkmarks drop below an earned perk', () => {
+    expect(minCheckmarks(2)).toBe(0)
+    expect(minCheckmarks(5)).toBe(3)
   })
 })
 

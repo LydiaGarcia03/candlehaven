@@ -44,6 +44,22 @@ export function canLevelUp(level: number, xp: number): boolean {
   return level < MAX_CHARACTER_LEVEL && levelForXp(xp) > level
 }
 
+/**
+ * When prosperity rises, a character below it may advance to it at once: the level becomes the prosperity level and
+ * the XP the minimum of that level (the cards and perks of each level are then chosen as in a normal level up).
+ * Returns undefined when the character is not below the prosperity level.
+ */
+export function advanceToProsperity(level: number, xp: number, prosperity: number): { level: number; xp: number } | undefined {
+  if (level >= prosperity) return undefined
+  const next = clampLevel(prosperity)
+  return { level: next, xp: Math.max(xp, xpForLevel(next)) }
+}
+
+/** The fewest checkmarks a character can go down to: losing one may not cost an earned perk. */
+export function minCheckmarks(checkmarks: number): number {
+  return perksFromCheckmarks(checkmarks) * CHECKMARKS_PER_PERK
+}
+
 /** Prosperity level for the marks on the city track. */
 export function prosperityLevel(marks: number): number {
   let level = 1

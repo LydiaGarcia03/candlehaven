@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createCombat } from '../rules/combat.ts'
 import {
   addCampaignReveal,
+  advanceToCampaignProsperity,
   campaignCharacters,
   campaignDiscoveries,
   createCampaign,
@@ -71,6 +72,25 @@ describe('campaigns in the database', () => {
     await updateCharacter(ana, (c) => ({ gold: c.gold - 100, xp: c.xp + 10 }), db)
     expect(await db.characters.get(ana)).toMatchObject({ gold: 0, xp: 55 })
     expect((await campaignCharacters(id, 'active', db)).map((c) => c.id)).toEqual([ana])
+  })
+
+  it('keeps XP at the level minimum and never takes back a checkmark of an earned perk', async () => {
+    const db = freshDb()
+    const id = await createCampaign('A', db)
+    const ana = await createCharacter(id, { player: 'Ana', name: 'Bruta', classId: 'brute', level: 1 }, db)
+    await updateCharacter(ana, () => ({ level: 2, xp: 60, checkmarks: 4 }), db)
+    await updateCharacter(ana, () => ({ xp: 10, checkmarks: 1 }), db)
+    expect(await db.characters.get(ana)).toMatchObject({ xp: 45, checkmarks: 3 })
+  })
+
+  it('advances a character below the prosperity level when the player asks', async () => {
+    const db = freshDb()
+    const id = await createCampaign('A', db)
+    const ana = await createCharacter(id, { player: 'Ana', name: 'Bruta', classId: 'brute', level: 1 }, db)
+    expect(await advanceToCampaignProsperity(ana, db)).toBe(false)
+    await updateCampaign(id, () => ({ prosperityMarks: 9 }), db)
+    expect(await advanceToCampaignProsperity(ana, db)).toBe(true)
+    expect(await db.characters.get(ana)).toMatchObject({ level: 3, xp: 95 })
   })
 
   it('deletes a campaign with everything in it, leaving other campaigns and one-off fights', async () => {
