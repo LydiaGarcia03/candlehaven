@@ -7,7 +7,25 @@
     "react/only-export-components": ["warn", { "allowConstantExport": true }],
     "jsx-a11y/prefer-tag-over-role": "off",
     "vitest/require-mock-type-parameters": "off",
-    "vitest/require-to-throw-message": "off"
+    "vitest/require-to-throw-message": "off",
+    "vitest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expectLocked"] }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["**/data/gh/*", "**/data/gh"],
+            "message": "Só src/reveal/ pode ler os dados do jogo. Peça o conteúdo ao gate de src/reveal/."
+          }
+        ]
+      }
+    ]
   },
-  "ignorePatterns": ["dist", "dev-dist"]
+  "overrides": [
+    {
+      "files": ["src/reveal/**"],
+      "rules": { "no-restricted-imports": "off" }
+    }
+  ],
+  "ignorePatterns": ["dist", "dev-dist", "src/data/gh"]
 }

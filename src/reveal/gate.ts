@@ -1,0 +1,313 @@
+import type { GameData, GameScenario, GameSection } from '../data/schema.ts'
+import type {
+  AchievementView,
+  BattleGoalView,
+  ChestView,
+  ClassView,
+  Discoveries,
+  EnvelopeView,
+  EventOutcomeView,
+  EventView,
+  ItemView,
+  Locked,
+  MonsterView,
+  PersonalQuestView,
+  Revealed,
+  RevealKind,
+  ScenarioRewardsView,
+  ScenarioView,
+  SectionView,
+  Unlocked,
+} from './types.ts'
+
+/**
+ * The only door to the game content. Given the data and what the table has discovered, every getter
+ * returns the content, or `{ locked: true, id }` and nothing else. Unknown IDs are locked too, so not
+ * even the existence of something leaks.
+ *
+ * Pure and synchronous: index.ts loads the real data; tests pass made-up data.
+ */
+export function createGate(data: GameData, discoveries: Discoveries) {
+  const lock = (id: string | number): Locked => ({ locked: true, id: String(id) })
+  const open = <T>(id: string | number, content: T): Unlocked<T> => ({ locked: false, id: String(id), content })
+
+  const label = (key: string, fallback: string) => data.labels[key] ?? fallback
+  const numberedTexts = (prefix: string) => {
+    const texts: string[] = []
+    for (let n = 1; data.labels[`${prefix}.${n}`] !== undefined; n++) texts.push(data.labels[`${prefix}.${n}`] as string)
+    return texts
+  }
+
+  // -------------------------------------------------------------- what has been discovered
+  const revealed = (kind: RevealKind) =>
+    new Set(discoveries.reveals.filter((r) => r.kind === kind).map((r) => r.id))
+  const scenarioById = new Map(data.scenarios.map((s) => [s.id, s]))
+  const completed = discoveries.completedScenarios
+    .map((id) => scenarioById.get(id))
+    .filter((s): s is GameScenario => s !== undefined)
+  const wonRewards = completed.map((s) => s.rewards ?? {})
+  const firstNumber = (ref: string) => String(Number(ref.split(/[:+]/)[0]))
+
+  const fulfilledQuests = revealed('personalQuest')
+  const questById = new Map(data.personalQuests.map((q) => [q.cardId, q]))
+  const fulfilled = [...fulfilledQuests].map((id) => questById.get(id)).filter((q) => q !== undefined)
+
+  /** Scenarios on the list: the starting one, those revealed, those won and what the wins unlock. */
+  const availableScenarios = new Set<string>([
+    ...data.scenarios.filter((s) => s.initial).map((s) => s.id),
+    ...revealed('scenario'),
+    ...completed.map((s) => s.id),
+    ...completed.flatMap((s) => [...(s.unlocks ?? []), ...(s.links ?? [])]),
+  ])
+  for (const id of availableScenarios) if (!scenarioById.has(id)) availableScenarios.delete(id)
+
+  const availableClasses = new Set<string>([
+    ...data.classes.filter((c) => !c.spoiler).map((c) => c.name),
+    ...revealed('class'),
+    ...wonRewards.flatMap((r) => (r.unlockCharacter ? [r.unlockCharacter] : [])),
+    ...fulfilled.flatMap((q) => (q.unlockCharacter ? [q.unlockCharacter] : [])),
+  ])
+
+  const availableItems = new Set<string>([
+    ...data.items
+      .filter((i) => i.unlockProsperity !== undefined && i.unlockProsperity <= discoveries.prosperity)
+      .map((i) => String(i.id)),
+    ...revealed('item'),
+    ...wonRewards.flatMap((r) => [...(r.items ?? []), ...(r.itemDesigns ?? [])].map(firstNumber)),
+  ])
+
+  const earnedAchievements = new Set<string>([
+    ...revealed('achievement'),
+    ...wonRewards.flatMap((r) => [
+      ...(r.globalAchievements ?? []).map((a) => `global:${a}`),
+      ...(r.partyAchievements ?? []).map((a) => `party:${a}`),
+    ]),
+  ])
+
+  const openedEnvelopes = new Set<string>([
+    ...revealed('envelope'),
+    ...wonRewards.flatMap((r) => r.envelopes ?? []),
+    ...fulfilled.flatMap((q) => (q.openEnvelope ? [q.openEnvelope] : [])),
+  ])
+
+  const openedChests = revealed('chest')
+  const chosenOutcomes = revealed('eventOutcome')
+
+  // Sections and monsters of the scenarios on the list.
+  const sectionsOf = (scenarioId: string) => data.sections.filter((s) => s.scenarioId === scenarioId)
+  const monsterIdsOf = (place: GameScenario | GameSection) => {
+    const ids = new Set<string>(place.monsters ?? [])
+    for (const room of place.rooms ?? []) for (const m of room.monster ?? []) ids.add(m.name.split(':')[0] as string)
+    for (const rule of place.rules ?? []) {
+      for (const spawn of (rule.spawns as { monster?: { name?: string } }[] | undefined) ?? []) {
+        if (spawn.monster?.name) ids.add(spawn.monster.name.split(':')[0] as string)
+      }
+    }
+    return ids
+  }
+  const availableMonsters = new Set<string>()
+  for (const id of availableScenarios) {
+    const scenario = scenarioById.get(id) as GameScenario
+    for (const m of monsterIdsOf(scenario)) availableMonsters.add(m)
+    for (const section of sectionsOf(id)) for (const m of monsterIdsOf(section)) availableMonsters.add(m)
+  }
+
+  // -------------------------------------------------------------- views
+  const sectionView = (s: GameSection): SectionView => ({
+    id: s.id,
+    name: label(`data.section.title.gh.${s.id}`, s.name),
+    rooms: s.rooms ?? [],
+    monsters: [...monsterIdsOf(s)],
+    rules: s.rules ?? [],
+  })
+
+  const chestsIn = (rooms: GameScenario['rooms']) =>
+    (rooms ?? []).flatMap((r) => (r.treasures ?? []).filter((t): t is number => typeof t === 'number'))
+
+  const scenarioView = (s: GameScenario): ScenarioView => {
+    const sections = sectionsOf(s.id)
+    return {
+      id: s.id,
+      name: label(`data.scenario.title.gh.${s.id}`, s.name),
+      rooms: s.rooms ?? [],
+      sections: sections.map(sectionView),
+      monsters: [...new Set([...monsterIdsOf(s), ...sections.flatMap((x) => [...monsterIdsOf(x)])])],
+      allies: s.allies ?? [],
+      objectives: s.objectives ?? [],
+      rules: s.rules ?? [],
+      ruleTexts: numberedTexts(`data.scenario.rules.gh.${s.id}`),
+      requirements: s.requirements ?? [],
+      chests: [...chestsIn(s.rooms), ...sections.flatMap((x) => chestsIn(x.rooms))],
+      hasRewards: s.rewards !== undefined || (s.unlocks?.length ?? 0) > 0,
+    }
+  }
+
+  const achievementName = (key: string) => {
+    const [kind, id] = key.split(':') as ['global' | 'party', string]
+    return label(`data.${kind}Achievements.${id}`, id)
+  }
+
+  // Views of content already checked as available. Never exposed: every public getter checks first.
+  const monsterView = (id: string): MonsterView => {
+    const m = data.monsters.find((x) => x.name === id)!
+    return { ...m, label: label(`data.monster.${m.name}`, m.name), abilityDeck: data.monsterDecks.find((d) => d.name === m.deckName) }
+  }
+  const itemView = (id: number): ItemView => {
+    const i = data.items.find((x) => x.id === id)!
+    return { ...i, label: label(`data.items.gh-${i.id}`, i.name), texts: numberedTexts(`data.items.gh-${i.id}`) }
+  }
+  const achievementView = (key: string): AchievementView => {
+    const [kind, id] = key.split(':') as ['global' | 'party', string]
+    return { id, kind, name: achievementName(key) }
+  }
+
+  const gate = {
+    // ------------------------------------------------------------ scenarios
+    /** Scenarios on the list, in book order. Locked ones are not listed at all. */
+    listScenarios(): Unlocked<ScenarioView>[] {
+      return data.scenarios.filter((s) => availableScenarios.has(s.id)).map((s) => open(s.id, scenarioView(s)))
+    },
+    scenario(id: string): Revealed<ScenarioView> {
+      const s = scenarioById.get(id)
+      return s && availableScenarios.has(id) ? open(id, scenarioView(s)) : lock(id)
+    },
+    /** Revealed by winning the scenario. Before that the screen only says there is a reward. */
+    scenarioRewards(id: string): Revealed<ScenarioRewardsView> {
+      const s = scenarioById.get(id)
+      if (!s || !discoveries.completedScenarios.includes(id)) return lock(id)
+      const rewards = s.rewards ?? {}
+      const achievementKeys = [
+        ...(rewards.globalAchievements ?? []).map((a) => `global:${a}`),
+        ...(rewards.partyAchievements ?? []).map((a) => `party:${a}`),
+        ...(rewards.lostPartyAchievements ?? []).map((a) => `party:${a}`),
+      ]
+      return open(id, {
+        id,
+        rewards,
+        unlocks: s.unlocks ?? [],
+        links: s.links ?? [],
+        blocks: s.blocks ?? [],
+        achievementNames: Object.fromEntries(achievementKeys.map((k) => [k, achievementName(k)])),
+      })
+    },
+
+    // ------------------------------------------------------------ monsters
+    /** Monsters of the scenarios on the list. */
+    listMonsters(): Unlocked<MonsterView>[] {
+      return data.monsters.filter((m) => availableMonsters.has(m.name)).map((m) => open(m.name, monsterView(m.name)))
+    },
+    monster(id: string): Revealed<MonsterView> {
+      return availableMonsters.has(id) && data.monsters.some((m) => m.name === id) ? open(id, monsterView(id)) : lock(id)
+    },
+
+    // ------------------------------------------------------------ classes
+    /** Every class: locked ones show only their ID, which is the symbol on the box. */
+    listClasses(): Revealed<ClassView>[] {
+      return data.classes.map((c) => gate.class(c.name))
+    },
+    class(id: string): Revealed<ClassView> {
+      const c = data.classes.find((x) => x.name === id)
+      if (!c || !availableClasses.has(id)) return lock(id)
+      return open(id, {
+        ...c,
+        label: label(`data.character.gh.${c.name}`, c.name),
+        abilities: c.abilities.map((a) => ({
+          name: a.name,
+          label: label(`data.ability.${a.name}`, a.name),
+          cardId: a.cardId,
+          level: a.level,
+          initiative: a.initiative,
+          actions: a.actions,
+          bottomActions: a.bottomActions,
+          lost: a.lost,
+          bottomLost: a.bottomLost,
+        })),
+      })
+    },
+
+    // ------------------------------------------------------------ items
+    /** Items in the shop or owned: by prosperity, design, chest or reward. */
+    listItems(): Unlocked<ItemView>[] {
+      return data.items.filter((i) => availableItems.has(String(i.id))).map((i) => open(i.id, itemView(i.id)))
+    },
+    item(id: string | number): Revealed<ItemView> {
+      const key = String(id)
+      return availableItems.has(key) && data.items.some((i) => String(i.id) === key) ? open(key, itemView(Number(key))) : lock(key)
+    },
+
+    // ------------------------------------------------------------ chests
+    /** "Baú 67, fechado" until "Abrimos este baú". */
+    chest(id: string | number): Revealed<ChestView> {
+      const key = String(id)
+      const c = data.chests.find((x) => String(x.id) === key)
+      if (!c || !openedChests.has(key)) return lock(key)
+      return open(key, { id: c.id, rewards: c.rewards, text: data.labels[`data.treasures.gh.${c.id}`] })
+    },
+
+    // ------------------------------------------------------------ events
+    /** The card front and its options are read at the table; each option's outcome stays locked until chosen. */
+    event(id: string): Revealed<EventView> {
+      const e = data.events.find((x) => `${x.type}-${x.cardId}` === id)
+      if (!e) return lock(id)
+      const base = `data.events.gh.${e.type}.${e.cardId}`
+      return open(id, {
+        id,
+        type: e.type,
+        cardId: e.cardId,
+        narrative: label(`${base}.narrative`, e.narrative),
+        options: e.options.map((o) => {
+          const outcomeId = `${id}-${o.label}`
+          const outcome: Revealed<EventOutcomeView[]> = chosenOutcomes.has(outcomeId)
+            ? open(
+                outcomeId,
+                o.outcomes.map((out, n) => ({
+                  narrative: label(`${base}.options.${o.label}.outcomes.${n}.narrative`, out.narrative ?? ''),
+                  effects: (out.effects as unknown[] | undefined) ?? [],
+                  condition: out.condition,
+                  returnToDeck: out.returnToDeck === true,
+                  removeFromDeck: out.removeFromDeck === true,
+                })),
+              )
+            : lock(outcomeId)
+          return { label: o.label, narrative: label(`${base}.options.${o.label}.narrative`, o.narrative), outcome }
+        }),
+      })
+    },
+
+    // ------------------------------------------------------------ personal quests and battle goals
+    /** Only the owner sees it (the screen hides it behind a hold); what it unlocks waits for it to be fulfilled. */
+    personalQuest(id: string): Revealed<PersonalQuestView> {
+      const q = questById.get(id)
+      if (!q) return lock(id)
+      const unlocks = fulfilledQuests.has(id)
+        ? open(id, { classId: q.unlockCharacter, envelope: q.openEnvelope })
+        : lock(id)
+      return open(id, {
+        id,
+        name: label(`data.personalQuest.gh.${id}`, id),
+        requirements: q.requirements.map((r, n) => ({ text: label(`data.personalQuest.gh.${id}.${n + 1}`, r.name), counter: r.counter })),
+        unlocks,
+      })
+    },
+    battleGoal(id: string): Revealed<BattleGoalView> {
+      const g = data.battleGoals.find((x) => x.cardId === id)
+      if (!g) return lock(id)
+      return open(id, { ...g, label: label(`data.battleGoals.${id}`, g.name), text: label(`data.battleGoals.${id}.text`, '') })
+    },
+
+    // ------------------------------------------------------------ achievements and envelopes
+    /** Earned achievements only. ID: `global:${id}` or `party:${id}`. */
+    listAchievements(): Unlocked<AchievementView>[] {
+      return [...earnedAchievements].sort().map((key) => open(key, achievementView(key)))
+    },
+    achievement(key: string): Revealed<AchievementView> {
+      return earnedAchievements.has(key) ? open(key, achievementView(key)) : lock(key)
+    },
+    envelope(id: string): Revealed<EnvelopeView> {
+      return openedEnvelopes.has(id) ? open(id, { id }) : lock(id)
+    },
+  }
+  return gate
+}
+
+export type Gate = ReturnType<typeof createGate>

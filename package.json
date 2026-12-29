@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "test": "vitest",
-    "check": "oxlint && vitest run && tsc -b && vite build"
+    "check": "oxlint && vitest run && tsc -b && vite build",
+    "import-data": "node --experimental-strip-types scripts/import-data.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^6.0.1",

@@ -27,7 +27,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 </div>
 
-> **Status:** milestone 0 is done: the app is live and installs on a phone, works offline, and has the visual theme, the settings, the shared components and automatic deployment. Campaigns, characters and fights come in the next milestones. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestones 0 and 1 are done. The app is live, installs on a phone and works offline, with the visual theme, the settings and the shared components. Under the hood, the game data is imported and validated, and a single module guards it, with tests proving that nothing locked gets out. Fights, campaigns and characters come in the next milestones. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -148,6 +148,15 @@ npm run preview   # serves dist/ locally, with the service worker
 
 Every push to `main` runs `npm run check` on GitHub Actions and publishes `dist/` to GitHub Pages.
 
+The generated game data in `src/data/gh/` is committed, so the steps above are all you need. To regenerate it, clone the pinned commit of Gloomhaven Secretariat next to this repository and run the importer, which validates every file and every cross-reference and stops on any error:
+
+```bash
+git clone --filter=blob:none --no-checkout --sparse https://github.com/Lurkars/gloomhavensecretariat.git ../gloomhavensecretariat
+git -C ../gloomhavensecretariat sparse-checkout set data/gh
+git -C ../gloomhavensecretariat checkout 6806ccf9647efa49871504e159c3a1a54d007bd2
+npm run import-data -- ../gloomhavensecretariat
+```
+
 So far the app has the four tabs, the settings (font, text size, candle color, screen and vibration preferences, applied live and stored on the device), an *About* page with the credits, and a component showcase under *Configurações → Vitrine de componentes*.
 
 ## 💸 Keeping it free
@@ -162,7 +171,7 @@ Candlehaven is designed to run at **zero cost**:
 
 - [x] **Design & specification** — visual identity, screens, rules, architecture
 - [x] **0. Foundation** — project setup, theme and settings, installable PWA, automatic deployment
-- [ ] **1. Game data & spoiler lock** — data import, the single door to it and its tests
+- [x] **1. Game data & spoiler lock** — data import, the single door to it and its tests
 - [ ] **2. Fights** — a full scenario without paper
 - [ ] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, backup
 - [ ] **4. Sharing** — invites, live view, playing together
@@ -177,7 +186,7 @@ The code is licensed under the [GNU AGPL v3](LICENSE): you may use, study and ch
 
 Candlehaven is an unofficial, non-commercial fan project, not affiliated with or endorsed by Cephalofair Games. Gloomhaven and all related properties, images and text are owned by [Cephalofair Games](https://cephalofair.com/). All rights reserved. You need the board game to play.
 
-Game data will come from [Gloomhaven Secretariat](https://github.com/Lurkars/gloomhavensecretariat), a community project. Full credits are in [`NOTICE.md`](NOTICE.md).
+Game data comes from [Gloomhaven Secretariat](https://github.com/Lurkars/gloomhavensecretariat), a community project. Full credits are in [`NOTICE.md`](NOTICE.md).
 
 <div align="center">
 <br>

@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import './ui/theme.css';
 
+/* The game data is not markup: do not scan it for class names. */
+@source not './data/gh';
+
 /* Fonts ship with the app (latin subset only, the weights design.md uses) so they work offline. */
 @import '@fontsource/grenze-gotisch/latin-500.css';
 @import '@fontsource/grenze-gotisch/latin-700.css';
