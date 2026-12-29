@@ -19,6 +19,7 @@
   --color-on-poison: #f4fbef;
   --color-live: #a9d18b; /* chama "ao vivo" */
   --color-on: #5e8f55; /* chave ligada */
+  --color-paper: #ffffff; /* fundo do código QR: a câmera precisa do contraste */
   --color-flame-core: #fff6e0; /* miolo da chama */
   --color-chest: #6b4428; /* madeira do baú (tela de revelação) */
   --color-glow: #4a3658; /* halo da vela, anel externo */

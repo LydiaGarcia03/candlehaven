@@ -1,8 +1,8 @@
-/// <reference types="vitest/config" />
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import type { Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { configDefaults, defineConfig } from 'vitest/config'
 import { APP_DESCRIPTION, APP_NAME, MANIFEST_COLOR } from './src/config/app.ts'
 
 /** Replaces %APP_NAME% and %APP_DESCRIPTION% in index.html, so the name lives only in src/config/app.ts. */
@@ -51,7 +51,11 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         // Libraries in their own file, apart from the app's code: both stay in the precache.
-        codeSplitting: { groups: [{ name: 'vendor', test: /node_modules/ }] },
+        codeSplitting: { groups: [
+            // Loaded only by whoever shares a campaign.
+            { name: 'firebase', test: /node_modules[\\/](@firebase|firebase|idb)[\\/]/, priority: 2 },
+            { name: 'vendor', test: /node_modules/, priority: 1 },
+          ] },
       },
     },
   },
@@ -59,5 +63,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // The Firestore rules need the emulator: npm run test:rules.
+    exclude: [...configDefaults.exclude, 'firestore/**'],
   },
 })

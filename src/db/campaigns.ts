@@ -16,12 +16,7 @@ import {
   xpForLevel,
 } from '../rules/campaign.ts'
 import { db as defaultDb, type CampaignRow, type CandlehavenDb, type CharacterRow, type RevealRow, type ScenarioStatus } from './database.ts'
-
-function newId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-}
+import { newId, newReveal } from './reveal-ids.ts'
 
 /** Asks the browser not to clear the database under storage pressure. Not every browser has it. */
 async function requestPersistentStorage(): Promise<void> {
@@ -80,7 +75,7 @@ export async function addCampaignReveal(campaignId: string, ref: RevealRef, orig
   return db.transaction('rw', db.reveals, db.campaigns, async () => {
     const existing = await db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, ref.kind, ref.id]).first()
     if (existing) return false
-    await db.reveals.add({ campaignId, kind: ref.kind, contentId: ref.id, at: Date.now(), origin })
+    await db.reveals.add(newReveal({ campaignId, kind: ref.kind, contentId: ref.id, at: Date.now(), origin }))
     await db.campaigns.update(campaignId, { updatedAt: Date.now() })
     return true
   })
@@ -248,7 +243,7 @@ export async function currentCampaign(db: CandlehavenDb = defaultDb): Promise<Ca
 
 /** Removes a campaign with everything in it: reveals, characters, progress and fights. The screen confirms first. */
 export async function deleteCampaign(id: string, db: CandlehavenDb = defaultDb): Promise<void> {
-  await db.transaction('rw', [db.campaigns, db.reveals, db.characters, db.scenarioProgress, db.runs, db.runHistory], async () => {
+  await db.transaction('rw', [db.campaigns, db.reveals, db.characters, db.scenarioProgress, db.runs, db.runHistory, db.shares, db.shadows, db.outbox], async () => {
     const runIds = (await db.runs.where('campaignId').equals(id).primaryKeys()) as string[]
     await db.runHistory.where('runId').anyOf(runIds).delete()
     await db.runs.bulkDelete(runIds)
@@ -256,5 +251,8 @@ export async function deleteCampaign(id: string, db: CandlehavenDb = defaultDb):
     await db.characters.where('campaignId').equals(id).delete()
     await db.reveals.where('campaignId').equals(id).delete()
     await db.campaigns.delete(id)
+    await db.shares.delete(id)
+    await db.shadows.where('campaignId').equals(id).delete()
+    await db.outbox.delete(id)
   })
 }

@@ -77,6 +77,14 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/campaign/CampaignChest.tsx')).CampaignChest }),
           },
           {
+            path: 'campanha/:campaignId/compartilhar',
+            lazy: async () => ({ Component: (await import('../features/share/ShareScreen.tsx')).ShareScreen }),
+          },
+          {
+            path: 'convite/:inviteId',
+            lazy: async () => ({ Component: (await import('../features/share/InviteScreen.tsx')).InviteScreen }),
+          },
+          {
             path: 'vitrine',
             lazy: async () => ({ Component: (await import('../features/settings/ShowcaseScreen.tsx')).ShowcaseScreen }),
           },

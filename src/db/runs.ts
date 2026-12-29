@@ -4,14 +4,9 @@
  */
 import type { CombatState } from '../rules/combat.ts'
 import { db as defaultDb, type CandlehavenDb, type RunRow } from './database.ts'
+import { newId } from './reveal-ids.ts'
 
 export const UNDO_LIMIT = 50
-
-function newId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
-}
 
 /** Stores a new fight, already set up (rules/combat.ts createCombat, with the first rooms open). */
 export async function startRun(state: CombatState, campaignId?: string, db: CandlehavenDb = defaultDb): Promise<string> {

@@ -3,6 +3,7 @@ import { buyPrice, prosperityLevel, sellPrice, xpForLevel } from '../rules/campa
 import type { ChestGains } from '../rules/chest-rewards.ts'
 import { buyRefusal, copiesInShop, designOrigin, isLoot, lootOrigin, lootOutcome, type BuyRefusal, type SupplyItem } from '../rules/items.ts'
 import { db as defaultDb, type CandlehavenDb, type CharacterRow, type ChestApplied, type RevealRow } from './database.ts'
+import { newReveal } from './reveal-ids.ts'
 
 const tables = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals]
 
@@ -93,8 +94,9 @@ export async function giveGains(
   const campaign = await db.campaigns.get(campaignId)
   const prosperity = prosperityLevel(campaign?.prosperityMarks ?? 0)
   const add = async (kind: 'item' | 'scenario', id: string, origin: string) => {
-    const rowId = (await db.reveals.add({ campaignId, kind, contentId: id, at: now, origin })) as number
-    applied.added.push({ kind, id, rowId })
+    const row = newReveal({ campaignId, kind, contentId: id, at: now, origin })
+    await db.reveals.add(row)
+    applied.added.push({ kind, id, syncId: row.syncId })
   }
 
   if (characterId !== undefined) {
@@ -180,7 +182,7 @@ export async function undoCampaignChest(campaignId: string, chestId: string, db:
     const added: (ChestApplied['added'][number] & { rows: RevealRow[] })[] = []
     for (const a of applied.added) added.push({ ...a, rows: await revealOf(db, campaignId, a.kind as 'item' | 'scenario', a.id).toArray() })
     // The row this chest added; older records did not keep its ID.
-    const mine = added.flatMap((a) => a.rows.find((r) => (a.rowId === undefined ? true : r.id === a.rowId))?.id ?? [])
+    const mine = added.flatMap((a) => a.rows.find((r) => (a.syncId === undefined ? true : r.syncId === a.syncId))?.id ?? [])
     for (const { kind, id, rows } of added) {
       if (kind !== 'item') continue
       // Without this chest's copies, is there still one for everyone else who has the item?

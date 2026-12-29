@@ -8,6 +8,7 @@ import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { HeroPanel } from '../../ui/Panel.tsx'
 import { RoundLink, Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
+import { PasteInvite } from '../share/PasteInvite.tsx'
 import { SettingsIcon } from './icons.tsx'
 import { countLabel } from './text.ts'
 
@@ -36,6 +37,7 @@ async function summaries(): Promise<CampaignSummary[]> {
 export function CampaignList() {
   const campaigns = useLiveQuery(summaries)
   const [creating, setCreating] = useState(false)
+  const [joining, setJoining] = useState(false)
 
   const settings = (
     <RoundLink to="/configuracoes" label="Configurações">
@@ -77,7 +79,11 @@ export function CampaignList() {
           <NewCampaignForm />
         </>
       )}
+      <Button variant="secondary" onClick={() => setJoining(true)}>
+        Entrar com convite
+      </Button>
       <p className="text-support text-ink-soft">Para jogar um cenário fora da campanha, use a aba Combate.</p>
+      {joining && <PasteInvite onClose={() => setJoining(false)} />}
       {creating && (
         <Sheet title="Nova campanha" onClose={() => setCreating(false)}>
           <NewCampaignForm />

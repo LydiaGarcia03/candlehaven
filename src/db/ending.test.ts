@@ -121,6 +121,22 @@ describe('backup', () => {
     expect(await undoImport(other.db)).toBe(false)
   })
 
+  it('still opens a version 1 file, giving the discoveries their IDs', async () => {
+    const { db, run, plan } = await table()
+    await applyEnding(run, plan, db)
+    const file = await createBackup(db)
+    const rowOf = new Map(file.reveals.map((r) => [r.syncId, r.id]))
+    const old = JSON.parse(JSON.stringify({ ...file, schemaVersion: 1 })) as { reveals: { syncId?: string }[]; runs: { applied: { revealsAdded: unknown[] } }[] }
+    old.runs[0]!.applied.revealsAdded = old.runs[0]!.applied.revealsAdded.map((id) => rowOf.get(id as string))
+    for (const r of old.reveals) delete r.syncId
+    const parsed = parseBackup(JSON.stringify(old))
+    if (!parsed.ok) throw new Error(parsed.reason)
+    const other = await table()
+    await importBackup(parsed.backup, other.db)
+    expect(await undoEnding(run, other.db)).toBe(true)
+    expect(await other.db.reveals.count()).toBe(0)
+  })
+
   it('refuses what is not a whole backup, saying why', async () => {
     const { db } = await table()
     const good = await createBackup(db)

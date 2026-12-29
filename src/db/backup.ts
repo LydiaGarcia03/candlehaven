@@ -3,90 +3,23 @@
  * A file is checked whole before anything is replaced, and what it replaces is kept for an undo.
  */
 import { z } from 'zod'
-import { db as defaultDb, type CandlehavenDb } from './database.ts'
+import { db as defaultDb, type CandlehavenDb, type RevealRow, type RunRow } from './database.ts'
+import { giveSyncIds } from './reveal-ids.ts'
+import { ROW_SCHEMAS } from './row-schemas.ts'
 
-export const BACKUP_VERSION = 1
-
-const count = z.number().int()
-const looseState = z.looseObject({
-  scenarioId: z.string(),
-  mode: z.enum(['tracking', 'calculated']),
-  level: count,
-  round: count,
-  phase: z.enum(['initiative', 'turns', 'ended']),
-  acted: z.array(z.string()),
-  elements: z.record(z.string(), z.string()),
-  openedRooms: z.array(z.string()),
-  appliedChests: z.array(z.string()),
-  figures: z.array(z.looseObject({ key: z.string(), kind: z.enum(['hero', 'monster', 'summon']), hp: z.number(), maxHp: z.number(), conditions: z.array(z.unknown()) })),
-  monsterGroups: z.record(z.string(), z.unknown()),
-  reveals: z.array(z.object({ kind: z.string(), id: z.string() })),
-})
+/** 2: discoveries have a syncId. Version 1 files still open, and get theirs when read. */
+export const BACKUP_VERSION = 2
 
 const tablesSchema = z.object({
-  campaigns: z.array(
-    z.looseObject({
-      id: z.string().min(1),
-      name: z.string(),
-      reputation: count.min(-20).max(20),
-      prosperityMarks: count.min(0),
-      donations: count.min(0),
-      notes: z.string(),
-      createdAt: z.number(),
-      updatedAt: z.number(),
-    }),
-  ),
-  characters: z.array(
-    z.looseObject({
-      id: z.string().min(1),
-      campaignId: z.string(),
-      player: z.string(),
-      name: z.string(),
-      classId: z.string(),
-      level: count.min(1).max(9),
-      xp: count.min(0),
-      gold: count.min(0),
-      checkmarks: count.min(0),
-      // A perk never marked may be a hole in the array, which JSON writes as null.
-      perks: z.array(count.min(0).nullable().transform((n) => n ?? 0)),
-      items: z.array(z.string()),
-      equipped: z.array(z.string()).optional(),
-      cards: z.array(z.string()),
-      hand: z.array(z.string()).optional(),
-      personalQuest: z.string().optional(),
-      notes: z.string(),
-      status: z.enum(['active', 'retired']),
-      createdAt: z.number(),
-      updatedAt: z.number(),
-    }),
-  ),
-  reveals: z.array(
-    z.looseObject({
-      id: count.optional(),
-      campaignId: z.string(),
-      kind: z.enum(['scenario', 'chest', 'class', 'item', 'eventOutcome', 'envelope', 'achievement', 'personalQuest']),
-      contentId: z.string(),
-      at: z.number(),
-      origin: z.string(),
-    }),
-  ),
-  scenarioProgress: z.array(
-    z.looseObject({ campaignId: z.string(), scenarioId: z.string(), status: z.enum(['available', 'completed', 'blocked']), notes: z.string() }),
-  ),
-  runs: z.array(
-    z.looseObject({
-      id: z.string().min(1),
-      campaignId: z.string().optional(),
-      status: z.enum(['active', 'ended', 'archived']),
-      createdAt: z.number(),
-      updatedAt: z.number(),
-      state: looseState,
-    }),
-  ),
+  campaigns: z.array(ROW_SCHEMAS.campaign),
+  characters: z.array(ROW_SCHEMAS.character),
+  reveals: z.array(ROW_SCHEMAS.reveal),
+  scenarioProgress: z.array(ROW_SCHEMAS.progress),
+  runs: z.array(ROW_SCHEMAS.run),
 })
 
 const backupSchema = tablesSchema
-  .extend({ app: z.literal('candlehaven'), schemaVersion: z.literal(BACKUP_VERSION), exportedAt: z.number() })
+  .extend({ app: z.literal('candlehaven'), schemaVersion: z.union([z.literal(1), z.literal(BACKUP_VERSION)]), exportedAt: z.number() })
   .refine((b) => {
     const ids = new Set(b.campaigns.map((c) => c.id))
     return [...b.characters, ...b.reveals, ...b.scenarioProgress, ...b.runs].every((row) => row.campaignId === undefined || ids.has(row.campaignId as string))
@@ -107,7 +40,7 @@ export const summarize = (b: Pick<Tables, 'campaigns' | 'characters' | 'scenario
   won: b.scenarioProgress.filter((p) => p.status === 'completed').length,
 })
 
-const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs, db.runHistory, db.device]
+const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs, db.runHistory, db.device, db.shares, db.shadows, db.outbox]
 
 async function readTables(db: CandlehavenDb): Promise<Tables> {
   const [campaigns, characters, reveals, scenarioProgress, runs] = await Promise.all([
@@ -125,6 +58,11 @@ export async function createBackup(db: CandlehavenDb = defaultDb): Promise<Backu
   return db.transaction('r', scope(db), async () => ({ app: 'candlehaven' as const, schemaVersion: BACKUP_VERSION, exportedAt: Date.now(), ...(await readTables(db)) }))
 }
 
+function withSyncIds<T extends Tables>(tables: T): T {
+  giveSyncIds(tables.reveals as unknown as RevealRow[], tables.runs as unknown as RunRow[])
+  return tables
+}
+
 export type ParsedBackup = { ok: true; backup: Backup } | { ok: false; reason: 'notBackup' | 'newer' | 'damaged' }
 
 /** Checks a file's text. Says why it was refused, never what is in it. */
@@ -139,11 +77,14 @@ export function parseBackup(text: string): ParsedBackup {
   if (!head.success) return { ok: false, reason: 'notBackup' }
   if (head.data.schemaVersion > BACKUP_VERSION) return { ok: false, reason: 'newer' }
   const parsed = backupSchema.safeParse(raw)
-  return parsed.success ? { ok: true, backup: parsed.data } : { ok: false, reason: 'damaged' }
+  if (!parsed.success) return { ok: false, reason: 'damaged' }
+  return { ok: true, backup: { ...withSyncIds(parsed.data), schemaVersion: BACKUP_VERSION } }
 }
 
 async function replaceTables(db: CandlehavenDb, tables: Tables, history: readonly unknown[]): Promise<void> {
   await Promise.all([db.campaigns.clear(), db.characters.clear(), db.reveals.clear(), db.scenarioProgress.clear(), db.runs.clear(), db.runHistory.clear()])
+  // What comes from a file is not the campaign being shared: it must not overwrite the table's.
+  await Promise.all([db.shares.clear(), db.shadows.clear(), db.outbox.clear()])
   await db.campaigns.bulkAdd(tables.campaigns as never)
   await db.characters.bulkAdd(tables.characters as never)
   await db.reveals.bulkAdd(tables.reveals as never)
@@ -166,7 +107,8 @@ export async function undoImport(db: CandlehavenDb = defaultDb): Promise<boolean
   return db.transaction('rw', scope(db), async () => {
     const kept = (await db.device.get('beforeImport'))?.data as { tables: Tables; history: unknown[] } | undefined
     if (!kept) return false
-    await replaceTables(db, kept.tables, kept.history)
+    // What was kept may be from before discoveries had their IDs.
+    await replaceTables(db, withSyncIds(kept.tables), kept.history)
     await db.device.delete('beforeImport')
     return true
   })

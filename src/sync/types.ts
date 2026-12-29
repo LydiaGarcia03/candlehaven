@@ -1,0 +1,26 @@
+/** What the screens know about sharing. No Firebase here. */
+export type InviteRole = 'player' | 'viewer'
+export type Role = 'owner' | InviteRole
+
+export interface Invite {
+  id: string
+  /** The campaign's ID on the server. */
+  remoteId: string
+  campaignName: string
+  role: InviteRole
+}
+
+export interface Member {
+  uid: string
+  name: string
+  role: Role
+  inviteId?: string
+  /** When they last had the campaign open. */
+  seenAt?: number
+}
+
+/**
+ * `ended`: removed, or no longer shared. `outdated`: someone uses a newer app, so this one stops writing.
+ * `error`: the server refused something.
+ */
+export type ShareStatus = 'connecting' | 'live' | 'offline' | 'ended' | 'outdated' | 'error'

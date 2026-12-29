@@ -1,0 +1,139 @@
+rules_version = '2';
+
+// Shared campaigns (docs/compartilhamento.md). Everything not allowed here is denied.
+// Every rule has a test for what it allows and for what it denies: npm run test:rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function campaignPath(campaignId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId);
+    }
+    function memberPath(campaignId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId)/members/$(request.auth.uid);
+    }
+    function isOwner(campaignId) {
+      return signedIn() && get(campaignPath(campaignId)).data.ownerUid == request.auth.uid;
+    }
+    function isMember(campaignId) {
+      return signedIn() && exists(memberPath(campaignId));
+    }
+    // Owner or player: whoever may change the campaign.
+    function plays(campaignId) {
+      return isMember(campaignId) && get(memberPath(campaignId)).data.role in ['owner', 'player'];
+    }
+    function text(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    // An invite is known only by whoever got its link: it can be read one at a time, never listed.
+    match /invites/{inviteId} {
+      allow get: if signedIn() && (resource.data.revoked == false || isOwner(resource.data.campaignId));
+      allow create: if inviteId.size() >= 22
+        && request.resource.data.keys().hasOnly(['campaignId', 'campaignName', 'role', 'revoked'])
+        && request.resource.data.keys().hasAll(['campaignId', 'campaignName', 'role', 'revoked'])
+        && text(request.resource.data.campaignName, 80)
+        && request.resource.data.role in ['player', 'viewer']
+        && request.resource.data.revoked == false
+        && isOwner(request.resource.data.campaignId);
+      // Revoking has no way back.
+      allow update: if isOwner(resource.data.campaignId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revoked', 'campaignName'])
+        && text(request.resource.data.campaignName, 80)
+        && (request.resource.data.revoked == true || resource.data.revoked == false)
+        && request.resource.data.revoked is bool;
+      allow delete: if isOwner(resource.data.campaignId);
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if isMember(campaignId);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['ownerUid', 'name', 'schemaVersion', 'sourceId'])
+        && text(request.resource.data.sourceId, 64)
+        && request.resource.data.ownerUid == request.auth.uid
+        && text(request.resource.data.name, 80)
+        && request.resource.data.schemaVersion is int;
+      // The version only goes up: an old app must not write over what a newer one saved.
+      allow update: if plays(campaignId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'schemaVersion'])
+        && text(request.resource.data.name, 80)
+        && request.resource.data.schemaVersion is int
+        && request.resource.data.schemaVersion >= resource.data.schemaVersion;
+      allow delete: if isOwner(campaignId);
+
+      match /members/{uid} {
+        function ownRecord() {
+          return signedIn() && request.auth.uid == uid;
+        }
+        function validMember() {
+          return request.resource.data.keys().hasOnly(['name', 'role', 'inviteId', 'joinedAt', 'seenAt'])
+            && text(request.resource.data.name, 40)
+            && request.resource.data.joinedAt is timestamp
+            && (!('seenAt' in request.resource.data) || request.resource.data.seenAt == request.time);
+        }
+        // With an invite of this campaign, still valid, and with the role it gives.
+        function invited() {
+          let invite = get(/databases/$(database)/documents/invites/$(request.resource.data.inviteId)).data;
+          return invite.campaignId == campaignId
+            && invite.revoked == false
+            && invite.role == request.resource.data.role;
+        }
+
+        allow read: if isMember(campaignId);
+        // One's own record even after being removed: that is how the app finds out.
+        allow get: if ownRecord();
+        allow create: if ownRecord() && validMember()
+          && request.resource.data.joinedAt == request.time
+          && ((request.resource.data.role == 'owner' && !('inviteId' in request.resource.data) && isOwner(campaignId))
+            || (request.resource.data.role in ['player', 'viewer'] && invited()));
+        allow update: if validMember() && (
+          // One's own name and last visit.
+          (ownRecord() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'seenAt'])
+            && (!('seenAt' in resource.data) || 'seenAt' in request.resource.data))
+          // Came back with another invite.
+          || (ownRecord() && resource.data.role != 'owner' && request.resource.data.role in ['player', 'viewer'] && invited())
+          // The owner changes someone else's role.
+          || (isOwner(campaignId) && !ownRecord()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+            && request.resource.data.role in ['player', 'viewer']));
+        // Leaving, or being removed.
+        allow delete: if ownRecord() || isOwner(campaignId);
+      }
+
+      match /entities/{entityId} {
+        function validEntity() {
+          return request.resource.data.keys().hasOnly(['type', 'data', 'deleted', 'updatedAt', 'updatedBy', 'acks'])
+            && request.resource.data.type in ['campaign', 'character', 'reveal', 'progress', 'run']
+            && request.resource.data.data is map
+            && request.resource.data.deleted is bool
+            && request.resource.data.updatedAt == request.time
+            && request.resource.data.updatedBy == request.auth.uid
+            && request.resource.data.acks is map
+            // The app already keeps it on the device; this is the second lock.
+            && !('personalQuest' in request.resource.data.data);
+        }
+        allow read: if isMember(campaignId);
+        allow create: if plays(campaignId) && validEntity()
+          && request.resource.data.acks.keys().hasOnly([request.auth.uid]);
+        allow update: if plays(campaignId) && validEntity()
+          && request.resource.data.type == resource.data.type
+          && request.resource.data.acks.diff(resource.data.acks).affectedKeys().hasOnly([request.auth.uid]);
+        // Records are marked as deleted; really erasing them is for when the sharing stops.
+        allow delete: if isOwner(campaignId);
+      }
+
+      match /events/{eventId} {
+        allow read: if isMember(campaignId);
+        allow create: if plays(campaignId)
+          && request.resource.data.keys().hasOnly(['kind', 'refs', 'createdAt', 'by'])
+          && text(request.resource.data.kind, 40)
+          && request.resource.data.refs is map
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.by == request.auth.uid;
+        allow delete: if isOwner(campaignId);
+      }
+    }
+  }
+}

@@ -201,6 +201,10 @@ Derrota é uma tela só, sem bônus, recompensas nem marcas. Enquanto não aplic
 **Backup** (em Configurações): data do último, "Exportar backup" e "Importar backup". A importação compara o arquivo com o aparelho antes de
 "Substituir por este arquivo" e deixa "Desfazer a importação".
 
+**Compartilhar**: antes, o que vai para a internet e o que fica no aparelho, com o nome de quem joga. Depois, papel do convite, código QR,
+"Enviar convite", "Copiar", quem está na campanha e "Parar de compartilhar". Na campanha, um bloco mostra a vela verde "Ao vivo" ou "Sem internet".
+**Convite**: nome da campanha, papel e nome da pessoa. "Entrar com convite" fica na lista de campanhas, para colar o link no app instalado.
+
 **Itens que leva**: painel com caixas de marcar, aberto pela ficha ou ao começar o combate. O que não cabe fica desligado e diz por quê.
 No combate, o painel do herói lista os itens levados.
 

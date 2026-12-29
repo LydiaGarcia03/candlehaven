@@ -2,7 +2,12 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { RevealKind } from '../reveal/types.ts'
 import type { CombatState } from '../rules/combat.ts'
 import type { EndingChoices } from '../rules/ending.ts'
+import type { SharedState } from '../sync/merge.ts'
+import type { InviteRole, Role } from '../sync/types.ts'
+import type { EntityType } from '../sync/wire.ts'
+import { giveSyncIds } from './reveal-ids.ts'
 import type { Settings } from './settings-schema.ts'
+import type { EntityChange } from './sync-store.ts'
 
 export const DB_NAME = 'candlehaven'
 
@@ -43,8 +48,8 @@ export interface EndingApplied {
   campaignAfter: CampaignSnapshot
   /** The scenario's progress before, when there was one. */
   progressBefore?: ScenarioProgressRow
-  /** Row IDs of the reveals added. */
-  revealsAdded: number[]
+  /** The reveals added, by syncId. */
+  revealsAdded: string[]
   chests: string[]
   /** Reward items sold at once: already owned, or no copy left. */
   sold: { characterId: string; item: string }[]
@@ -87,6 +92,8 @@ export interface CampaignRow {
 /** Something revealed in a campaign: "Abrimos este baú", a scenario unlocked, an achievement earned… */
 export interface RevealRow {
   id?: number
+  /** The same on every device of a shared campaign (reveal-ids.ts). */
+  syncId: string
   campaignId: string
   kind: RevealKind
   contentId: string
@@ -109,7 +116,7 @@ export interface ChestApplied {
   /** Items sold at once: whoever opened it already had one, or no copy was left. */
   sold: string[]
   /** Reveals this chest added (items and scenarios). */
-  added: { kind: RevealKind; id: string; rowId?: number }[]
+  added: { kind: RevealKind; id: string; syncId?: string }[]
 }
 
 export type CharacterStatus = 'active' | 'retired'
@@ -155,6 +162,39 @@ export interface ScenarioProgressRow {
   wonAt?: number
 }
 
+/** A campaign shared through Firestore, as seen from this device. */
+export interface ShareRow {
+  campaignId: string
+  /** The campaign's ID on the server: a new one each time it is shared. */
+  remoteId: string
+  /** This device's anonymous login. */
+  uid: string
+  role: Role
+  /** What the table calls this person. */
+  memberName: string
+  /** Owner only: the invites in use, and the ones replaced, to erase when the sharing stops. */
+  invites?: Record<InviteRole, string>
+  oldInvites?: string[]
+  /** Removed, or no longer shared: the campaign here is a still copy. */
+  ended?: boolean
+  /** Number of the last batch made here. */
+  seq: number
+}
+
+/** The last state of a shared record known to be on the server. */
+export interface ShadowRow extends SharedState {
+  campaignId: string
+  entityId: string
+  type: EntityType
+}
+
+/** A batch being sent, kept until the server confirms it. One per campaign. */
+export interface OutboxRow {
+  campaignId: string
+  seq: number
+  changes: EntityChange[]
+}
+
 export type CandlehavenDb = Dexie & {
   settings: EntityTable<SettingsRow, 'id'>
   runs: EntityTable<RunRow, 'id'>
@@ -164,6 +204,9 @@ export type CandlehavenDb = Dexie & {
   characters: EntityTable<CharacterRow, 'id'>
   scenarioProgress: Dexie.Table<ScenarioProgressRow, [string, string]>
   device: EntityTable<DeviceRow, 'id'>
+  shares: EntityTable<ShareRow, 'campaignId'>
+  shadows: Dexie.Table<ShadowRow, [string, string]>
+  outbox: EntityTable<OutboxRow, 'campaignId'>
 }
 
 /**
@@ -191,6 +234,21 @@ export function createDb(name: string = DB_NAME): CandlehavenDb {
   db.version(4).stores({
     device: 'id',
   })
+  // v5: sharing. Every reveal gets an ID that is the same on all devices.
+  db.version(5)
+    .stores({
+      reveals: '++id, campaignId, [campaignId+kind+contentId], [campaignId+syncId]',
+      shares: 'campaignId',
+      shadows: '[campaignId+entityId], campaignId',
+      outbox: 'campaignId',
+    })
+    .upgrade(async (tx) => {
+      const reveals = (await tx.table('reveals').toArray()) as RevealRow[]
+      const runs = (await tx.table('runs').toArray()) as RunRow[]
+      giveSyncIds(reveals, runs)
+      await tx.table('reveals').bulkPut(reveals)
+      await tx.table('runs').bulkPut(runs)
+    })
   return db
 }
 

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, openCampaign, updateCampaign } from '../../db/campaigns.ts'
 import { currentRun } from '../../db/runs.ts'
+import { getShare } from '../../db/sync-store.ts'
+import { useLiveStatus } from '../../sync/client.ts'
 import { MAX_REPUTATION, MIN_REPUTATION, nextLevelXp, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
@@ -14,6 +16,7 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { useCampaignScenarios } from './content.ts'
 import { useCampaignChests } from './useCampaignChests.ts'
 import { SettingsIcon } from './icons.tsx'
+import { STATUS } from '../share/text.ts'
 import { campaignSubtitle } from './text.ts'
 
 /** One campaign: fight under way or scenarios to play, characters, prosperity and reputation. */
@@ -106,6 +109,7 @@ export function CampaignHome() {
 
       {run && <ScenariosBlock campaignId={campaignId} />}
       <ChestsBlock campaignId={campaignId} />
+      <ShareBlock campaignId={campaignId} />
 
       {options && <CampaignOptions id={campaignId} name={campaign.name} onClose={() => setOptions(false)} />}
     </Screen>
@@ -154,13 +158,23 @@ function ChestsBlock({ campaignId }: { campaignId: string }) {
   return <LinkBlock to={`/campanha/${campaignId}/baus`} title="Baús" line={line} />
 }
 
-function LinkBlock({ to, title, line }: { to: string; title: string; line: string }) {
+/** "Compartilhar", or how the shared campaign is doing. */
+function ShareBlock({ campaignId }: { campaignId: string }) {
+  const share = useLiveQuery(async () => (await getShare(campaignId)) ?? null, [campaignId])
+  const { status, campaignId: live } = useLiveStatus()
+  if (share === undefined) return null
+  const line = !share ? 'Só neste aparelho' : share.ended ? 'Cópia parada' : STATUS[live === campaignId ? status : 'connecting']
+  return <LinkBlock to={`/campanha/${campaignId}/compartilhar`} title={share && !share.ended ? 'Compartilhada' : 'Compartilhar'} line={line} live={line === STATUS.live} />
+}
+
+function LinkBlock({ to, title, line, live = false }: { to: string; title: string; line: string; live?: boolean }) {
   return (
     <Link to={to} className="flex min-h-touch items-center gap-3 rounded-base bg-surface px-4 py-3 text-ink">
       <span className="min-w-0 flex-1">
         <span className="block font-display text-name font-bold">{title}</span>
-        <span className="block text-support text-ink-soft">{line}</span>
+        <span className={`block text-support ${live ? 'font-bold text-live' : 'text-ink-soft'}`}>{line}</span>
       </span>
+      {live && <Candle state="strong" color="var(--color-live)" size="connection" />}
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <path d="M9 6l6 6-6 6" />
       </svg>
@@ -246,6 +260,10 @@ function Reputation({ value, onChange }: { value: number; onChange: (value: numb
 function CampaignOptions({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
   const navigate = useNavigate()
   const [confirming, setConfirming] = useState(false)
+  const shared = useLiveQuery(async () => {
+    const share = await getShare(id)
+    return share !== undefined && !share.ended
+  }, [id])
   return (
     <Sheet title="Campanha" onClose={onClose}>
       <label className="flex flex-col gap-1">
@@ -259,7 +277,9 @@ function CampaignOptions({ id, name, onClose }: { id: string; name: string; onCl
           className="min-h-touch w-full rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
         />
       </label>
-      {confirming ? (
+      {shared ? (
+        <p className="text-support text-ink-soft">Para apagar, primeiro saia do compartilhamento.</p>
+      ) : confirming ? (
         <div role="group" aria-label="Apagar a campanha?" className="flex flex-col gap-2">
           <p className="text-body">Apagar “{name}” com personagens, cenários e combates? Não dá para desfazer.</p>
           <div className="grid grid-cols-2 gap-2">

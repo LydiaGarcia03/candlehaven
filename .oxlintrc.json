@@ -8,7 +8,7 @@
     "jsx-a11y/prefer-tag-over-role": "off",
     "vitest/require-mock-type-parameters": "off",
     "vitest/require-to-throw-message": "off",
-    "vitest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expectLocked"] }],
+    "vitest/expect-expect": ["warn", { "assertFunctionNames": ["expect", "expectLocked", "assertFails", "assertSucceeds"] }],
     "no-restricted-imports": [
       "error",
       {

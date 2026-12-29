@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { useEffect, useRef } from 'react'
 import { currentRun } from '../db/runs.ts'
 import { useApplySettings } from '../features/settings/useSettings.ts'
+import { SyncAgent } from '../features/share/SyncAgent.tsx'
 import { BottomNav } from '../ui/BottomNav.tsx'
 import { buttonClasses } from '../ui/buttonClasses.ts'
 import { Panel } from '../ui/Panel.tsx'
@@ -12,6 +13,7 @@ export function RootLayout() {
   useApplySettings()
   return (
     <div className="flex min-h-dvh flex-col">
+      <SyncAgent />
       <Outlet />
     </div>
   )

@@ -4,6 +4,7 @@ import type { ChestGains } from '../rules/chest-rewards.ts'
 import { NO_CHOICES, type EndingChoices } from '../rules/ending.ts'
 import type { SupplyItem } from '../rules/items.ts'
 import { db as defaultDb, type CandlehavenDb, type CharacterRow, type CharacterSnapshot, type EndingApplied } from './database.ts'
+import { newReveal } from './reveal-ids.ts'
 import { applyChestInside, giveGains } from './shop.ts'
 
 /** Records one choice of the table before applying. */
@@ -39,6 +40,18 @@ const snapshot = (c: CharacterRow): CharacterSnapshot => ({
   items: [...c.items],
 })
 
+/** Snapshots as text, whatever the order of the items or the holes in the perks: a shared campaign may reorder them. */
+const comparable = (list: readonly CharacterSnapshot[]) =>
+  JSON.stringify(
+    [...list]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((c) => [
+        [c.id, c.level, c.xp, c.gold, c.checkmarks],
+        [...c.items].sort(),
+        Array.from(c.perks, (n) => n ?? 0).flatMap((n, i) => (n > 0 ? [[i, n]] : [])),
+      ]),
+  )
+
 const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs]
 
 const charactersOf = async (db: CandlehavenDb, campaignId: string) =>
@@ -53,7 +66,7 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
     const campaignId = campaign.id
     const { scenarioId } = run.state
     const now = Date.now()
-    const revealIds = async () => (await db.reveals.where('campaignId').equals(campaignId).primaryKeys()) as number[]
+    const revealIds = async () => (await db.reveals.where('campaignId').equals(campaignId).toArray()).map((r) => r.syncId)
     const before = (await charactersOf(db, campaignId)).map(snapshot)
     const revealsBefore = new Set(await revealIds())
 
@@ -61,7 +74,7 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
     for (const chest of plan.chests) {
       const known = await db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, 'chest', chest.id]).first()
       if (known?.applied) continue
-      if (!known) await db.reveals.add({ campaignId, kind: 'chest', contentId: chest.id, at: now, origin: `scenario:${scenarioId}` })
+      if (!known) await db.reveals.add(newReveal({ campaignId, kind: 'chest', contentId: chest.id, at: now, origin: `scenario:${scenarioId}` }))
       await applyChestInside(db, campaignId, chest.id, chest.characterId, chest.gains, plan.cards)
       chests.push(chest.id)
     }
@@ -116,7 +129,7 @@ export async function undoEnding(runId: string, db: CandlehavenDb = defaultDb): 
     if (!run?.applied || !campaign) return false
     const { applied, ...ended } = run
     const characters = await charactersOf(db, campaign.id)
-    if (JSON.stringify(characters.map(snapshot)) !== JSON.stringify(applied.after)) return false
+    if (comparable(characters.map(snapshot)) !== comparable(applied.after)) return false
     const { reputation, prosperityMarks } = campaign
     if (reputation !== applied.campaignAfter.reputation || prosperityMarks !== applied.campaignAfter.prosperityMarks) return false
 
@@ -126,7 +139,8 @@ export async function undoEnding(runId: string, db: CandlehavenDb = defaultDb): 
       if (old) await db.characters.put({ ...c, ...old, updatedAt: now })
     }
     await db.campaigns.put({ ...campaign, ...applied.campaignBefore, updatedAt: now })
-    await db.reveals.bulkDelete(applied.revealsAdded)
+    const added = new Set(applied.revealsAdded)
+    await db.reveals.where('campaignId').equals(campaign.id).filter((r) => added.has(r.syncId)).delete()
     // A chest already open in the campaign before this fight stays open, waiting to be applied.
     for (const id of applied.chests) {
       const row = await db.reveals.where('[campaignId+kind+contentId]').equals([campaign.id, 'chest', id]).first()

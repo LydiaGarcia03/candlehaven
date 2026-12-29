@@ -6,7 +6,7 @@ import { NO_DISCOVERIES, type Discoveries } from '../../reveal/types.ts'
 import { campaignScenarioRows, ORIGIN_BY_NUMBER } from './scenarios.ts'
 
 // Made-up data only (reveal/fixture.ts).
-const reveal = (id: string, origin: string): RevealRow => ({ campaignId: 'c', kind: 'scenario', contentId: id, at: 0, origin })
+const reveal = (id: string, origin: string): RevealRow => ({ syncId: 'x', campaignId: 'c', kind: 'scenario', contentId: id, at: 0, origin })
 
 function rows(d: Partial<Discoveries>, reveals: RevealRow[] = []) {
   const discoveries = { ...NO_DISCOVERIES, ...d }

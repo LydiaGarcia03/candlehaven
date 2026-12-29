@@ -14,6 +14,9 @@ O padrão ao convidar é `viewer`.
 
 ## Convite
 
+O `owner` tem dois convites, um por papel. O projeto do Firebase fica em `src/config/firebase.ts`. As regras são publicadas com
+`npx firebase deploy --only firestore:rules --project candlehaven-2d426`. `vite --mode emulator` usa o emulador no lugar do projeto real.
+
 - Link: `https://<usuario>.github.io/candlehaven/#/convite/<inviteId>`. O `inviteId` tem 128 bits aleatórios (`crypto.getRandomValues`).
 - Formas de enviar: `navigator.share`, copiar, ou QR na tela para quem está na mesa.
 - **No iPhone, o link abre no Safari, que guarda os dados separado do app instalado.** Por isso a tela do convite tem
@@ -26,9 +29,9 @@ Identidade: login anônimo do Firebase, sem e-mail nem senha.
 
 ```
 invites/{inviteId}                 campaignId, campaignName, role, revoked
-campaigns/{campaignId}             ownerUid, name, schemaVersion
-campaigns/{campaignId}/members/{uid}     name, role, inviteId, joinedAt
-campaigns/{campaignId}/entities/{id}     type, data, deleted, updatedAt, updatedBy
+campaigns/{campaignId}             ownerUid, name, schemaVersion, sourceId
+campaigns/{campaignId}/members/{uid}     name, role, inviteId, joinedAt, seenAt
+campaigns/{campaignId}/entities/{id}     type, data, deleted, updatedAt, updatedBy, acks
 campaigns/{campaignId}/events/{id}       kind, refs (IDs), createdAt, by
 ```
 
@@ -39,17 +42,30 @@ Regras de segurança (`firestore.rules`), negando tudo por padrão:
   mesmo papel. Só o `owner` muda papéis ou remove pessoas.
 - `invites`: `get` para quem está autenticado, `list` nunca. Criar e revogar, só o `owner` da campanha.
 - Remover alguém também revoga o convite que a pessoa usou e gera outro. Sem isso, ela entraria de novo pelo mesmo link.
-- Cada regra tem teste de permissão e de negação, com `@firebase/rules-unit-testing` e o emulador do Firebase.
+- Cada vez que se compartilha, o `campaignId` do servidor é novo. `sourceId` é o ID da campanha nos aparelhos: quem volta com outro
+  convite cai na mesma cópia, que dá lugar à da mesa (a missão pessoal fica).
+- Cada aparelho acompanha o próprio documento em `members`. Se ele some, a cópia para e a tela avisa.
+- Convite revogado e convite que nunca existiu respondem igual: negado.
+- Cada regra tem teste de permissão e de negação, com `@firebase/rules-unit-testing` e o emulador do Firebase: `npm run test:rules`
+  (pede Java 21 ou mais novo). Roda também antes de publicar.
 
 A configuração web do Firebase não é segredo e pode ficar no repositório público: quem protege os dados são as regras.
 Nunca coloque no repositório chave de conta de serviço.
 
 ## Sincronização
 
-- O Dexie continua sendo a fonte de verdade. Toda alteração grava nele primeiro e entra em uma fila (`outbox`) para envio.
-- Sem internet tudo funciona. Quando a conexão volta, a fila é enviada na ordem.
+- O Dexie continua sendo a fonte de verdade. Toda alteração grava nele primeiro.
+- O aparelho guarda o último estado que sabe estar no servidor (`shadows`). O que falta enviar é a diferença para ele: nenhum toque
+  se perde, mesmo fechando o app. Vai um lote por vez, guardado antes do envio (`outbox`).
+- Cada registro leva em `acks` o número do último lote de cada aparelho. Se a resposta se perder, o lote é reconhecido, não somado de novo.
+- Sem internet tudo funciona. Quando a conexão volta, a diferença é enviada.
+- Listas em que a ordem não importa (itens, cartas, salas abertas, condições, figuras do combate) vão como mapa: dois acréscimos
+  ao mesmo tempo valem os dois.
+- O que chega passa pelos mesmos esquemas Zod do backup. Registro incompleto fica de fora.
+- Aplicar as recompensas do cenário ou de um baú, em campanha compartilhada, exige internet: dois aparelhos desconectados somariam tudo em dobro.
+- Importar um backup tira a cópia importada do compartilhamento, para não sobrescrever a campanha da mesa.
 - PV, XP, ouro e moedas vão como diferença (`increment`), para dois toques simultâneos não se anularem.
-  Os outros campos seguem "vale a última alteração", comparando `updatedAt` do servidor.
+  Os outros campos seguem "vale a última alteração", campo a campo, pela ordem de chegada ao servidor.
 - Agrupe os toques de até 500 ms em um só envio. O plano gratuito tem limite diário de leituras e escritas.
 - Assine só a campanha aberta na tela e cancele ao sair.
 - **Desfazer** reverte só a última ação feita neste aparelho e envia a reversão como alteração nova.
