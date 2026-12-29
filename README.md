@@ -9,7 +9,7 @@
 Run the fights, level up the characters and keep track of the campaign on a phone,<br>
 while the board, the miniatures and the surprises stay on the table.
 
-<!-- Once milestone 0 is live: [**Open the app →**](https://lydiagarcia03.github.io/candlehaven/) -->
+[**Open the app →**](https://lydiagarcia03.github.io/candlehaven/)
 
 ![Status](https://img.shields.io/badge/status-in_development-f2b84b)
 ![React](https://img.shields.io/badge/React-20232a?logo=react&logoColor=61dafb)
@@ -27,7 +27,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 </div>
 
-> **Status:** milestone 0 is being finished: the app shell runs, with the visual theme, the settings, the shared components, offline install and automatic deployment. Campaigns, characters and fights come in the next milestones. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestone 0 is done: the app is live and installs on a phone, works offline, and has the visual theme, the settings, the shared components and automatic deployment. Campaigns, characters and fights come in the next milestones. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -161,7 +161,7 @@ Candlehaven is designed to run at **zero cost**:
 ## 🗺️ Roadmap
 
 - [x] **Design & specification** — visual identity, screens, rules, architecture
-- [ ] **0. Foundation** *(in progress)* — project setup, theme and settings, installable PWA, automatic deployment
+- [x] **0. Foundation** — project setup, theme and settings, installable PWA, automatic deployment
 - [ ] **1. Game data & spoiler lock** — data import, the single door to it and its tests
 - [ ] **2. Fights** — a full scenario without paper
 - [ ] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, backup

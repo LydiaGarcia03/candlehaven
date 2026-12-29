@@ -164,7 +164,7 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
 
 ## Roteiro
 
-- [ ] **0. Fundação**: projeto Vite, Tailwind, rotas, PWA, tema, componentes de `docs/design.md`, configurações, script `check`, tela "Sobre", workflow de deploy.
+- [x] **0. Fundação**: projeto Vite, Tailwind, rotas, PWA, tema, componentes de `docs/design.md`, configurações, script `check`, tela "Sobre", workflow de deploy.
   Pronto quando: abre pelo endereço do Pages, instala no celular e abre em modo avião.
 - [ ] **1. Dados e revelação**: `import-data.mjs`, tipos, `src/reveal/` com testes e a regra de lint.
   Pronto quando: um teste prova que nenhum conteúdo bloqueado sai de `src/reveal/`.
