@@ -9,7 +9,8 @@
 import { countersOf, decode, encode, entityId, type EntityRows, type EntityType } from '../sync/wire.ts'
 import { applyChange, changeBetween, merge, type Change, type SharedState } from '../sync/merge.ts'
 import { sameJson, type JsonObject } from '../sync/diff.ts'
-import { db as defaultDb, type CandlehavenDb, type OutboxRow, type ShareRow } from './database.ts'
+import { happenings } from '../rules/happenings.ts'
+import { db as defaultDb, type CandlehavenDb, type FeedRow, type OutboxRow, type ShareRow } from './database.ts'
 import { ROW_SCHEMAS } from './row-schemas.ts'
 
 /** Firestore takes up to 500 writes in one batch. */
@@ -26,9 +27,12 @@ export interface RemoteEntity extends SharedState {
   id: string
   type: EntityType
   acks: Record<string, number>
+  /** When it was last changed and by whom, when that is known. */
+  at?: number
+  by?: string
 }
 
-const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs, db.runHistory, db.shares, db.shadows, db.outbox]
+const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs, db.runHistory, db.shares, db.shadows, db.outbox, db.feed]
 
 interface LocalEntity {
   type: EntityType
@@ -57,6 +61,19 @@ export async function getShare(campaignId: string, db: CandlehavenDb = defaultDb
 
 export async function shareByRemoteId(remoteId: string, db: CandlehavenDb = defaultDb): Promise<ShareRow | undefined> {
   return (await db.shares.toArray()).find((s) => s.remoteId === remoteId)
+}
+
+/** Campaigns this device only follows, also after the sharing ended: until the person decides to go on alone. */
+export async function followedCampaigns(db: CandlehavenDb = defaultDb): Promise<string[]> {
+  return (await db.shares.toArray()).filter((s) => s.role === 'viewer').map((s) => s.campaignId)
+}
+
+/** Lines kept of "Acabou de acontecer", per campaign. */
+export const FEED_LIMIT = 50
+
+/** The last things that happened in a followed fight, the newest first. */
+export async function recentHappenings(runId: string, limit: number, db: CandlehavenDb = defaultDb): Promise<FeedRow[]> {
+  return (await db.feed.where({ runId }).reverse().sortBy('id')).slice(0, limit)
 }
 
 /** Marks the campaign as shared on this device. Everything in it goes in the next batches. */
@@ -96,8 +113,9 @@ export async function markShareEnded(campaignId: string, db: CandlehavenDb = def
 
 /** Forgets the sharing. The campaign stays here as it is. */
 export async function endShare(campaignId: string, db: CandlehavenDb = defaultDb): Promise<void> {
-  await db.transaction('rw', db.shares, db.shadows, db.outbox, async () => {
+  await db.transaction('rw', db.shares, db.shadows, db.outbox, db.feed, async () => {
     await db.shares.delete(campaignId)
+    await db.feed.where({ campaignId }).delete()
     await db.shadows.where({ campaignId }).delete()
     await db.outbox.delete(campaignId)
   })
@@ -200,6 +218,19 @@ function usable(entity: RemoteEntity, campaignId: string, now: number): boolean 
   return ROW_SCHEMAS[entity.type].safeParse(decode(entity.type, entity.data, campaignId, undefined, now)).success
 }
 
+/** Notes down what this record says that happened in the fight since the last one that came. */
+async function tell(db: CandlehavenDb, campaignId: string, entity: RemoteEntity, before: LocalEntity | undefined, now: number): Promise<void> {
+  const run = decode('run', entity.data, campaignId, undefined, now)
+  if (run.status === 'archived') return
+  const rows = happenings((before?.row as EntityRows['run'] | undefined)?.state, run.state).map(
+    (what): FeedRow => ({ campaignId, runId: run.id, at: entity.at ?? now, ...(entity.by === undefined ? {} : { by: entity.by }), what }),
+  )
+  if (rows.length === 0) return
+  await db.feed.bulkAdd(rows)
+  const ids = (await db.feed.where({ campaignId }).primaryKeys()).filter((k): k is number => k !== undefined).sort((a, b) => a - b)
+  await db.feed.bulkDelete(ids.slice(0, Math.max(0, ids.length - FEED_LIMIT)))
+}
+
 /** Takes in records from the server, keeping what was changed here and is not there yet. */
 export async function receive(campaignId: string, entities: readonly RemoteEntity[], db: CandlehavenDb = defaultDb): Promise<void> {
   await db.transaction('rw', scope(db), async () => {
@@ -222,8 +253,11 @@ export async function receive(campaignId: string, entities: readonly RemoteEntit
       const before = local.get(entity.id)
       const data = before && encode(before.type, before.row)
       const remote: SharedState = { deleted: entity.deleted, data: entity.data }
-      const next = merge({ shadow, local: data, inFlight, acked: hasIt, remote }, countersOf(entity.type))
+      // Whoever only follows changes nothing: whatever is different here gives way to the table's.
+      const following = share.role === 'viewer'
+      const next = following ? (remote.deleted ? undefined : remote.data) : merge({ shadow, local: data, inFlight, acked: hasIt, remote }, countersOf(entity.type))
       if (next === undefined ? before !== undefined : !sameJson(next, data)) await write(db, campaignId, entity.type, before, next, now)
+      if (following && entity.type === 'run' && !entity.deleted) await tell(db, campaignId, entity, before, now)
       await db.shadows.put({ campaignId, entityId: entity.id, type: entity.type, ...remote })
       if (hasIt) done.add(entity.id)
     }

@@ -14,6 +14,7 @@ import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { StickyFooter } from '../../ui/StickyFooter.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
+import { useFollowing } from '../share/following.ts'
 import { ExportBackup } from '../settings/ExportBackup.tsx'
 import { chestLines } from './chest-text.ts'
 import { endingPlan, endingView, itemName, rewardLines, tableSteps, type EndingView } from './ending-content.ts'
@@ -88,11 +89,11 @@ export function CampaignEnding({ run, campaignId, gate }: { run: RunRow; campaig
   )
 }
 
-function Frame({ children, footer }: { children: ReactNode; footer: ReactNode }) {
+function Frame({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-6">{children}</div>
-      <StickyFooter>{footer}</StickyFooter>
+      {footer && <StickyFooter>{footer}</StickyFooter>}
     </div>
   )
 }
@@ -287,6 +288,7 @@ function HeroChoice({ label, view, value, onChange, nobody = false }: { label: s
 /** What the ending changed, from the record kept with the fight. */
 function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: EndingApplied; campaignId: string; gate: Gate }) {
   const navigate = useNavigate()
+  const following = useFollowing(campaignId)
   const [refused, setRefused] = useState(false)
   const names = useLiveQuery(async () => new Map((await db.characters.where('campaignId').equals(campaignId).toArray()).map((c) => [c.id, c.name])), [campaignId])
   if (!names) return null
@@ -321,7 +323,7 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
   return (
     <Frame
       footer={
-        <>
+        !following && <>
           <Button main onClick={() => void leave()}>
             Ir para a campanha
           </Button>
@@ -377,10 +379,12 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
           })}
         </Panel>
       )}
-      <Panel className="flex flex-col gap-2">
-        <h2 className="text-strong font-bold">Guarde uma cópia</h2>
-        <ExportBackup variant="secondary" />
-      </Panel>
+      {!following && (
+        <Panel className="flex flex-col gap-2">
+          <h2 className="text-strong font-bold">Guarde uma cópia</h2>
+          <ExportBackup variant="secondary" />
+        </Panel>
+      )}
     </Frame>
   )
 }

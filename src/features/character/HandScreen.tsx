@@ -6,6 +6,7 @@ import { cardPool, toggleHandCard } from '../../rules/character.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
+import { useFollowing } from '../share/following.ts'
 import { cardLevel, classView } from './content.ts'
 
 type Filter = 'all' | 'in' | 'out'
@@ -15,16 +16,19 @@ export function HandScreen() {
   const { characterId = '' } = useParams()
   const character = useLiveQuery(() => getCharacter(characterId), [characterId])
   const gate = useCampaignGate(character?.campaignId)
-  const [filter, setFilter] = useState<Filter>('all')
+  const following = useFollowing(character?.campaignId)
+  const [filter, setFilter] = useState<Filter>()
   if (!character || !gate) return null
   const view = classView(gate, character.classId)
   if (!view) return null
 
   const hand = character.hand ?? []
+  // Whoever only follows wants to see the hand, not to choose it.
+  const showing = filter ?? (following ? 'in' : 'all')
   const pool = cardPool(view.abilities, character.cards)
   const shown = pool.filter((card) => {
     const inHand = hand.includes(String(card.cardId))
-    return filter === 'all' || (filter === 'in' ? inHand : !inHand)
+    return showing === 'all' || (showing === 'in' ? inHand : !inHand)
   })
 
   return (
@@ -40,7 +44,7 @@ export function HandScreen() {
           { value: 'in', label: 'Na mão' },
           { value: 'out', label: 'Fora' },
         ]}
-        value={filter}
+        value={showing}
         onChange={setFilter}
       />
       <ul className="border-t border-line">
@@ -54,9 +58,9 @@ export function HandScreen() {
                 type="button"
                 role="checkbox"
                 aria-checked={on}
-                disabled={full}
+                disabled={full || following}
                 onClick={() => void updateCharacter(character.id, (row) => ({ hand: [...toggleHandCard(row.hand ?? [], id, view.handSize)] }))}
-                className="flex min-h-main w-full items-center gap-3 py-1 text-left text-ink disabled:opacity-50"
+                className={`flex min-h-main w-full items-center gap-3 py-1 text-left text-ink ${following ? '' : 'disabled:opacity-50'}`}
               >
                 <span
                   className={`flex size-7 shrink-0 items-center justify-center rounded-base border-2 font-bold ${
@@ -79,7 +83,7 @@ export function HandScreen() {
         <span className="flex-1 text-strong font-bold">
           {hand.length} de {view.handSize} na mão
         </span>
-        <span className="text-support text-ink-soft">Salva a cada toque</span>
+        {!following && <span className="text-support text-ink-soft">Salva a cada toque</span>}
       </div>
     </Screen>
   )

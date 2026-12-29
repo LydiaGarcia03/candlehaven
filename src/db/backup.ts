@@ -40,7 +40,7 @@ export const summarize = (b: Pick<Tables, 'campaigns' | 'characters' | 'scenario
   won: b.scenarioProgress.filter((p) => p.status === 'completed').length,
 })
 
-const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs, db.runHistory, db.device, db.shares, db.shadows, db.outbox]
+const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs, db.runHistory, db.device, db.shares, db.shadows, db.outbox, db.feed]
 
 async function readTables(db: CandlehavenDb): Promise<Tables> {
   const [campaigns, characters, reveals, scenarioProgress, runs] = await Promise.all([
@@ -84,7 +84,7 @@ export function parseBackup(text: string): ParsedBackup {
 async function replaceTables(db: CandlehavenDb, tables: Tables, history: readonly unknown[]): Promise<void> {
   await Promise.all([db.campaigns.clear(), db.characters.clear(), db.reveals.clear(), db.scenarioProgress.clear(), db.runs.clear(), db.runHistory.clear()])
   // What comes from a file is not the campaign being shared: it must not overwrite the table's.
-  await Promise.all([db.shares.clear(), db.shadows.clear(), db.outbox.clear()])
+  await Promise.all([db.shares.clear(), db.shadows.clear(), db.outbox.clear(), db.feed.clear()])
   await db.campaigns.bulkAdd(tables.campaigns as never)
   await db.characters.bulkAdd(tables.characters as never)
   await db.reveals.bulkAdd(tables.reveals as never)

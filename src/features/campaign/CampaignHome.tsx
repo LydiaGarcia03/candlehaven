@@ -16,6 +16,8 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { useCampaignScenarios } from './content.ts'
 import { useCampaignChests } from './useCampaignChests.ts'
 import { SettingsIcon } from './icons.tsx'
+import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
+import { useFollowing } from '../share/following.ts'
 import { STATUS } from '../share/text.ts'
 import { campaignSubtitle } from './text.ts'
 
@@ -30,6 +32,7 @@ export function CampaignHome() {
     return current?.campaignId === campaignId && !current.applied ? current : null
   }, [campaignId])
   const [options, setOptions] = useState(false)
+  const following = useFollowing(campaignId)
   // Opening a campaign makes it the current one (Personagens follows it).
   useEffect(() => {
     if (campaignId) void openCampaign(campaignId)
@@ -51,9 +54,13 @@ export function CampaignHome() {
       subtitle={campaignSubtitle(counts.characters, counts.won)}
       actions={
         <>
-          <IconButton aria-label="Mais da campanha" className="bg-surface" onClick={() => setOptions(true)}>
-            <MoreIcon />
-          </IconButton>
+          {following ? (
+            <ConnectionCandle />
+          ) : (
+            <IconButton aria-label="Mais da campanha" className="bg-surface" onClick={() => setOptions(true)}>
+              <MoreIcon />
+            </IconButton>
+          )}
           <RoundLink to="/configuracoes" label="Configurações">
             <SettingsIcon />
           </RoundLink>
@@ -67,7 +74,7 @@ export function CampaignHome() {
             <span className="text-strong font-bold">{ended ? (run.state.outcome === 'victory' ? 'Vitória' : 'Derrota') : `Rodada ${run.state.round}`}</span>
           </div>
           <Link to="/combate" className={buttonClasses({ tone: 'ground' })}>
-            {ended ? 'Aplicar à campanha' : 'Voltar ao combate'}
+            {following ? (ended ? 'Ver o resultado' : 'Acompanhar o combate') : ended ? 'Aplicar à campanha' : 'Voltar ao combate'}
           </Link>
         </HeroPanel>
       ) : (
@@ -75,7 +82,9 @@ export function CampaignHome() {
       )}
 
       <Panel className="flex flex-col">
-        {characters.length === 0 ? (
+        {characters.length === 0 && following ? (
+          <p className="py-2 text-support text-ink-soft">Nenhum personagem ainda.</p>
+        ) : characters.length === 0 ? (
           <Link to="/personagens/novo" className="flex min-h-touch items-center text-body font-bold text-accent">
             Criar o primeiro personagem
           </Link>
@@ -99,12 +108,12 @@ export function CampaignHome() {
 
       <Prosperity
         marks={campaign.prosperityMarks}
-        onChange={(marks) => void updateCampaign(campaignId, () => ({ prosperityMarks: marks }))}
+        onChange={following ? undefined : (marks) => void updateCampaign(campaignId, () => ({ prosperityMarks: marks }))}
       />
 
       <Reputation
         value={campaign.reputation}
-        onChange={(reputation) => void updateCampaign(campaignId, () => ({ reputation }))}
+        onChange={following ? undefined : (reputation) => void updateCampaign(campaignId, () => ({ reputation }))}
       />
 
       {run && <ScenariosBlock campaignId={campaignId} />}
@@ -119,6 +128,7 @@ export function CampaignHome() {
 /** "Cenários: 3 para jogar". In the highlight when no fight is under way. */
 function ScenariosBlock({ campaignId, hero = false }: { campaignId: string; hero?: boolean }) {
   const scenarios = useCampaignScenarios(campaignId)
+  const following = useFollowing(campaignId)
   const to = `/campanha/${campaignId}/cenarios`
   if (!scenarios) return null
   const { rows } = scenarios
@@ -133,13 +143,15 @@ function ScenariosBlock({ campaignId, hero = false }: { campaignId: string; hero
           <h2 className="font-display text-hero-name font-bold">Cenários</h2>
           <p className="text-support">{line}</p>
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`grid gap-2 ${following ? '' : 'grid-cols-2'}`}>
           <Link to={to} className="inline-flex min-h-touch items-center justify-center rounded-base border-2 border-on-accent px-3 text-center text-strong font-bold text-on-accent">
             Ver cenários
           </Link>
-          <Link to={`/campanha/${campaignId}/combate`} className={buttonClasses({ tone: 'ground' })}>
-            Começar combate
-          </Link>
+          {!following && (
+            <Link to={`/campanha/${campaignId}/combate`} className={buttonClasses({ tone: 'ground' })}>
+              Começar combate
+            </Link>
+          )}
         </div>
       </HeroPanel>
     )
@@ -186,7 +198,7 @@ function LinkBlock({ to, title, line, live = false }: { to: string; title: strin
  * Prosperity in candles: one per mark of the current level. Tapping an unlit candle lights it and the ones before;
  * tapping a lit one puts it and the ones after out.
  */
-function Prosperity({ marks, onChange }: { marks: number; onChange: (marks: number) => void }) {
+function Prosperity({ marks, onChange }: { marks: number; onChange: ((marks: number) => void) | undefined }) {
   const { level, from, to } = prosperityRange(marks)
   const slots = to === undefined ? 0 : to - from
   const lit = marks - from
@@ -205,6 +217,13 @@ function Prosperity({ marks, onChange }: { marks: number; onChange: (marks: numb
         <div className="flex shrink-0 flex-wrap gap-1" role="group" aria-label={`Marcas de prosperidade: ${lit} de ${slots}`}>
           {Array.from({ length: slots }, (_, i) => {
             const on = i < lit
+            if (!onChange) {
+              return (
+                <span key={i} className="flex min-w-10 items-end justify-center">
+                  <Candle state={on ? 'strong' : 'inert'} size={small ? 'connection' : 'mark'} />
+                </span>
+              )
+            }
             return (
               <button
                 key={i}
@@ -220,7 +239,7 @@ function Prosperity({ marks, onChange }: { marks: number; onChange: (marks: numb
           })}
         </div>
       )}
-      {lit === 0 && marks > 0 && (
+      {onChange && lit === 0 && marks > 0 && (
         <Button variant="text" className="self-start" onClick={() => onChange(marks - 1)}>
           Tirar uma marca (volta ao nível {level - 1})
         </Button>
@@ -230,7 +249,7 @@ function Prosperity({ marks, onChange }: { marks: number; onChange: (marks: numb
 }
 
 /** Reputation on a ruler from −20 to +20, with what it does to the shop prices. */
-function Reputation({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function Reputation({ value, onChange }: { value: number; onChange: ((value: number) => void) | undefined }) {
   const change = reputationPriceChange(value)
   const prices = change === 0 ? 'Preços normais na loja' : change < 0 ? `Itens ${-change} de ouro mais baratos` : `Itens ${change} de ouro mais caros`
   const shown = value > 0 ? `+${value}` : String(value)
@@ -240,7 +259,7 @@ function Reputation({ value, onChange }: { value: number; onChange: (value: numb
         <h2 className="font-display text-name font-bold">Reputação</h2>
         <span className="text-strong font-bold text-accent tabular-nums">{shown}</span>
       </div>
-      <input
+      {onChange && <input
         type="range"
         min={MIN_REPUTATION}
         max={MAX_REPUTATION}
@@ -250,7 +269,7 @@ function Reputation({ value, onChange }: { value: number; onChange: (value: numb
         aria-valuetext={shown}
         onChange={(event) => onChange(Number(event.target.value))}
         className="min-h-touch w-full accent-accent"
-      />
+      />}
       <p className="text-support text-ink-soft">{prices}</p>
     </Panel>
   )

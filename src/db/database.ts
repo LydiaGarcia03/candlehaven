@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { RevealKind } from '../reveal/types.ts'
 import type { CombatState } from '../rules/combat.ts'
 import type { EndingChoices } from '../rules/ending.ts'
+import type { Happening } from '../rules/happenings.ts'
 import type { SharedState } from '../sync/merge.ts'
 import type { InviteRole, Role } from '../sync/types.ts'
 import type { EntityType } from '../sync/wire.ts'
@@ -195,6 +196,17 @@ export interface OutboxRow {
   changes: EntityChange[]
 }
 
+/** One line of "Acabou de acontecer", in a campaign this device only follows. */
+export interface FeedRow {
+  id?: number
+  campaignId: string
+  runId: string
+  at: number
+  /** The login of who did it. Absent when several changes arrived together. */
+  by?: string
+  what: Happening
+}
+
 export type CandlehavenDb = Dexie & {
   settings: EntityTable<SettingsRow, 'id'>
   runs: EntityTable<RunRow, 'id'>
@@ -207,6 +219,7 @@ export type CandlehavenDb = Dexie & {
   shares: EntityTable<ShareRow, 'campaignId'>
   shadows: Dexie.Table<ShadowRow, [string, string]>
   outbox: EntityTable<OutboxRow, 'campaignId'>
+  feed: EntityTable<FeedRow, 'id'>
 }
 
 /**
@@ -249,6 +262,10 @@ export function createDb(name: string = DB_NAME): CandlehavenDb {
       await tx.table('reveals').bulkPut(reveals)
       await tx.table('runs').bulkPut(runs)
     })
+  // v6: what just happened in a followed fight. New table only: nothing to migrate.
+  db.version(6).stores({
+    feed: '++id, campaignId, runId',
+  })
   return db
 }
 

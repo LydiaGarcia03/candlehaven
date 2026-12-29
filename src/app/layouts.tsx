@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { useEffect, useRef } from 'react'
 import { currentRun } from '../db/runs.ts'
 import { useApplySettings } from '../features/settings/useSettings.ts'
+import { FollowingContext, useFollowedCampaigns, useFollowing } from '../features/share/following.ts'
 import { SyncAgent } from '../features/share/SyncAgent.tsx'
 import { BottomNav } from '../ui/BottomNav.tsx'
 import { buttonClasses } from '../ui/buttonClasses.ts'
@@ -11,11 +12,15 @@ import { Screen } from '../ui/Screen.tsx'
 
 export function RootLayout() {
   useApplySettings()
+  const followed = useFollowedCampaigns()
+  if (!followed) return null
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SyncAgent />
-      <Outlet />
-    </div>
+    <FollowingContext value={followed}>
+      <div className="flex min-h-dvh flex-col">
+        <SyncAgent />
+        <Outlet />
+      </div>
+    </FollowingContext>
   )
 }
 
@@ -25,15 +30,11 @@ export function RootLayout() {
  */
 export function TabsLayout() {
   const { pathname } = useLocation()
-  const fighting = useLiveQuery(
-    async () => {
-      const run = await currentRun()
-      return run !== undefined && (run.status === 'active' || run.campaignId !== undefined)
-    },
-    [],
-    false,
-  )
-  const hideNav = pathname === '/combate' && fighting
+  const run = useLiveQuery(() => currentRun(), [])
+  // Whoever only follows has no fixed button: the navigation stays.
+  const following = useFollowing(run?.campaignId)
+  const fighting = run !== undefined && (run.status === 'active' || run.campaignId !== undefined)
+  const hideNav = pathname === '/combate' && fighting && !following
   const nav = useRef<HTMLDivElement>(null)
   // Fixed footers sit right above the navigation, whose height follows the text size and the phone's safe area.
   useEffect(() => {

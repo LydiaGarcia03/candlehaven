@@ -243,7 +243,7 @@ export async function currentCampaign(db: CandlehavenDb = defaultDb): Promise<Ca
 
 /** Removes a campaign with everything in it: reveals, characters, progress and fights. The screen confirms first. */
 export async function deleteCampaign(id: string, db: CandlehavenDb = defaultDb): Promise<void> {
-  await db.transaction('rw', [db.campaigns, db.reveals, db.characters, db.scenarioProgress, db.runs, db.runHistory, db.shares, db.shadows, db.outbox], async () => {
+  await db.transaction('rw', [db.campaigns, db.reveals, db.characters, db.scenarioProgress, db.runs, db.runHistory, db.shares, db.shadows, db.outbox, db.feed], async () => {
     const runIds = (await db.runs.where('campaignId').equals(id).primaryKeys()) as string[]
     await db.runHistory.where('runId').anyOf(runIds).delete()
     await db.runs.bulkDelete(runIds)
@@ -254,5 +254,6 @@ export async function deleteCampaign(id: string, db: CandlehavenDb = defaultDb):
     await db.shares.delete(id)
     await db.shadows.where('campaignId').equals(id).delete()
     await db.outbox.delete(id)
+    await db.feed.where('campaignId').equals(id).delete()
   })
 }

@@ -18,6 +18,7 @@ import { HeroPanel } from '../../ui/Panel.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { ORIGIN_BY_NUMBER } from '../campaign/scenarios.ts'
 import { supplyItem, useShop, type Shop } from '../campaign/shop.ts'
+import { useFollowing } from '../share/following.ts'
 import { ItemSheet } from './ItemSheet.tsx'
 import { itemText } from './items.ts'
 import { useShopNotice } from './useShopNotice.ts'
@@ -52,6 +53,7 @@ type Asking = { step: 'number' } | { step: 'reveal'; id: string }
 function ShopFor({ character: c }: { character: CharacterRow }) {
   const shop = useShop(c.campaignId)
   const fighting = useLiveQuery(async () => (await activeRun())?.campaignId === c.campaignId, [c.campaignId], false)
+  const following = useFollowing(c.campaignId)
   const [filter, setFilter] = useState(FILTERS[0]!)
   const [filtering, setFiltering] = useState(false)
   const [open, setOpen] = useState<string>()
@@ -87,14 +89,14 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
       <HeroPanel className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-hero-name font-bold">Loja</h1>
-          <p className="text-support font-bold break-words">{c.name} está comprando</p>
+          <p className="text-support font-bold break-words">{following ? `Preços para ${c.name}` : `${c.name} está comprando`}</p>
         </div>
         <p className="shrink-0 text-right">
           <span className="block font-display text-hero-name font-bold tabular-nums">{c.gold}</span>
           <span className="block text-support font-bold">de ouro</span>
         </p>
       </HeroPanel>
-      {fighting && <p className="text-support text-ink-soft">Há um combate em andamento. A loja só abre na cidade, entre cenários.</p>}
+      {fighting && !following && <p className="text-support text-ink-soft">Há um combate em andamento. A loja só abre na cidade, entre cenários.</p>}
       {notice && <Notice {...notice} />}
 
       <Button variant="secondary" className="justify-between!" aria-haspopup="dialog" onClick={() => setFiltering(true)}>
@@ -116,11 +118,13 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
         </ul>
       )}
 
-      <div className="sticky bottom-(--nav-height) z-10 mt-auto border-t border-line bg-ground pt-3">
-        <Button variant="secondary" className="w-full" onClick={() => setAsking({ step: 'number' })}>
-          Liberar item pelo número
-        </Button>
-      </div>
+      {!following && (
+        <div className="sticky bottom-(--nav-height) z-10 mt-auto border-t border-line bg-ground pt-3">
+          <Button variant="secondary" className="w-full" onClick={() => setAsking({ step: 'number' })}>
+            Liberar item pelo número
+          </Button>
+        </div>
+      )}
 
       {filtering && (
         <Sheet title="Mostrar" onClose={() => setFiltering(false)}>
@@ -166,6 +170,7 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
 
 /** Name and effect on the left; the price with its coin on the right, filled only when it can be bought. */
 function ItemRow({ item, character: c, shop, onOpen }: { item: ItemView; character: CharacterRow; shop: Shop; onOpen: () => void }) {
+  const following = useFollowing(c.campaignId)
   const price = buyPrice(item.cost, shop.campaign.reputation)
   const refusal = buyRefusal(supplyItem(item), c, shop.campaign.reputation, shop.copies(item))
   const coin = (
@@ -180,12 +185,12 @@ function ItemRow({ item, character: c, shop, onOpen }: { item: ItemView; charact
         <span className="block text-body font-bold break-words">{item.label}</span>
         <span className="line-clamp-2 text-support text-ink-soft">{itemText(item)}</span>
       </span>
-      {refusal === undefined ? (
+      {refusal === undefined && !following ? (
         <span className="flex min-h-touch w-21 shrink-0 items-center justify-center rounded-base bg-ink text-on-accent">{coin}</span>
       ) : (
         <span className="flex w-21 shrink-0 flex-col items-center text-center text-support text-ink-soft">
           {refusal === 'owned' ? <b className="text-accent">Já tem</b> : coin}
-          {refusal === 'gold' && <span>faltam {price - c.gold}</span>}
+          {refusal === 'gold' && !following && <span>faltam {price - c.gold}</span>}
           {refusal === 'soldOut' && <span>sem cópias</span>}
         </span>
       )}

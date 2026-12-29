@@ -6,7 +6,7 @@ import type { EntityType } from '../sync/wire.ts'
 import { addCampaignReveal, campaignReveals, createCampaign, createCharacter, removeCampaignReveal, updateCampaign, updateCharacter } from './campaigns.ts'
 import { createDb, type CandlehavenDb } from './database.ts'
 import { act, startRun } from './runs.ts'
-import { confirmBatch, getShare, nextBatch, receive, startShare, type RemoteEntity } from './sync-store.ts'
+import { confirmBatch, getShare, nextBatch, receive, recentHappenings, startShare, type RemoteEntity } from './sync-store.ts'
 
 let counter = 0
 const names: string[] = []
@@ -67,6 +67,40 @@ async function table() {
   const hit = (db: CandlehavenDb, by: number, key = 'hero-1') => act(run, 'Vida', (s) => changeHp(s, key, by), db)
   return { ana, bia, server, campaign, hero, run, sync, figure, hit }
 }
+
+describe('only following', () => {
+  it('takes what the table says over anything changed here, sends nothing and tells what happened', async () => {
+    const { ana, server, campaign, hero, run, hit } = await table()
+    const caio = newDb()
+    await startShare({ campaignId: campaign, remoteId: 'r', memberName: '', uid: 'caio', role: 'viewer' }, caio)
+    await receive(campaign, server.all(), caio)
+    await updateCharacter(hero, () => ({ gold: 999 }), caio)
+    await act(run, 'Vida', (s) => changeHp(s, 'hero-1', -9), caio)
+    expect(await nextBatch(campaign, caio)).toBeUndefined()
+
+    await receive(campaign, server.all(), caio)
+    expect(await caio.characters.get(hero)).toMatchObject({ gold: 30 })
+    await hit(ana, -2)
+    await server.send(ana, campaign)
+    await receive(campaign, server.all().map((e) => ({ ...e, by: 'ana', at: 5 })), caio)
+    expect((await caio.runs.get(run))?.state.figures[0]?.hp).toBe(8)
+    expect((await recentHappenings(run, 1, caio))[0]).toMatchObject({ by: 'ana', at: 5, what: { type: 'damage', amount: 2 } })
+    // The table itself has no use for the list.
+    expect(await recentHappenings(run, 9, ana)).toEqual([])
+  })
+
+  it('keeps only the last lines', async () => {
+    const { ana, server, campaign, run, hit } = await table()
+    const caio = newDb()
+    await startShare({ campaignId: campaign, remoteId: 'r', memberName: '', uid: 'caio', role: 'viewer' }, caio)
+    for (let i = 0; i < 60; i++) {
+      await hit(ana, i % 2 === 0 ? -1 : 1)
+      await server.send(ana, campaign)
+      await receive(campaign, server.all(), caio)
+    }
+    expect(await recentHappenings(run, 999, caio)).toHaveLength(50)
+  })
+})
 
 describe('sharing a campaign', () => {
   it('reaches the other device whole, and then there is nothing left to send', async () => {

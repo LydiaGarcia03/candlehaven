@@ -8,6 +8,7 @@ import { CloseIcon, IconButton } from '../../ui/icons.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Panel } from '../../ui/Panel.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
+import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
 
 type Step = 1 | 2 | 3
@@ -19,6 +20,7 @@ export function NewCharacter() {
   const navigate = useNavigate()
   const campaign = useLiveQuery(async () => (await currentCampaign()) ?? null)
   const gate = useCampaignGate(campaign?.id)
+  const following = useFollowing(campaign?.id)
   const atTable = useLiveQuery(async () => (campaign ? (await campaignCharacters(campaign.id)).map((c) => c.classId) : []), [campaign?.id])
   const [step, setStep] = useState<Step>(1)
   const [classId, setClassId] = useState<string>()
@@ -30,7 +32,7 @@ export function NewCharacter() {
   const [questError, setQuestError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
-  if (campaign === null) return <Navigate to="/personagens" replace />
+  if (campaign === null || following) return <Navigate to="/personagens" replace />
   if (!campaign || !gate || !atTable) return null
 
   const prosperity = prosperityLevel(campaign.prosperityMarks)

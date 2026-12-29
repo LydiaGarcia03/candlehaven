@@ -22,6 +22,12 @@ export const ROLE_LINE: Record<Role, string> = { owner: 'Criou a campanha', play
 const DAY = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' })
 const TIME = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
 
+export const timeOf = (at: number) => TIME.format(at)
+
+/** For whoever follows without internet. */
+export const seenAtLine = (liveAt: number | undefined) =>
+  liveAt === undefined ? 'Sem internet. Esta é a última versão que chegou.' : `Sem internet. Visto às ${TIME.format(liveAt)}.`
+
 /** The app says "here" every 4 minutes while open. */
 export function seenLine(seenAt: number | undefined, now = Date.now()): string {
   if (seenAt === undefined) return 'Ainda não abriu'

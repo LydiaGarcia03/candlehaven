@@ -7,6 +7,7 @@ import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { Panel } from '../../ui/Panel.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
+import { useFollowing } from '../share/following.ts'
 import { className } from './content.ts'
 
 /** The characters of the current campaign (the one opened last). */
@@ -30,19 +31,22 @@ export function CharactersScreen() {
 
 function CampaignCharacters({ campaignId, name, prosperity }: { campaignId: string; name: string; prosperity: number }) {
   const gate = useCampaignGate(campaignId)
+  const following = useFollowing(campaignId)
   const active = useLiveQuery(() => campaignCharacters(campaignId), [campaignId])
   const retired = useLiveQuery(() => campaignCharacters(campaignId, 'retired'), [campaignId])
   if (!gate || !active || !retired) return null
 
   return (
     <Screen title="Personagens" subtitle={`${name} · prosperidade ${prosperity}`}>
-      {active.length === 0 && <p className="text-body">Nenhum personagem ainda. Crie o primeiro.</p>}
+      {active.length === 0 && <p className="text-body">Nenhum personagem ainda.{following ? '' : ' Crie o primeiro.'}</p>}
       {active.map((c) => (
         <CharacterCard key={c.id} character={c} classLabel={className(gate, c.classId)} prosperity={prosperity} />
       ))}
-      <Link to="/personagens/novo" className={buttonClasses({ variant: 'secondary' })}>
-        Novo personagem
-      </Link>
+      {!following && (
+        <Link to="/personagens/novo" className={buttonClasses({ variant: 'secondary' })}>
+          Novo personagem
+        </Link>
+      )}
       {retired.length > 0 && <p className="text-support text-ink-soft">Aposentados: {retired.map((c) => c.name).join(', ')}</p>}
     </Screen>
   )

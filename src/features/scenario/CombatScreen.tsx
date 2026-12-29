@@ -1,8 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
+import { currentCampaign } from '../../db/campaigns.ts'
 import { act as saveAction, currentRun } from '../../db/runs.ts'
 import { heroes, type CombatState } from '../../rules/combat.ts'
+import { Button } from '../../ui/Button.tsx'
 import { Screen } from '../../ui/Screen.tsx'
+import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
+import { useFollowing } from '../share/following.ts'
 import { CampaignEnding } from './CampaignEnding.tsx'
 import { CombatBoard } from './CombatBoard.tsx'
 import { CombatContext, type CombatContextValue } from './combat-context.ts'
@@ -10,6 +14,7 @@ import { CombatSummary } from './CombatSummary.tsx'
 import { useRunGate } from './content.ts'
 import { InitiativeStep } from './InitiativeStep.tsx'
 import { StartCombat } from './StartCombat.tsx'
+import { WatchBoard } from './WatchBoard.tsx'
 
 const LOADING = 'loading'
 
@@ -17,17 +22,35 @@ const LOADING = 'loading'
 export function CombatScreen() {
   const run = useLiveQuery(async () => (await currentRun()) ?? null, [], LOADING)
   if (run === LOADING) return <Loading />
-  if (run === null) return <StartCombat />
+  if (run === null) return <NoFight />
   return <RunView run={run} />
+}
+
+/** No fight: set one up, or, following a campaign, wait for the table's. */
+function NoFight() {
+  const campaignId = useLiveQuery(async () => (await currentCampaign())?.id ?? null, [])
+  const following = useFollowing(campaignId ?? undefined)
+  const [alone, setAlone] = useState(false)
+  if (campaignId === undefined) return <Loading />
+  if (!following || alone) return <StartCombat />
+  return (
+    <Screen title="Combate" subtitle="Você está acompanhando" actions={<ConnectionCandle />}>
+      <p className="text-body">A mesa não está em combate agora. Quando começar um cenário, ele aparece aqui.</p>
+      <Button variant="secondary" onClick={() => setAlone(true)}>
+        Jogar um cenário avulso
+      </Button>
+    </Screen>
+  )
 }
 
 function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRun>>> }) {
   const state = run.state
   const gate = useRunGate(run)
   const runId = run.id
+  const following = useFollowing(run.campaignId)
   const act = useCallback((label: string, change: (s: CombatState) => CombatState) => {
-    void saveAction(runId, label, change)
-  }, [runId])
+    if (!following) void saveAction(runId, label, change)
+  }, [runId, following])
 
   if (!gate) return <Loading />
   const value: CombatContextValue = {
@@ -35,11 +58,14 @@ function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRu
     state,
     gate,
     act,
+    following,
     monsterContext: { level: state.level, solo: state.solo, characterCount: Math.max(1, heroes(state).length) },
   }
   return (
     <CombatContext.Provider value={value}>
-      {state.phase === 'ended' ? (
+      {following && !run.applied ? (
+        <WatchBoard />
+      ) : state.phase === 'ended' ? (
         run.campaignId === undefined ? (
           <CombatSummary />
         ) : (

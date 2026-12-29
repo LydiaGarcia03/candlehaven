@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams } from 'react-router'
 import { getCampaign } from '../../db/campaigns.ts'
 import type { ShareRow } from '../../db/database.ts'
 import { endShare, getShare } from '../../db/sync-store.ts'
-import { leaveCampaign, removeMember, shareCampaign, stopSharing, watchMembers, type ShareResult } from '../../sync/client.ts'
+import { leaveCampaign, removeMember, shareCampaign, stopSharing, type ShareResult } from '../../sync/client.ts'
 import type { InviteRole, Member } from '../../sync/types.ts'
 import { Button } from '../../ui/Button.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
@@ -15,6 +15,7 @@ import { ConnectionCandle } from './ConnectionCandle.tsx'
 import { NameField } from './NameField.tsx'
 import { QrCode } from './QrCode.tsx'
 import { FAILURE, inviteLink, ROLE_LINE, seenLine } from './text.ts'
+import { useMembers } from './useMembers.ts'
 
 /** Sharing a campaign: start, invite, who is in it, stop. A guest sees only their role and how to leave. */
 export function ShareScreen() {
@@ -89,12 +90,6 @@ function Start({ campaignId, back }: { campaignId: string; back: Back }) {
       </StickyFooter>
     </>
   )
-}
-
-function useMembers(remoteId: string): Member[] | undefined {
-  const [members, setMembers] = useState<Member[]>()
-  useEffect(() => watchMembers(remoteId, setMembers), [remoteId])
-  return members
 }
 
 function Owner({ share, campaignName, back }: { share: ShareRow; campaignName: string; back: Back }) {

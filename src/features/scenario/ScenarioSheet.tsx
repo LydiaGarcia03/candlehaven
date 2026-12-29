@@ -16,7 +16,7 @@ import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
 
 /** Tapping "Rodada 3": way back to the campaign, rooms and doors, chests, objective, mode and the end. */
 export function ScenarioSheet({ onClose }: { onClose: () => void }) {
-  const { state, gate, act, monsterContext } = useCombat()
+  const { state, gate, act, monsterContext, following } = useCombat()
   const [ending, setEnding] = useState(false)
   const [asking, setAsking] = useState<{ room: RoomInfo; unknown: UnknownHealth[] }>()
   const scenario = gate.scenario(state.scenarioId)
@@ -43,8 +43,8 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
 
         <Panel inset className="flex flex-col gap-2">
           <h3 className="text-strong font-bold">Objetivo</h3>
-          <p className="text-support text-ink-soft">Veja o objetivo no livro de cenários. Anote aqui, se quiser.</p>
-          <textarea
+          <p className="text-support text-ink-soft">Veja o objetivo no livro de cenários.{following ? '' : ' Anote aqui, se quiser.'}</p>
+          {following ? state.objectiveNote && <p className="text-body whitespace-pre-line">{state.objectiveNote}</p> : <textarea
             defaultValue={state.objectiveNote}
             onBlur={(event) => {
               const note = event.target.value
@@ -53,7 +53,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
             rows={2}
             aria-label="Anotação do objetivo"
             className="rounded-base border-2 border-outline bg-sunken p-3 text-body text-ink"
-          />
+          />}
         </Panel>
 
         {view.ruleTexts.length > 0 && (
@@ -77,13 +77,19 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
                 {room.section && <span className="text-small text-ink-soft">{room.section}</span>}
               </div>
               <p className="text-support">{describeSpawns(room, (id) => monsterLabel(gate, id))}</p>
-              {room.chests.map((chest) => (
+              {room.chests.map((chest) => following && gate.chest(chest).locked ? (
+                <p key={chest} className="text-support text-ink-soft">
+                  Baú {chest}, fechado
+                </p>
+              ) : (
                 <Link key={chest} to={`/combate/bau/${chest}`} className={`${buttonClasses({ variant: 'secondary' })}`}>
                   Baú {chest}, {gate.chest(chest).locked ? 'fechado' : 'aberto'}
                 </Link>
               ))}
               {opened ? (
                 <p className="text-strong font-bold">Porta aberta</p>
+              ) : following ? (
+                <p className="text-support text-ink-soft">Porta fechada</p>
               ) : (
                 <Button tone="ink" onClick={() => open(room)}>Abrimos a porta</Button>
               )}
@@ -91,6 +97,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
           )
         })}
 
+        {!following && <>
         <h3 className="text-strong font-bold">Modo do combate</h3>
         <Segmented
           label="Modo do combate"
@@ -104,6 +111,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
         <Button variant="secondary" onClick={() => setEnding(true)}>
           Encerrar cenário
         </Button>
+        </>}
       </Sheet>
       {asking && (
         <AskHealth

@@ -118,8 +118,12 @@ export async function readInvite({ fs }: Connection, inviteId: string): Promise<
 
 function toEntity(snapshot: QueryDocumentSnapshot): RemoteEntity {
   const data = snapshot.data()
-  return { id: snapshot.id, type: data.type, data: data.data, deleted: data.deleted === true, acks: data.acks ?? {} }
+  const at = (data.updatedAt as Timestamp | null | undefined)?.toMillis?.()
+  return { id: snapshot.id, type: data.type, data: data.data, deleted: data.deleted === true, acks: data.acks ?? {}, by: String(data.updatedBy), ...(at === undefined ? {} : { at }) }
 }
+
+/** Several changes that arrive as one are nobody's in particular. */
+const withoutAuthor = ({ by: _by, ...entity }: RemoteEntity): RemoteEntity => entity
 
 /** Enters the campaign and brings all of it. Returns its ID on this device. */
 export async function joinCampaign({ fs, uid, db }: Connection, invite: Invite, memberName: string): Promise<string> {
@@ -127,7 +131,7 @@ export async function joinCampaign({ fs, uid, db }: Connection, invite: Invite, 
   const campaign = (await getDoc(campaignDoc(fs, invite.remoteId))).data()
   if (!campaign) throw new Error('Campanha não encontrada')
   if (Number(campaign.schemaVersion) > SHARE_SCHEMA) throw Object.assign(new Error('Versão mais nova'), { code: 'outdated' })
-  const entities = (await getDocs(collection(fs, 'campaigns', invite.remoteId, 'entities'))).docs.map(toEntity)
+  const entities = (await getDocs(collection(fs, 'campaigns', invite.remoteId, 'entities'))).docs.map((d) => withoutAuthor(toEntity(d)))
   // The owner's app sends the campaign right after creating the invite: opened too early, there is nothing yet.
   if (!entities.some((e) => e.type === 'campaign')) throw Object.assign(new Error('Ainda não chegou'), { code: 'empty' })
   const campaignId = String(campaign.sourceId)
@@ -208,6 +212,7 @@ export function startSync(connection: Connection, share: ShareRow, onStatus: (st
   const { campaignId, remoteId } = share
   let stopped = false
   let ready = false
+  let wasLive = false
   let sending = false
   let again = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -273,8 +278,9 @@ export function startSync(connection: Connection, share: ShareRow, onStatus: (st
           const news = snapshot
             .docChanges({ includeMetadataChanges: true })
             .filter((c) => c.type !== 'removed' && !c.doc.metadata.hasPendingWrites && !c.doc.metadata.fromCache)
-            .map((c) => toEntity(c.doc))
+            .map((c) => (wasLive ? toEntity(c.doc) : withoutAuthor(toEntity(c.doc))))
           const live = !snapshot.metadata.fromCache
+          wasLive = live
           queue = queue
             .then(async () => {
               if (stopped) return

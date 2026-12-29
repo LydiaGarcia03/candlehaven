@@ -6,7 +6,7 @@ export function NameField({ value, onChange }: { value: string; onChange: (name:
       <input
         value={value}
         maxLength={40}
-        autoComplete="nickname"
+        autoComplete="name"
         placeholder="Seu nome"
         onChange={(event) => onChange(event.target.value)}
         className="min-h-touch w-full rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink placeholder:text-ink-soft"

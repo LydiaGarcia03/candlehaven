@@ -180,9 +180,9 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
   recompensa `battleGoal` dos baús, lida como marcas de objetivo.
 - [ ] **4. Compartilhar**: convite por link e QR, acompanhar ao vivo, jogar junto. Siga `docs/compartilhamento.md`.
   Pronto quando: um toque em um celular aparece no outro, e os testes das regras de segurança passam.
-  Andamento: 4a (regras de segurança testadas, banco versão 5, diferença e junção das mudanças) e
-  4b (convite por link e QR, entrar, remover, parar, mudanças ao vivo) prontas. Faltam: 4c acompanhar (hoje quem só acompanha ainda vê os
-  botões, e o que mudar fica só no aparelho dele) e 4d jogar junto (Desfazer ainda volta o combate inteiro, inclusive o que os outros fizeram).
+  Andamento: 4a (regras de segurança testadas, banco versão 5, diferença e junção das mudanças),
+  4b (convite por link e QR, entrar, remover, parar, mudanças ao vivo) e 4c (acompanhar sem botões de alterar, "Acabou de acontecer")
+  prontas. Falta 4d, jogar junto (Desfazer ainda volta o combate inteiro, inclusive o que os outros fizeram).
 - [ ] **5. Regras rápidas**: consulta com busca e atalhos a partir do combate.
 - [ ] **6. Decks (opcional, desligados por padrão)**: modificadores de ataque e cartas de habilidade dos monstros.
 - [ ] **7. Cidade e estrada**: eventos, doações, envelopes, aposentadoria.

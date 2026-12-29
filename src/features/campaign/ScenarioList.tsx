@@ -8,6 +8,7 @@ import { Notice } from '../../ui/Notice.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
+import { useFollowing } from '../share/following.ts'
 import { useCampaignScenarios } from './content.ts'
 import { ORIGIN_BY_NUMBER, type ScenarioRow } from './scenarios.ts'
 
@@ -23,6 +24,7 @@ type Asking = { step: 'number' } | { step: 'reveal'; id: string }
 export function ScenarioList() {
   const { campaignId = '' } = useParams()
   const scenarios = useCampaignScenarios(campaignId)
+  const following = useFollowing(campaignId)
   const [asking, setAsking] = useState<Asking>()
   const [notice, setNotice] = useState<{ text: string; undo?: string }>()
 
@@ -80,11 +82,13 @@ export function ScenarioList() {
         )
       })}
 
-      <div className="sticky bottom-(--nav-height) z-10 mt-auto border-t border-line bg-ground pt-3">
-        <Button variant="secondary" className="w-full" onClick={() => setAsking({ step: 'number' })}>
-          Liberar cenário pelo número
-        </Button>
-      </div>
+      {!following && (
+        <div className="sticky bottom-(--nav-height) z-10 mt-auto border-t border-line bg-ground pt-3">
+          <Button variant="secondary" className="w-full" onClick={() => setAsking({ step: 'number' })}>
+            Liberar cenário pelo número
+          </Button>
+        </div>
+      )}
 
       {asking?.step === 'number' && (
         <NumberPad title="Liberar cenário" maxDigits={3} confirmLabel={(n) => `Cenário ${n}`} onClose={() => setAsking(undefined)} onConfirm={pick} />

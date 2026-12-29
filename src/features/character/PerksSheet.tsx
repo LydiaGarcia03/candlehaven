@@ -4,11 +4,13 @@ import type { ClassView } from '../../reveal/index.ts'
 import { checkmarksToNextPerk, minCheckmarks, perksEarned, perksFromCheckmarks, CHECKMARKS_PER_PERK, MAX_CHECKMARK_PERKS } from '../../rules/campaign.ts'
 import { markedPerks, tapPerkBox } from '../../rules/character.ts'
 import { Sheet } from '../../ui/Sheet.tsx'
+import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
 import { perkText, type PerkData } from './perk-text.ts'
 
 /** Battle goal checkmarks and the perk boxes, each tap saved. */
 export function PerksSheet({ character: c, view, onClose }: { character: CharacterRow; view: ClassView; onClose: () => void }) {
+  const following = useFollowing(c.campaignId)
   const fromLevel = c.level - 1
   const fromMarks = perksFromCheckmarks(c.checkmarks)
   const earned = perksEarned(c.level, c.checkmarks)
@@ -18,7 +20,9 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
 
   return (
     <Sheet title="Privilégios" onClose={onClose}>
-      <div className="flex flex-col gap-1 rounded-base bg-ground p-3">
+      {following ? (
+        <p className="text-body font-bold">Marcas de objetivo: {c.checkmarks}</p>
+      ) : <div className="flex flex-col gap-1 rounded-base bg-ground p-3">
         <Stepper
           label="Marcas de objetivo"
           value={c.checkmarks}
@@ -27,7 +31,7 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
           onChange={(checkmarks) => void updateCharacter(c.id, () => ({ checkmarks }))}
           note={missing === undefined ? 'As marcas já deram os 6 privilégios.' : `A cada ${CHECKMARKS_PER_PERK}, um privilégio. Faltam ${missing}.`}
         />
-      </div>
+      </div>}
       <p className="text-support text-ink-soft" role="status">
         Marcados {marked} de {earned}: {fromLevel} pelo nível, {fromMarks} pelas marcas.
       </p>
@@ -41,6 +45,13 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
                 {Array.from({ length: perk.count }, (_, box) => {
                   const on = box < done
                   const blocked = !on && marked >= earned
+                  if (following) {
+                    return (
+                      <span key={box} role="img" aria-label={on ? 'Marcado' : 'Não marcado'} className={`flex size-11 items-center justify-center rounded-base border-2 font-bold ${on ? 'border-accent bg-accent text-on-accent' : 'border-outline'}`}>
+                        {on ? '✓' : ''}
+                      </span>
+                    )
+                  }
                   return (
                     <button
                       key={box}
@@ -63,7 +74,7 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
           )
         })}
       </ul>
-      {marked >= earned && marked < view.perks.reduce((s, p) => s + p.count, 0) && (
+      {!following && marked >= earned && marked < view.perks.reduce((s, p) => s + p.count, 0) && (
         <p className="text-support text-ink-soft">Para marcar outro, suba de nível ou junte marcas de objetivo.</p>
       )}
     </Sheet>

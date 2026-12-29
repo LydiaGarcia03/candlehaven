@@ -7,6 +7,7 @@ import { Button } from '../../ui/Button.tsx'
 import { CoinIcon } from '../../ui/icons.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { supplyItem, type Shop } from '../campaign/shop.ts'
+import { useFollowing } from '../share/following.ts'
 import { itemText, minusOneText, slotLabel, usageText } from './items.ts'
 
 export interface ShopNotice {
@@ -31,6 +32,7 @@ export function ItemSheet({
   onDone: (notice: ShopNotice) => void
 }) {
   const supply = supplyItem(item)
+  const following = useFollowing(c.campaignId)
   const { reputation } = shop.campaign
   const copies = shop.copies(item)
   const owned = c.items.includes(supply.id)
@@ -51,7 +53,7 @@ export function ItemSheet({
     if (got !== undefined) onDone({ text: `${item.label}: vendido por ${got} de ouro.`, undo: () => undoSell(c.id, supply, got) })
   }
 
-  const rows: [string, string | number][] = owned
+  const rows: [string, string | number][] = owned && !following
     ? [
         ['Preço da carta', item.cost],
         ['Venda, metade do preço', sale],
@@ -61,7 +63,7 @@ export function ItemSheet({
         ['Preço da carta', item.cost],
         ...(change === 0 ? [] : [[`Reputação ${signed(reputation)}`, signed(change)] as [string, string]]),
         ['Cópias na loja', copies],
-        refusal === 'gold' ? ['Faltam', `${price - c.gold} de ouro`] : [`${c.name} fica com`, `${c.gold - price} de ouro`],
+        ...(following ? [] : [(refusal === 'gold' ? ['Faltam', `${price - c.gold} de ouro`] : [`${c.name} fica com`, `${c.gold - price} de ouro`]) as [string, string]]),
       ]
 
   return (
@@ -69,7 +71,7 @@ export function ItemSheet({
       title={item.label}
       onClose={onClose}
       footer={
-        owned ? (
+        following ? undefined : owned ? (
           <Button variant="secondary" main onClick={() => void sell()}>
             Vender por
             <span className="inline-flex items-center gap-1.5">

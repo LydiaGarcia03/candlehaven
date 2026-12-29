@@ -15,6 +15,7 @@ import { ChestArt, ClosedChest } from '../../ui/ChestArt.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { chestLines } from '../scenario/chest-text.ts'
+import { useFollowing } from '../share/following.ts'
 import { supplyItem, useShop, type Shop } from './shop.ts'
 import { useCampaignChests } from './useCampaignChests.ts'
 
@@ -26,6 +27,7 @@ export function CampaignChest() {
   const { campaignId = '', chestId = '' } = useParams()
   const chests = useCampaignChests(campaignId)
   const shop = useShop(campaignId)
+  const following = useFollowing(campaignId)
   const party = useLiveQuery(() => campaignCharacters(campaignId), [campaignId])
   const record = useLiveQuery(async () => (await campaignReveals(campaignId, 'chest')).find((r) => r.contentId === chestId) ?? null, [campaignId, chestId])
   if (!chests || !shop || !party || record === undefined) return null
@@ -36,6 +38,7 @@ export function CampaignChest() {
   if (!row) return <Navigate to={list} replace />
   if (row.situation === 'fight') return <Navigate to={`/combate/bau/${chestId}`} replace />
   const chest = chests.gate.chest(chestId)
+  if (following && chest.locked) return <Navigate to={list} replace />
 
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-4 px-screen pt-4 pb-4">
@@ -56,6 +59,8 @@ export function CampaignChest() {
           </HeroPanel>
           {record?.applied ? (
             <Applied applied={record.applied} chest={chest.content} party={party} campaignId={campaignId} chestId={chestId} />
+          ) : following ? (
+            <p className="text-body">A mesa ainda vai aplicar este baú à campanha.</p>
           ) : (
             <Apply chest={chest.content} party={party} shop={shop} campaignId={campaignId} chestId={chestId} />
           )}
@@ -141,6 +146,7 @@ function Apply({ chest, party, shop, campaignId, chestId }: OpenChestProps & { s
 }
 
 function Applied({ applied, chest, party, campaignId, chestId }: OpenChestProps & { applied: ChestApplied }) {
+  const following = useFollowing(campaignId)
   const [refused, setRefused] = useState(false)
   const name = party.find((c) => c.id === applied.characterId)?.name
   const sold = chest.items.filter((i) => applied.sold.includes(String(i.id))).map((i) => i.label)
@@ -153,9 +159,11 @@ function Applied({ applied, chest, party, campaignId, chestId }: OpenChestProps 
           Não dá mais para desfazer: o ouro foi gasto ou o item já mudou de lugar.
         </p>
       )}
-      <Button variant="text" className="self-start" onClick={() => void undoCampaignChest(campaignId, chestId).then((done) => setRefused(!done))}>
-        Desfazer
-      </Button>
+      {!following && (
+        <Button variant="text" className="self-start" onClick={() => void undoCampaignChest(campaignId, chestId).then((done) => setRefused(!done))}>
+          Desfazer
+        </Button>
+      )}
     </Panel>
   )
 }

@@ -27,7 +27,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 </div>
 
-> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is done: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario, the campaign chests, the end of a scenario with its rewards, and JSON backups. Milestone 4 is under way: a campaign can be shared by link or QR code and changes reach the other phones live; the read-only view and playing together are not finished. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is done: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario, the campaign chests, the end of a scenario with its rewards, and JSON backups. Milestone 4 is under way: a campaign can be shared by link or QR code and changes reach the other phones live, with a read-only view for whoever only follows; playing together from several phones is not finished. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -175,7 +175,7 @@ Candlehaven is designed to run at **zero cost**:
 - [x] **1. Game data & spoiler lock** — data import, the single door to it and its tests
 - [ ] **2. Fights** — a full scenario without paper *(built; waiting for a full game at the table)*
 - [x] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, scenario rewards, backup
-- [ ] **4. Sharing** — invites, live view, playing together *(in progress: invites and live changes built; read-only view and playing together next)*
+- [ ] **4. Sharing** — invites, live view, playing together *(in progress: invites, live changes and the read-only view built; playing together next)*
 - [ ] **5. Quick rules** — searchable reference
 - [ ] **6. Card decks** *(optional)* — attack modifiers and monster abilities
 - [ ] **7. City & road** — events, donations, envelopes, retirement

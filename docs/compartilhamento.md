@@ -32,7 +32,7 @@ invites/{inviteId}                 campaignId, campaignName, role, revoked
 campaigns/{campaignId}             ownerUid, name, schemaVersion, sourceId
 campaigns/{campaignId}/members/{uid}     name, role, inviteId, joinedAt, seenAt
 campaigns/{campaignId}/entities/{id}     type, data, deleted, updatedAt, updatedBy, acks
-campaigns/{campaignId}/events/{id}       kind, refs (IDs), createdAt, by
+campaigns/{campaignId}/events/{id}       kind, refs (IDs), createdAt, by   (reservado: hoje o app não usa)
 ```
 
 Regras de segurança (`firestore.rules`), negando tudo por padrão:
@@ -68,6 +68,9 @@ Nunca coloque no repositório chave de conta de serviço.
   Os outros campos seguem "vale a última alteração", campo a campo, pela ordem de chegada ao servidor.
 - Agrupe os toques de até 500 ms em um só envio. O plano gratuito tem limite diário de leituras e escritas.
 - Assine só a campanha aberta na tela e cancele ao sair.
+- Quem só acompanha não muda nada, nem por engano: as telas não têm os controles, e o que chega da mesa vence qualquer diferença local.
+- "Acabou de acontecer" é a diferença entre o combate que estava no aparelho e o que chegou (`src/rules/happenings.ts`). Não gasta
+  escrita nem leitura a mais. O nome de quem fez aparece ao vivo; depois de um tempo sem internet, as mudanças chegam somadas e sem nome.
 - **Desfazer** reverte só a última ação feita neste aparelho e envia a reversão como alteração nova.
 - Indicador sempre visível: vela verde acesa "Ao vivo", vela apagada "Sem internet, visto às 16:38".
 - Versões diferentes do app: se o `schemaVersion` da campanha for maior que o do aparelho, bloqueie a escrita e peça para atualizar.

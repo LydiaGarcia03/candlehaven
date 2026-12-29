@@ -22,6 +22,7 @@ import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
+import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
 import { classView, maxHp } from './content.ts'
 import { ItemsBlock } from './ItemsBlock.tsx'
@@ -48,6 +49,7 @@ export function CharacterSheet() {
 
 function CharacterView({ character: c }: { character: CharacterRow }) {
   const gate = useCampaignGate(c.campaignId)
+  const following = useFollowing(c.campaignId)
   const campaign = useLiveQuery(() => getCampaign(c.campaignId), [c.campaignId])
   const [open, setOpen] = useState<Open>()
   if (!gate || !campaign) return null
@@ -64,6 +66,18 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
   const cardsToPick = pendingCards(c.level, c.cards)
   const save = (change: (row: CharacterRow) => Partial<CharacterRow>) => void updateCharacter(c.id, change)
 
+  const xpBar = (
+    <>
+      <span className="flex w-full justify-between text-support font-bold">
+        <span>{c.xp} XP</span>
+        <span>{next === undefined ? 'Nível máximo' : levelUp ? `Chegou aos ${next} do nível ${c.level + 1}` : `Nível ${c.level + 1} com ${next}`}</span>
+      </span>
+      <span className="h-3 w-full overflow-hidden rounded-full bg-on-accent/25" aria-hidden="true">
+        <span className="block h-3 bg-on-accent" style={{ width: `${Math.round(progress * 100)}%` }} />
+      </span>
+    </>
+  )
+
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
       <BackLink to="/personagens" label="Personagens" />
@@ -73,16 +87,14 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
           <h1 className="min-w-0 font-display text-sheet font-bold break-words">{c.name}</h1>
           <span className="shrink-0 text-strong font-bold">Nível {c.level}</span>
         </div>
-        <button type="button" onClick={() => setOpen('xp')} className="flex flex-col gap-1.5 text-left" aria-label={`XP: ${c.xp}. Mudar XP`}>
-          <span className="flex w-full justify-between text-support font-bold">
-            <span>{c.xp} XP</span>
-            <span>{next === undefined ? 'Nível máximo' : levelUp ? `Chegou aos ${next} do nível ${c.level + 1}` : `Nível ${c.level + 1} com ${next}`}</span>
-          </span>
-          <span className="h-3 w-full overflow-hidden rounded-full bg-on-accent/25" aria-hidden="true">
-            <span className="block h-3 bg-on-accent" style={{ width: `${Math.round(progress * 100)}%` }} />
-          </span>
-        </button>
-        {levelUp && (
+        {following ? (
+          <div className="flex flex-col gap-1.5">{xpBar}</div>
+        ) : (
+          <button type="button" onClick={() => setOpen('xp')} className="flex flex-col gap-1.5 text-left" aria-label={`XP: ${c.xp}. Mudar XP`}>
+            {xpBar}
+          </button>
+        )}
+        {levelUp && !following && (
           <>
             <Button tone="ground" className="mt-1" onClick={() => setOpen('levelUp')}>
               Subir para o nível {c.level + 1}
@@ -92,7 +104,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
         )}
       </HeroPanel>
 
-      {c.level < prosperity && (
+      {c.level < prosperity && !following && (
         <Panel className="flex flex-col gap-2">
           <p className="text-body">
             A prosperidade está em {prosperity}. {c.name} pode ir direto ao nível {prosperity}, com o XP mínimo dele.
@@ -106,12 +118,12 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
       <div className="grid grid-cols-3 gap-2">
         <Tile value={maxHp(view, c.level) ?? '–'} label="de vida" />
         <Tile value={view.handSize} label="cartas na mão" />
-        <Tile value={c.gold} label="de ouro" onClick={() => setOpen('gold')} />
+        <Tile value={c.gold} label="de ouro" onClick={following ? undefined : () => setOpen('gold')} />
       </div>
 
       <PerksBlock character={c} toMark={toMark} onOpen={() => setOpen('perks')} />
 
-      {cardsToPick > 0 && (
+      {cardsToPick > 0 && !following && (
         <Panel className="flex flex-col gap-2">
           <p className="text-body">
             Falta escolher {cardsToPick} {cardsToPick === 1 ? 'carta' : 'cartas'} dos níveis que {c.name} já tem.
@@ -126,9 +138,9 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
 
       {c.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={c.personalQuest} owner={c.player || c.name} />}
 
-      <Link to={`/personagens/${c.id}/cartas`} className={buttonClasses({ variant: 'secondary' })}>
+      {(!following || (c.hand && c.hand.length > 0)) && <Link to={`/personagens/${c.id}/cartas`} className={buttonClasses({ variant: 'secondary' })}>
         {c.hand && c.hand.length > 0 ? `Cartas da mão: ${c.hand.length} de ${view.handSize}` : `Escolher as ${view.handSize} cartas da mão`}
-      </Link>
+      </Link>}
 
       {open === 'xp' && (
         <Sheet title={`XP de ${c.name}`} onClose={() => setOpen(undefined)}>
@@ -154,7 +166,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
   )
 }
 
-function Tile({ value, label, onClick }: { value: number | string; label: string; onClick?: () => void }) {
+function Tile({ value, label, onClick }: { value: number | string; label: string; onClick?: (() => void) | undefined }) {
   const body = (
     <>
       <span className="block font-display text-name font-bold tabular-nums">{value}</span>

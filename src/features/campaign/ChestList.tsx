@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useParams } from 'react-router'
 import { db } from '../../db/database.ts'
 import { Screen } from '../../ui/Screen.tsx'
+import { useFollowing } from '../share/following.ts'
 import type { ChestRow, ChestSituation } from './chests.ts'
 import { useCampaignChests } from './useCampaignChests.ts'
 
@@ -46,17 +47,25 @@ export function ChestList() {
 }
 
 function ChestLine({ row, campaignId, owner }: { row: ChestRow; campaignId: string; owner: string | undefined }) {
-  const status = { toApply: 'Aplicar', fight: 'Ver no combate', closed: 'Fechado', applied: owner ? `Para ${owner}` : 'Aplicado' }[row.situation]
-  return (
-    <Link
-      to={row.situation === 'fight' ? `/combate/bau/${row.id}` : `/campanha/${campaignId}/baus/${row.id}`}
-      className="flex min-h-hp-button items-center gap-3 py-2 text-ink"
-    >
+  const following = useFollowing(campaignId)
+  const status = { toApply: following ? 'Falta aplicar' : 'Aplicar', fight: 'Ver no combate', closed: 'Fechado', applied: owner ? `Para ${owner}` : 'Aplicado' }[row.situation]
+  const body = (
+    <>
       <span className="min-w-0 flex-1">
         <span className="block text-body font-bold">Baú {row.id}</span>
         <span className="block text-support text-ink-soft">Cenário {row.scenarioId}</span>
       </span>
       <span className={`text-support font-bold ${row.situation === 'closed' ? 'text-ink-soft' : 'text-accent'}`}>{status}</span>
+    </>
+  )
+  // Opening it is up to the table.
+  if (following && row.situation === 'closed') return <div className="flex min-h-hp-button items-center gap-3 py-2">{body}</div>
+  return (
+    <Link
+      to={row.situation === 'fight' ? `/combate/bau/${row.id}` : `/campanha/${campaignId}/baus/${row.id}`}
+      className="flex min-h-hp-button items-center gap-3 py-2 text-ink"
+    >
+      {body}
     </Link>
   )
 }

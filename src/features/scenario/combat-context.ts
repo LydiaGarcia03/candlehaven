@@ -11,6 +11,8 @@ export interface CombatContextValue {
   /** Saves one action at once, keeping the state before it for Desfazer. */
   act: (label: string, change: (state: CombatState) => CombatState) => void
   monsterContext: MonsterContext
+  /** This device only follows the fight: nothing here may change it. */
+  following: boolean
 }
 
 export const CombatContext = createContext<CombatContextValue | undefined>(undefined)

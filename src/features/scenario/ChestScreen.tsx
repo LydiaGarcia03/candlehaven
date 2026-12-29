@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { act, currentRun } from '../../db/runs.ts'
 import type { RunRow } from '../../db/database.ts'
 import type { ChestReward } from '../../data/schema.ts'
@@ -13,6 +13,7 @@ import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { ChestArt, ClosedChest } from '../../ui/ChestArt.tsx'
 import { HeroPanel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
+import { useFollowing } from '../share/following.ts'
 import { chestLines } from './chest-text.ts'
 import { useRunGate } from './content.ts'
 
@@ -39,10 +40,12 @@ export function ChestScreen() {
 function Chest({ run, chestId }: { run: RunRow; chestId: string }) {
   const state = run.state
   const gate = useRunGate(run)
+  const following = useFollowing(run.campaignId)
   const party = heroes(state)
   const [heroKey, setHeroKey] = useState(party[0]?.key ?? '')
   if (!gate) return null
   const chest = gate.chest(chestId)
+  if (following && chest.locked) return <Navigate to="/combate" replace />
   const applied = state.appliedChests.includes(chestId)
   const save = (label: string, change: (s: CombatState) => CombatState) => void act(run.id, label, change)
 
@@ -65,7 +68,9 @@ function Chest({ run, chestId }: { run: RunRow; chestId: string }) {
             </ul>
           </HeroPanel>
           {applied ? (
-            <p className="text-body">Já aplicado. Desfaça no combate se foi para o herói errado.</p>
+            <p className="text-body">{following ? 'Já aplicado ao combate.' : 'Já aplicado. Desfaça no combate se foi para o herói errado.'}</p>
+          ) : following ? (
+            <p className="text-body">A mesa ainda vai dizer quem abriu.</p>
           ) : (
             <div className="mt-auto flex flex-col gap-3">
               <h2 className="text-strong font-bold">Quem abriu?</h2>
