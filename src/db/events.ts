@@ -4,6 +4,7 @@ import type { CombatState } from '../rules/combat.ts'
 import { hasNext, NO_EVENT_CHOICES, type EventChoices, type EventPlan } from '../rules/events.ts'
 import type { SupplyItem } from '../rules/items.ts'
 import { db as defaultDb, type CandlehavenDb, type EventApplied, type EventPlayRow, type RevealRow } from './database.ts'
+import { visitOf } from './city.ts'
 import { newReveal } from './reveal-ids.ts'
 import { startRun } from './runs.ts'
 import { giveGains } from './shop.ts'
@@ -40,9 +41,10 @@ export async function campaignEvents(campaignId: string, db: CandlehavenDb = def
 export async function revealEvent(campaignId: string, contentId: string, away: Record<string, boolean>, db: CandlehavenDb = defaultDb): Promise<void> {
   await db.transaction('rw', db.reveals, db.campaigns, async () => {
     const known = await optionRow(db, campaignId, contentId).first()
+    const campaign = await db.campaigns.get(campaignId)
     const now = Date.now()
     const { applied: _old, busy: _claim, ...row } = asPlay(known ?? newReveal({ campaignId, kind: 'eventOutcome', contentId, at: now, origin: CHOSEN }))
-    await save(db, { ...row, at: now, origin: CHOSEN, choices: { ...NO_EVENT_CHOICES, away } })
+    await save(db, { ...row, at: now, origin: CHOSEN, visit: visitOf(campaign), choices: { ...NO_EVENT_CHOICES, away } })
     await db.campaigns.update(campaignId, { updatedAt: now })
   })
 }
@@ -182,10 +184,16 @@ export async function waitingEvents(campaignId: string, db: CandlehavenDb = defa
     .sort((a, b) => a.at - b.at)
 }
 
-/** Starts a campaign fight that uses up what those events left, all in one step. */
+/** Starts a campaign fight that uses up what those events and the heroes' donations left, all in one step. */
 export async function startRunWithEvents(state: CombatState, campaignId: string, used: readonly string[], db: CandlehavenDb = defaultDb): Promise<string> {
-  return db.transaction('rw', db.runs, db.reveals, async () => {
+  return db.transaction('rw', db.runs, db.reveals, db.characters, async () => {
     const id = await startRun(state, campaignId, db)
+    for (const f of state.figures) {
+      const c = f.kind === 'hero' && f.characterId !== undefined ? await db.characters.get(f.characterId) : undefined
+      if (c?.blessings === undefined) continue
+      const { blessings: _used, ...rest } = c
+      await db.characters.put({ ...rest, updatedAt: Date.now() })
+    }
     for (const contentId of used) {
       const found = await optionRow(db, campaignId, contentId).first()
       const row = found && asPlay(found)

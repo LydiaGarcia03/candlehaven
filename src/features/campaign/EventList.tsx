@@ -1,13 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { campaignEvents, splitOption } from '../../db/events.ts'
 import { Button } from '../../ui/Button.tsx'
-import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { useFollowing } from '../share/following.ts'
 import { useCampaignGate } from './content.ts'
-import { EVENT_TYPES, eventIdOf, eventSituation, eventTitle, type EventSituation } from './event-text.ts'
+import { EVENT_TYPES, eventSituation, eventTitle, type EventSituation } from './event-text.ts'
+import { ReadCard } from './ReadCard.tsx'
 
 const GROUPS: { situation: EventSituation; title: string }[] = [
   { situation: 'toApply', title: 'Falta aplicar' },
@@ -18,20 +18,12 @@ const GROUPS: { situation: EventSituation; title: string }[] = [
 /** Events: type the number of the card bought at the table, and the ones already read, only by number and option. */
 export function EventList() {
   const { campaignId = '' } = useParams()
-  const navigate = useNavigate()
   const gate = useCampaignGate(campaignId)
   const plays = useLiveQuery(() => campaignEvents(campaignId), [campaignId])
   const following = useFollowing(campaignId)
   const [asking, setAsking] = useState<(typeof EVENT_TYPES)[number]>()
   const [notice, setNotice] = useState<string>()
   if (!gate || !plays) return null
-
-  const open = (type: string, n: number) => {
-    const id = eventIdOf(type, n)
-    setAsking(undefined)
-    if (gate.event(id).locked) setNotice(`Não há ${eventTitle(id).title.toLowerCase()} ${n}. Confira o número.`)
-    else void navigate(`/campanha/${campaignId}/eventos/${id}`)
-  }
 
   return (
     <Screen title="Eventos" subtitle="Da cidade e da estrada" back={{ to: `/campanha/${campaignId}`, label: 'Voltar à campanha' }}>
@@ -87,7 +79,16 @@ export function EventList() {
         )
       })}
       {asking && (
-        <NumberPad key={asking.type} title={asking.title} confirmLabel={(n) => `Ler a carta ${n}`} onClose={() => setAsking(undefined)} onConfirm={(n) => open(asking.type, n)} />
+        <ReadCard
+          key={asking.type}
+          campaignId={campaignId}
+          type={asking.type}
+          gate={gate}
+          onClose={(problem) => {
+            setAsking(undefined)
+            setNotice(problem)
+          }}
+        />
       )}
     </Screen>
   )

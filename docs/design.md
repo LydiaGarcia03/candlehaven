@@ -248,6 +248,16 @@ Depois, a carta diz "Vocês escolheram B", com o que valeu e por quê; o que nã
 "O que muda", as perguntas em blocos tracejados (quem paga, como dividir, quem fica com o item), "Fica guardado para o próximo cenário" e "Na mesa".
 "Aplicar à campanha" espera as escolhas. Ao montar o combate, "Vale neste cenário" mostra o que ficou guardado, com a chave que já põe dano e condições nos heróis.
 
+**Na cidade**: entre dois cenários, um bloco na campanha, abaixo do destaque, diz o que falta. A tela abre com o evento de cidade em destaque ("Digitar o
+número da carta"); resolvido, vira uma linha com vela acesa. Depois "Doar ao santuário" (vela acesa quando alguém doou), "Loja" e "Subir de nível", com uma
+linha por personagem. "Seguir para o próximo cenário" fica embaixo e vira o botão principal quando o evento está resolvido.
+
+**Santuário**: uma vela por personagem, acesa por quem doou nesta visita, com "Doar 10" ou "Desfazer". Bloco `ink` com as Bênçãos que cada um põe no baralho.
+O total diz que o que ele libera só aparece quando acontecer. "Acertar o total" serve para as doações de antes do app.
+
+**Antes do próximo cenário** (ao montar o combate): evento de estrada em destaque, com "Pular". Cenário repetido ou vinculado ao anterior: só uma frase dizendo
+que não há evento. Ler a carta volta para cá, com o mesmo cenário. As doações entram em "Vale neste cenário".
+
 **Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador e nível (até a prosperidade), e o
 número da carta de missão pessoal, sem mostrar o texto.
 
@@ -265,7 +275,7 @@ completa". Quem só acompanha tem o mesmo painel; o descanso longo só aparece p
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
 
-**Ainda sem código** (fase 7, design A aprovado em mock): visita à cidade, envelopes e aposentadoria.
+**Ainda sem código** (fase 7, design A aprovado em mock): envelopes e aposentadoria.
 
 ## Movimento
 

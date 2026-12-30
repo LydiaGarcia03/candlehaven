@@ -57,8 +57,7 @@ afterEach(async () => {
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
-  return router
+  return render(<RouterProvider router={router} />)
 }
 
 async function table() {
@@ -130,6 +129,65 @@ describe('events', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Compramos esta carta de novo' }))
     expect(await screen.findByRole('button', { name: 'Escolham uma opção' })).toBeInTheDocument()
+  })
+
+  it('the city: event once per visit, donation and the way to the next fight', async () => {
+    const { campaign, ana } = await table()
+    const { unmount } = renderAt(`/campanha/${campaign}`)
+    expect(await screen.findByRole('link', { name: /Eventos/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Na cidade/ })).not.toBeInTheDocument()
+    unmount()
+
+    // Scenario 1 was won and applied: a visit. Scenario 2 is next, and not linked.
+    await db.scenarioProgress.put({ campaignId: campaign, scenarioId: '1', status: 'completed', notes: '', wonAt: 1 })
+    await db.campaigns.update(campaign, { visit: { id: 'run-1', scenarioId: '1' } })
+    renderAt(`/campanha/${campaign}`)
+    expect(await screen.findByText('Falta o evento de cidade')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: /Na cidade/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Digitar o número da carta' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '1' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ler a carta 1' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Ir embora/ }))
+    await reveal(/Segure para revelar a opção B/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Concluir o evento' }))
+    fireEvent.click((await screen.findAllByRole('link', { name: 'Voltar à cidade' })).at(-1)!)
+    expect(await screen.findByText('Resolvido, opção B')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: /Doar ao santuário/ }))
+    expect(await screen.findByText('O que o total libera só aparece quando acontecer.')).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('envelope')
+    fireEvent.click(screen.getByRole('button', { name: 'Doar 10 de ouro: Ana' }))
+    expect(await screen.findByText('Já doou nesta visita')).toBeInTheDocument()
+    expect(await db.characters.get(ana)).toMatchObject({ gold: 20, blessings: 2 })
+    fireEvent.click(screen.getByRole('link', { name: 'Voltar à cidade' }))
+    expect(await screen.findByText('Ana já doou')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'Seguir para o próximo cenário' }))
+    expect(await screen.findByRole('heading', { name: 'Evento de estrada' })).toBeInTheDocument()
+    expect(screen.getByText('Ana põe 2 cartas de Bênção no baralho de modificadores')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Pular/ }))
+    expect(await screen.findByText('Evento de estrada pulado.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ler o evento' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Digitar o número da carta' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '2' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ler a carta 2' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Nadar/ }))
+    await reveal(/Segure para revelar a opção B/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar à campanha' }))
+    fireEvent.click((await screen.findAllByRole('link', { name: 'Montar o combate' })).at(-1)!)
+    expect(await screen.findByText('Evento de estrada 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Começar o cenário 2' })).toBeEnabled()
+  })
+
+  it('no road event before the first scenario, nor to play the same one again', async () => {
+    const { campaign } = await table()
+    const first = renderAt(`/campanha/${campaign}/combate`)
+    expect(await screen.findByRole('button', { name: 'Começar o cenário 1' })).toBeInTheDocument()
+    expect(document.body.textContent).not.toContain('vento de estrada')
+    first.unmount()
+    await db.campaigns.update(campaign, { visit: { id: 'run-1', scenarioId: '1' } })
+    renderAt(`/campanha/${campaign}/combate`)
+    expect(await screen.findByText('Sem evento de estrada: é o mesmo cenário de antes.')).toBeInTheDocument()
   })
 
   it('the next fight starts with what the event left, once', async () => {

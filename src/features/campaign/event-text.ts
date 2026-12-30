@@ -24,6 +24,9 @@ export const eventIdOf = (type: string, n: number) => `${type}-${String(n).padSt
 
 export const joinNames = (names: readonly string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names.at(-1)}`)
 
+/** What a donation left for the donor's next fight. */
+export const blessingLine = (name: string, cards: number) => `${name} põe ${plural(cards, 'carta', 'cartas')} de ${CONDITION_LABELS.bless} no baralho de modificadores`
+
 export type EventSituation = 'toApply' | 'waiting' | 'done'
 
 /** Revealed and not applied; applied, with something waiting for the next fight; or over. */

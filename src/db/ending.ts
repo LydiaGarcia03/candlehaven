@@ -70,7 +70,7 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
 
     const reputation = clampReputation(campaign.reputation + plan.reputation)
     const prosperityMarks = addProsperity(campaign.prosperityMarks, plan.prosperity)
-    await db.campaigns.put({ ...campaign, reputation, prosperityMarks, updatedAt: now })
+    await db.campaigns.put({ ...campaign, reputation, prosperityMarks, visit: { id: run.id, scenarioId }, updatedAt: now })
 
     const progress = await db.scenarioProgress.get([campaignId, scenarioId])
     if (run.state.outcome === 'victory' && progress?.status !== 'completed') {
@@ -84,6 +84,7 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
       campaignBefore: { reputation: campaign.reputation, prosperityMarks: campaign.prosperityMarks },
       campaignAfter: { reputation, prosperityMarks },
       ...(progress ? { progressBefore: progress } : {}),
+      ...(campaign.visit ? { visitBefore: campaign.visit } : {}),
       revealsAdded: (await revealIds()).filter((id) => !revealsBefore.has(id)),
       chests,
       sold,
@@ -114,7 +115,10 @@ export async function undoEnding(runId: string, db: CandlehavenDb = defaultDb): 
       const old = applied.before.find((b) => b.id === c.id)
       if (old) await db.characters.put({ ...c, ...old, updatedAt: now })
     }
-    await db.campaigns.put({ ...campaign, ...applied.campaignBefore, updatedAt: now })
+    const { visit, ...rest } = campaign
+    // Endings from before visits were kept, or not the last one: the visit is not theirs to take back.
+    const back = visit?.id === run.id ? applied.visitBefore : visit
+    await db.campaigns.put({ ...rest, ...applied.campaignBefore, ...(back ? { visit: back } : {}), updatedAt: now })
     const added = new Set(applied.revealsAdded)
     await db.reveals.where('campaignId').equals(campaign.id).filter((r) => added.has(r.syncId)).delete()
     // A chest already open in the campaign before this fight stays open, waiting to be applied.

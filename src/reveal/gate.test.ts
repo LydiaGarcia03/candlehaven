@@ -268,3 +268,13 @@ describe('no leaks', () => {
     expect(campaign.reveals).toEqual([])
   })
 })
+
+it('says two scenarios are linked only when both are on the list', () => {
+  const data = fakeData()
+  data.scenarios.find((s) => s.id === '3')!.links = ['1']
+  expect(createGate(data, NO_DISCOVERIES).linkedScenarios('1', '3')).toBe(false)
+  const gate = createGate(data, { ...NO_DISCOVERIES, reveals: [{ kind: 'scenario', id: '3' }, { kind: 'scenario', id: '2' }] })
+  expect(gate.linkedScenarios('1', '3')).toBe(true)
+  expect(gate.linkedScenarios('3', '1')).toBe(true)
+  expect(gate.linkedScenarios('2', '3')).toBe(false)
+})

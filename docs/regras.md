@@ -175,7 +175,11 @@ só na vitória. Moedas não coletadas são perdidas.
 - Aposentadoria: ao cumprir a missão pessoal. Itens voltam à loja, ouro se perde, prosperidade +1, e os próximos
   personagens do jogador começam com 1 vantagem adicional extra (cumulativo).
 
-**Cidade**: doação de 10 de ouro, uma vez por visita e por personagem, põe 2 cartas de Bênção no deck para o próximo cenário.
+**Cidade** (manual, págs. 41, 42 e 45): uma visita nova pode começar depois de cada cenário jogado no modo campanha, com vitória ou derrota.
+Doação de 10 de ouro, uma vez por visita e por personagem, põe 2 cartas de Bênção no deck para o próximo cenário.
+- O total de doações abre um envelope (pág. 49: o total e a letra estão em `src/rules/city.ts` e na tela do santuário; só mostrar ao atingir).
+- Dedução nossa: se quem doou não for ao próximo cenário, as Bênçãos esperam o próximo em que for.
+- Os vínculos entre cenários vêm dos dados (`links`) e valem nos dois sentidos. Vínculo com Gloomhaven e modo casual não estão lá: a mesa pula.
 Reputação vai de −20 a +20 e altera preços: ±3 a 6 = 1 de ouro; ±7 a 10 = 2; ±11 a 14 = 3; ±15 a 18 = 4; ±19 a 20 = 5
 (positiva dá desconto, negativa encarece).
 Marcas totais para prosperidade do 2 ao 9: 4, 9, 15, 22, 30, 39, 50, 64. Vender item: metade do preço, arredondada para baixo.

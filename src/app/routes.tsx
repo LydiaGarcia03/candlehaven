@@ -30,6 +30,14 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/campaign/EventList.tsx')).EventList }),
           },
           {
+            path: 'campanha/:campaignId/cidade',
+            lazy: async () => ({ Component: (await import('../features/campaign/CityScreen.tsx')).CityScreen }),
+          },
+          {
+            path: 'campanha/:campaignId/santuario',
+            lazy: async () => ({ Component: (await import('../features/campaign/SanctuaryScreen.tsx')).SanctuaryScreen }),
+          },
+          {
             path: 'campanha/:campaignId/combate',
             lazy: async () => ({ Component: (await import('../features/campaign/CampaignCombat.tsx')).CampaignCombat }),
           },

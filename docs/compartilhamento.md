@@ -62,8 +62,10 @@ Nunca coloque no repositório chave de conta de serviço.
 - Listas em que a ordem não importa (itens, cartas, salas abertas, condições, figuras do combate) vão como mapa: dois acréscimos
   ao mesmo tempo valem os dois.
 - O que chega passa pelos mesmos esquemas Zod do backup. Registro incompleto fica de fora.
-- Aplicar as recompensas do cenário ou de um baú, e desfazer isso, exige internet em campanha compartilhada. Uma transação reserva a ação no
+- Aplicar as recompensas do cenário, de um baú ou de um evento, e desfazer isso, exige internet em campanha compartilhada. Uma transação reserva a ação no
   registro (`busy`) e o servidor deixa passar um só aparelho; a reserva de quem sumiu vale 10 minutos.
+- A visita à cidade vai no registro da campanha (`visit`), porque combates antigos não vão para quem entra depois. A doação não reserva nada: funciona
+  sem internet, e dois aparelhos doando pelo mesmo personagem no mesmo instante cobrariam duas vezes (dá para acertar na ficha).
 - Um lote entregue ao Firestore fica com ele até ter resposta, mesmo se a sincronização recomeçar. Nunca o entregue de novo: somaria em dobro.
 - Lote sem resposta por 15 segundos: vela apagada, "Envio parado" e aviso no combate. Fim da cota do plano gratuito: "Limite do dia". O Firestore
   não devolve esse erro ao app, só o escreve no log; `src/sync/connection.ts` lê dali. Ao atualizar o Firebase, confira se o texto continua igual.

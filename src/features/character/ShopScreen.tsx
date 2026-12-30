@@ -7,6 +7,7 @@ import { activeRun } from '../../db/runs.ts'
 import type { ItemView } from '../../reveal/index.ts'
 import { buyPrice } from '../../rules/campaign.ts'
 import { buyRefusal } from '../../rules/items.ts'
+import { useBack } from '../../ui/back.ts'
 import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { Chip } from '../../ui/Chip.tsx'
@@ -59,6 +60,7 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
   const [open, setOpen] = useState<string>()
   const [asking, setAsking] = useState<Asking>()
   const { notice, setNotice } = useShopNotice()
+  const back = useBack({ to: `/personagens/${c.id}`, label: `Ficha de ${c.name}` })
   if (!shop) return null
   const { gate } = shop
 
@@ -85,7 +87,7 @@ function ShopFor({ character: c }: { character: CharacterRow }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
-      <BackLink to={`/personagens/${c.id}`} label={`Ficha de ${c.name}`} />
+      <BackLink to={back.to} label={back.label} />
       <HeroPanel className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-hero-name font-bold">Loja</h1>

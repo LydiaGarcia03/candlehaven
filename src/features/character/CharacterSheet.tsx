@@ -14,6 +14,7 @@ import {
   CHECKMARKS_PER_PERK,
 } from '../../rules/campaign.ts'
 import { markedPerks, pendingCards } from '../../rules/character.ts'
+import { useBack } from '../../ui/back.ts'
 import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
@@ -53,6 +54,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
   const following = useFollowing(c.campaignId)
   const campaign = useLiveQuery(() => getCampaign(c.campaignId), [c.campaignId])
   const [open, setOpen] = useState<Open>()
+  const back = useBack({ to: '/personagens', label: 'Personagens' })
   if (!gate || !campaign) return null
   const view = classView(gate, c.classId)
   if (!view) return null
@@ -81,7 +83,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
 
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
-      <BackLink to="/personagens" label="Personagens" />
+      <BackLink to={back.to} label={back.label} />
 
       <HeroPanel className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between gap-3">

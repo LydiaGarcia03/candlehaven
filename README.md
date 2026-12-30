@@ -178,7 +178,7 @@ Candlehaven is designed to run at **zero cost**:
 - [x] **4. Sharing** — invites, live view, playing together
 - [x] **5. Quick rules** — searchable reference, also over a fight
 - [x] **6. Sheet & cards in the fight** — condition symbols, character sheet, hand cards, one-tap damage, and each character's modifier deck on the sheet
-- [ ] **7. City & road** — events, donations, envelopes, retirement *(events are done; the rest is next)*
+- [ ] **7. City & road** — events, donations, envelopes, retirement *(events, city visits and donations are done; the rest is next)*
 - [ ] **8. Polish** — whatever gets in the way during real sessions
 - [ ] **9. Large screens** — layouts that use the width of tablets and desktops, keeping the phone layout as it is
 

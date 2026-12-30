@@ -239,6 +239,11 @@ export function createGate(data: GameData, discoveries: Discoveries) {
       const s = scenarioById.get(id)
       return s && availableScenarios.has(id) ? open(id, scenarioView(s)) : lock(id)
     },
+    /** Whether two scenarios of the list are linked, as printed on their pages. False if either is locked. */
+    linkedScenarios(a: string, b: string): boolean {
+      if (!availableScenarios.has(a) || !availableScenarios.has(b)) return false
+      return (scenarioById.get(a)?.links ?? []).includes(b) || (scenarioById.get(b)?.links ?? []).includes(a)
+    },
     /** Revealed by winning the scenario. Before that the screen only says there is a reward. */
     scenarioRewards(id: string): Revealed<ScenarioRewardsView> {
       const s = scenarioById.get(id)

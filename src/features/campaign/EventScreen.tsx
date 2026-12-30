@@ -9,6 +9,7 @@ import { prosperityLevel, sellPrice } from '../../rules/campaign.ts'
 import { hasNext, NO_EVENT_CHOICES, NO_ONE, resolveEvent, type EventChoices, type EventMember, type EventResult, type Split } from '../../rules/events.ts'
 import { lootOutcome } from '../../rules/items.ts'
 import { entityId } from '../../sync/wire.ts'
+import { useBack, type Back } from '../../ui/back.ts'
 import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
@@ -37,9 +38,10 @@ export function EventScreen() {
   const plays = useLiveQuery(() => campaignEvents(campaignId), [campaignId])
   const following = useFollowing(campaignId)
   const [again, setAgain] = useState(false)
+  const list = `/campanha/${campaignId}/eventos`
+  const back = useBack({ to: list, label: 'Voltar aos eventos' })
   if (!shop || !party || !plays) return null
 
-  const list = `/campanha/${campaignId}/eventos`
   const card = shop.gate.event(eventId)
   const play = plays.find((p) => splitOption(p.contentId).eventId === eventId)
   if (card.locked || (following && !play)) return <Navigate to={list} replace />
@@ -50,7 +52,7 @@ export function EventScreen() {
       <Front
         event={event}
         party={party}
-        back={list}
+        back={back}
         onReveal={(option, away) => {
           setAgain(false)
           // The options are at the end of a long card: the result reads from the top.
@@ -63,15 +65,15 @@ export function EventScreen() {
   const chosen = event.options.find((o) => o.label === splitOption(play.contentId).option)
   // The record and its content arrive one right after the other.
   if (!chosen || chosen.outcome.locked) return null
-  const props = { event, play, outcomes: chosen.outcome.content, shop, party, campaignId, following, back: list }
+  const props = { event, play, outcomes: chosen.outcome.content, shop, party, campaignId, following, back }
   return play.applied ? <Applied {...props} applied={play.applied} onAgain={() => setAgain(true)} /> : <Result {...props} />
 }
 
-function Frame({ back, footer, children }: { back: string; footer?: ReactNode; children: ReactNode }) {
+function Frame({ back, footer, children }: { back: Back; footer?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-6">
-        <BackLink to={back} label="Voltar aos eventos" />
+        <BackLink to={back.to} label={back.label} />
         {children}
       </div>
       {footer && <StickyFooter>{footer}</StickyFooter>}
@@ -107,7 +109,7 @@ function Story({ text, className = '' }: { text: string; className?: string }) {
     ))
 }
 
-function Front({ event, party, back, onReveal }: { event: EventView; party: CharacterRow[]; back: string; onReveal: (option: string, away: Record<string, boolean>) => void }) {
+function Front({ event, party, back, onReveal }: { event: EventView; party: CharacterRow[]; back: Back; onReveal: (option: string, away: Record<string, boolean>) => void }) {
   const [option, setOption] = useState<string>()
   const [away, setAway] = useState<Record<string, boolean>>({})
   const here = party.filter((c) => !away[c.id]).length
@@ -175,7 +177,7 @@ interface PlayProps {
   party: CharacterRow[]
   campaignId: string
   following: boolean
-  back: string
+  back: Back
 }
 
 const member = (c: CharacterRow): EventMember => ({ id: c.id, classId: c.classId, gold: c.gold, checkmarks: c.checkmarks, items: c.items })
@@ -245,7 +247,7 @@ function Result({ event, play, outcomes, shop, party, campaignId, following, bac
       {following ? (
         <p className="text-body">A mesa ainda vai aplicar este evento à campanha.</p>
       ) : (
-        <Button variant="text" className="self-start text-left" onClick={() => void forgetEvent(campaignId, contentId).then((gone) => gone && navigate(back, { replace: true }))}>
+        <Button variant="text" className="self-start text-left" onClick={() => void forgetEvent(campaignId, contentId).then((gone) => gone && navigate(back.to, { replace: true }))}>
           Desfazer: a carta era outra
         </Button>
       )}
@@ -393,6 +395,7 @@ function Applied({ event, play, outcomes, shop, party, campaignId, following, ba
   const once = useOnce(campaignId)
   const [refused, setRefused] = useState(false)
   const { gate } = shop
+  const { asked } = useBack(back)
   const others = event.options.filter((o) => o.label !== splitOption(play.contentId).option)
   const read = others.flatMap((o) => (applied.outcomes.length > 1 && !o.outcome.locked ? [o.outcome.content] : []))
   const names = new Map(party.map((c) => [c.id, c.name]))
@@ -425,8 +428,8 @@ function Applied({ event, play, outcomes, shop, party, campaignId, following, ba
     <Frame
       back={back}
       footer={
-        <Link to={`/campanha/${campaignId}`} className={buttonClasses({ main: true })}>
-          Ir para a campanha
+        <Link to={asked ? back.to : `/campanha/${campaignId}`} className={buttonClasses({ main: true })}>
+          {asked ? back.label : 'Ir para a campanha'}
         </Link>
       }
     >

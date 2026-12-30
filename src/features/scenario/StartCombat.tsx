@@ -1,12 +1,13 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { addCampaignReveal, campaignCharacters, getCampaign, hasActiveCharacters } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
 import { splitOption, startRunWithEvents, waitingEvents } from '../../db/events.ts'
 import { startRun } from '../../db/runs.ts'
 import type { RevealRef } from '../../reveal/index.ts'
 import { createCombat, openRoom, type CombatMode, type CombatState, type NewHero } from '../../rules/combat.ts'
+import { roadEvent } from '../../rules/city.ts'
 import { takenItems } from '../../rules/items.ts'
 import { appliesToHeroes, startWith } from '../../rules/next-scenario.ts'
 import { DIFFICULTIES, MAX_LEVEL, MIN_LEVEL, recommendedLevel, type Difficulty } from '../../rules/scenario-level.ts'
@@ -21,8 +22,10 @@ import { Segmented } from '../../ui/Segmented.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Toggle } from '../../ui/Toggle.tsx'
 import { useCampaignScenarios } from '../campaign/content.ts'
-import { eventTitle, nextLines } from '../campaign/event-text.ts'
+import { blessingLine, eventTitle, nextLines } from '../campaign/event-text.ts'
+import { EventCall } from '../campaign/EventCall.tsx'
 import { ORIGIN_BY_NUMBER } from '../campaign/scenarios.ts'
+import { useVisit } from '../campaign/useVisit.ts'
 import { EquipSheet } from '../character/EquipSheet.tsx'
 import { slotLookup } from '../character/items.ts'
 import { AskHealth } from './AskHealth.tsx'
@@ -54,6 +57,11 @@ const MAX_HEROES = 4
  */
 export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?: string; fromCampaign?: boolean } = {}) {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // Back from the road event, with the scenario chosen before it.
+  const [params] = useSearchParams()
+  const visit = useVisit(campaignId ?? '')
+  const [skippedRoad, setSkippedRoad] = useState(false)
   const [reveals, setReveals] = useState<RevealRef[]>([])
   const localGate = useGate(useMemo(() => runDiscoveries(reveals), [reveals]))
   const campaignScenarios = useCampaignScenarios(campaignId ?? '')
@@ -63,7 +71,7 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
   const [withEvents, setWithEvents] = useState(true)
   const hasCharacters = useLiveQuery(() => hasActiveCharacters()) ?? false
   const gate = campaignId ? campaignScenarios?.gate : localGate
-  const [pickedScenario, setScenarioId] = useState<string>()
+  const [pickedScenario, setScenarioId] = useState<string | undefined>(params.get('cenario') ?? undefined)
   const [drafts, setDrafts] = useState<HeroDraft[]>([])
   const [benched, setBenched] = useState<string[]>([])
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
@@ -76,7 +84,7 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
   const [equipping, setEquipping] = useState<string>()
   const [pending, setPending] = useState<{ state: CombatState; unknown: UnknownHealth[] }>()
 
-  if (!gate || !characters || !waiting || (campaignId && !campaign)) {
+  if (!gate || !characters || !waiting || (campaignId && (!campaign || !visit))) {
     return (
       <Screen title="Começar combate">
         <p className="text-body text-ink-soft" role="status">
@@ -100,6 +108,12 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
   const recommended = recommendedLevel(heroes.map((h) => h.level), difficulty)
   const level = levelOverride ?? recommended
   const scenario = gate.scenario(scenarioId)
+  const road = visit
+    ? visit.road
+      ? 'read'
+      : roadEvent({ played: visit.played, last: visit.campaign.visit?.scenarioId, next: scenarioId, linked: gate.linkedScenarios(visit.campaign.visit?.scenarioId ?? '', scenarioId) })
+    : 'none'
+  const blessed = characters.filter((c) => !benched.includes(c.id) && (c.blessings ?? 0) > 0)
   const ready = heroes.length > 0 && heroes.length <= MAX_HEROES && !scenario.locked && (!campaignId || openIds.includes(scenarioId))
 
   const addHero = (classId: string) => {
@@ -191,6 +205,28 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
         )}
       </Panel>
 
+      {campaignId && (road === 'read' || (road === 'needed' && !skippedRoad)) && (
+        <EventCall campaignId={campaignId} type="road" play={visit?.road} gate={gate} back={{ to: `${pathname}?cenario=${scenarioId}`, label: 'Montar o combate' }}>
+          <button
+            type="button"
+            onClick={() => setSkippedRoad(true)}
+            className="flex min-h-touch items-center justify-center rounded-base border-2 border-on-accent px-3 py-2 text-center text-strong font-bold"
+          >
+            Pular: vinculado a Gloomhaven ou modo casual
+          </button>
+        </EventCall>
+      )}
+      {(road === 'same' || road === 'linked' || (road === 'needed' && skippedRoad)) && (
+        <Panel className="flex flex-col items-start">
+          <p className="text-body">{road === 'same' ? 'Sem evento de estrada: é o mesmo cenário de antes.' : road === 'linked' ? 'Sem evento de estrada: este cenário é vinculado ao anterior.' : 'Evento de estrada pulado.'}</p>
+          {road === 'needed' && (
+            <Button variant="text" onClick={() => setSkippedRoad(false)}>
+              Ler o evento
+            </Button>
+          )}
+        </Panel>
+      )}
+
       {campaignId ? (
         <Panel className="flex flex-col gap-1">
           <h2 className="pb-1 text-strong font-bold">Quem vai</h2>
@@ -271,7 +307,7 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
         </Panel>
       )}
 
-      {waiting.length > 0 && (
+      {(waiting.length > 0 || blessed.length > 0) && (
         <Panel className="flex flex-col gap-2">
           <h2 className="text-strong font-bold">Vale neste cenário</h2>
           {waiting.map(({ contentId, applied }) => {
@@ -290,6 +326,16 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
               </div>
             )
           })}
+          {blessed.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <h3 className="text-support text-ink-soft">Doação ao santuário</h3>
+              {blessed.map((c) => (
+                <p key={c.id} className="text-body">
+                  {blessingLine(c.name, c.blessings ?? 0)}
+                </p>
+              ))}
+            </div>
+          )}
           {waiting.some(({ applied }) => applied && appliesToHeroes(applied.next)) && (
             <Toggle label="Já pôr dano e condições nos heróis" checked={withEvents} onChange={setWithEvents} />
           )}

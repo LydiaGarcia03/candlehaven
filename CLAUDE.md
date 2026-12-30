@@ -190,8 +190,8 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
   sem "Atacar"; "Calcular ataque" no menu de quem sofre) e 6c (baralho de modificadores na ficha,
   com o número do jogador, só para acompanhar: não entra na conta do ataque) prontas.
 - [ ] **7. Cidade e estrada**: eventos, doações, envelopes, aposentadoria.
-  Andamento: 7a (eventos de cidade e de estrada, com o que vale no próximo cenário) pronta. Faltam 7b (visita à cidade, doação e lembrete
-  do evento de estrada), 7c (envelopes e caixas de classe) e 7d (aposentadoria).
+  Andamento: 7a (eventos de cidade e de estrada, com o que vale no próximo cenário) e 7b (visita à cidade, doação e lembrete do evento
+  de estrada) prontas. Faltam 7c (envelopes e caixas de classe) e 7d (aposentadoria).
 - [ ] **8. Ajustes**: o que incomodou nas partidas reais, e melhorar cartas de habilidade.
 - [ ] **9. Tela grande**: aproveitar a largura de tablet e computador em vez da coluna de 480 px no centro. Por exemplo, combate
   em colunas (turno e ordem de um lado, monstros do outro), campanha e ficha lado a lado. O layout do celular não muda.

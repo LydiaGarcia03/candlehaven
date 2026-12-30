@@ -53,6 +53,8 @@ export interface EndingApplied {
   campaignAfter: CampaignSnapshot
   /** The scenario's progress before, when there was one. */
   progressBefore?: ScenarioProgressRow
+  /** The visit to the city before this ending started a new one, when there was one. */
+  visitBefore?: CityVisit
   /** The reveals added, by syncId. */
   revealsAdded: string[]
   chests: string[]
@@ -93,9 +95,18 @@ export interface CampaignRow {
   prosperityMarks: number
   /** Gold given to the Great Oak sanctuary, in total. */
   donations: number
+  /** The visit to the city under way. Absent until the first ending applied. */
+  visit?: CityVisit
   notes: string
   createdAt: number
   updatedAt: number
+}
+
+/** Each scenario applied to the campaign starts a visit, named after its fight. */
+export interface CityVisit {
+  id: string
+  /** The scenario played before it. */
+  scenarioId: string
 }
 
 /** Something revealed in a campaign: "Abrimos este baú", a scenario unlocked, an achievement earned… */
@@ -121,6 +132,8 @@ export interface RevealRow {
 /** The option chosen on an event card, as stored: a reveal with what the table chose and what it changed. */
 export interface EventPlayRow extends Omit<RevealRow, 'applied'> {
   kind: 'eventOutcome'
+  /** The visit to the city it was read in, or right after (visitOf in city.ts). Absent in records from before visits were kept. */
+  visit?: string
   choices?: EventChoices
   applied?: EventApplied
 }
@@ -190,6 +203,10 @@ export interface CharacterRow {
   hand?: string[]
   /** The personal quest kept, by card ID. Only its owner sees it. */
   personalQuest?: string
+  /** The last visit in which this character donated to the sanctuary (visitOf in city.ts). */
+  donatedIn?: string
+  /** Blessing cards from donations, waiting for this character's next scenario. */
+  blessings?: number
   notes: string
   status: CharacterStatus
   createdAt: number

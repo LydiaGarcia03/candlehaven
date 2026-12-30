@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, openCampaign, updateCampaign } from '../../db/campaigns.ts'
 import { campaignEvents } from '../../db/events.ts'
-import { currentRun } from '../../db/runs.ts'
 import { getShare } from '../../db/sync-store.ts'
 import { useLiveStatus } from '../../sync/client.ts'
 import { MAX_REPUTATION, MIN_REPUTATION, nextLevelXp, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
@@ -21,7 +20,9 @@ import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { useFollowing } from '../share/following.ts'
 import { allWell, STATUS, statusLabel } from '../share/text.ts'
 import { eventSituation } from './event-text.ts'
+import { LinkBlock } from './LinkBlock.tsx'
 import { campaignSubtitle } from './text.ts'
+import { donorsLine, usePendingRun, useVisit } from './useVisit.ts'
 
 /** One campaign: fight under way or scenarios to play, characters, prosperity and reputation. */
 export function CampaignHome() {
@@ -29,10 +30,7 @@ export function CampaignHome() {
   const campaign = useLiveQuery(async () => (await getCampaign(campaignId)) ?? null, [campaignId])
   const counts = useLiveQuery(() => campaignCounts(campaignId), [campaignId])
   const characters = useLiveQuery(() => campaignCharacters(campaignId), [campaignId])
-  const run = useLiveQuery(async () => {
-    const current = await currentRun()
-    return current?.campaignId === campaignId && !current.applied ? current : null
-  }, [campaignId])
+  const run = usePendingRun(campaignId)
   const [options, setOptions] = useState(false)
   const following = useFollowing(campaignId)
   // Opening a campaign makes it the current one (Personagens follows it).
@@ -80,7 +78,10 @@ export function CampaignHome() {
           </Link>
         </HeroPanel>
       ) : (
-        <ScenariosBlock campaignId={campaignId} hero />
+        <>
+          <ScenariosBlock campaignId={campaignId} hero />
+          <CityBlock campaignId={campaignId} />
+        </>
       )}
 
       <Panel className="flex flex-col">
@@ -162,6 +163,14 @@ function ScenariosBlock({ campaignId, hero = false }: { campaignId: string; hero
   return <LinkBlock to={to} title="Cenários" line={line} />
 }
 
+/** "Na cidade", between two scenarios: what this visit still has, and what was done. */
+function CityBlock({ campaignId }: { campaignId: string }) {
+  const visit = useVisit(campaignId)
+  if (!visit?.played) return null
+  const event = !visit.city ? 'Falta o evento de cidade' : !visit.city.applied ? 'Falta aplicar o evento de cidade' : 'Evento de cidade resolvido'
+  return <LinkBlock to={`/campanha/${campaignId}/cidade`} title="Na cidade" line={[event, donorsLine(visit.donors)].filter(Boolean).join(' · ')} />
+}
+
 /** "Eventos": the way to read a card, and what is still open. */
 function EventsBlock({ campaignId }: { campaignId: string }) {
   const plays = useLiveQuery(() => campaignEvents(campaignId), [campaignId])
@@ -191,21 +200,6 @@ function ShareBlock({ campaignId }: { campaignId: string }) {
   if (share === undefined) return null
   const line = !share ? 'Só neste aparelho' : share.ended ? 'Cópia parada' : mine ? statusLabel(live) : STATUS.connecting
   return <LinkBlock to={`/campanha/${campaignId}/compartilhar`} title={share && !share.ended ? 'Compartilhada' : 'Compartilhar'} line={line} live={mine && allWell(live)} />
-}
-
-function LinkBlock({ to, title, line, live = false }: { to: string; title: string; line: string; live?: boolean }) {
-  return (
-    <Link to={to} className="flex min-h-touch items-center gap-3 rounded-base bg-surface px-4 py-3 text-ink">
-      <span className="min-w-0 flex-1">
-        <span className="block font-display text-name font-bold">{title}</span>
-        <span className={`block text-support ${live ? 'font-bold text-live' : 'text-ink-soft'}`}>{line}</span>
-      </span>
-      {live && <Candle state="strong" color="var(--color-live)" size="connection" />}
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <path d="M9 6l6 6-6 6" />
-      </svg>
-    </Link>
-  )
 }
 
 /**
