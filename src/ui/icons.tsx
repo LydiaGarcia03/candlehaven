@@ -55,6 +55,20 @@ export const PencilIcon = () => (
   </Icon>
 )
 
+/** A campaign, as in the bottom navigation. */
+export const FlagIcon = () => (
+  <Icon>
+    <path d="M6 21V4M6 4h11l-2 4 2 4H6" />
+  </Icon>
+)
+
+/** A fight outside the campaigns. */
+export const SwordsIcon = () => (
+  <Icon>
+    <path d="M5 4l14 14M19 4L5 18M4 15l5 5M20 15l-5 5" />
+  </Icon>
+)
+
 /** The character sheet. */
 export const PersonIcon = () => (
   <Icon>

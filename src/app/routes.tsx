@@ -54,6 +54,14 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/scenario/CombatScreen.tsx')).CombatScreen }),
           },
           {
+            path: 'combate/avulso',
+            lazy: async () => ({ Component: (await import('../features/scenario/OneOffCombat.tsx')).OneOffCombat }),
+          },
+          {
+            path: 'combate/campanha/:campaignId',
+            lazy: async () => ({ Component: (await import('../features/campaign/CampaignCombat.tsx')).CampaignCombat }),
+          },
+          {
             path: 'regras',
             lazy: async () => ({ Component: (await import('../features/reference/RulesScreen.tsx')).RulesLayout }),
             children: [

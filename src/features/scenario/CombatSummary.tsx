@@ -26,7 +26,7 @@ export function CombatSummary() {
         <h2 className="font-display text-hero-name font-bold">Resultado</h2>
         <ResultsList results={results} names={names} />
       </HeroPanel>
-      <p className="text-body">Cenário avulso: nada foi aplicado a uma campanha. Anote XP e ouro na ficha de cada personagem.</p>
+      <p className="text-body">Combate avulso: XP, ouro e recompensas não vão para as fichas nem para as campanhas.</p>
       <Button variant="secondary" onClick={() => void undo(run.id)}>
         Desfazer o encerramento
       </Button>

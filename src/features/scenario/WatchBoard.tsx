@@ -19,6 +19,7 @@ import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
 import { monsterLabel, rankLabel, statLines, statsFor } from './content.ts'
+import { FightPlace } from './FightPlace.tsx'
 import { useKeepScreenOn } from './device.ts'
 import { HappenedPanel } from './Happened.tsx'
 import { HeroSheet } from './HeroSheet.tsx'
@@ -91,7 +92,7 @@ export function WatchBoard() {
 }
 
 function WatchFrame({ title, children }: { title: string; children: ReactNode }) {
-  const { state } = useCombat()
+  const { run, state } = useCombat()
   const [sheet, setSheet] = useState(false)
   return (
     <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-3 px-screen pt-4 pb-4">
@@ -99,6 +100,7 @@ function WatchFrame({ title, children }: { title: string; children: ReactNode })
         <button type="button" className="min-w-min flex-1 text-left" onClick={() => setSheet(true)} aria-haspopup="dialog">
           <h1 className="font-display text-title font-medium break-words">{title}</h1>
           <p className="text-support text-ink-soft">Cenário {state.scenarioId}, você está acompanhando</p>
+          <FightPlace campaignId={run.campaignId} />
         </button>
         <div className="flex shrink-0 gap-2">
           <ConnectionCandle />

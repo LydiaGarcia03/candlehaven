@@ -165,6 +165,11 @@ export async function createCharacter(campaignId: string, input: NewCharacter, d
   })
 }
 
+/** Whether any campaign on this device has someone to play with. */
+export async function hasActiveCharacters(db: CandlehavenDb = defaultDb): Promise<boolean> {
+  return (await db.characters.filter((c) => c.status === 'active').first()) !== undefined
+}
+
 export async function campaignCharacters(campaignId: string, status: CharacterRow['status'] = 'active', db: CandlehavenDb = defaultDb): Promise<CharacterRow[]> {
   return (await db.characters.where('[campaignId+status]').equals([campaignId, status]).toArray()).sort((a, b) => a.createdAt - b.createdAt)
 }

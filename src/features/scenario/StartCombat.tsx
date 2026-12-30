@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { addCampaignReveal, campaignCharacters, getCampaign } from '../../db/campaigns.ts'
+import { addCampaignReveal, campaignCharacters, getCampaign, hasActiveCharacters } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
 import { startRun } from '../../db/runs.ts'
 import type { RevealRef } from '../../reveal/index.ts'
@@ -23,7 +23,10 @@ import { ORIGIN_BY_NUMBER } from '../campaign/scenarios.ts'
 import { EquipSheet } from '../character/EquipSheet.tsx'
 import { slotLookup } from '../character/items.ts'
 import { AskHealth } from './AskHealth.tsx'
+import { BorrowHero } from './BorrowHero.tsx'
+import { borrowedLine, type BorrowedHero } from './borrowed.ts'
 import { heroMaxHp, roomMonsters, runDiscoveries, scenarioRooms, useGate, type UnknownHealth } from './content.ts'
+import { PlaceBar } from './FightPlace.tsx'
 import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
 import { Stepper } from './Stepper.tsx'
 
@@ -35,22 +38,25 @@ interface HeroDraft {
   name: string
   level: number
   items?: string[]
+  /** One-off fights: brought from a campaign, just as it is there. */
+  borrowed?: BorrowedHero
 }
 
 const MAX_HEROES = 4
 
 /**
  * Set up a fight: scenario, heroes, difficulty and mode. Without a campaign it is a one-off scenario, whose
- * discoveries count only for it. With one, the heroes are the campaign's characters, the scenarios are those
+ * discoveries count only for it; it may borrow characters from the campaigns. With one, the heroes are the campaign's characters, the scenarios are those
  * to play, and a scenario unlocked by number is recorded in the campaign.
  */
-export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
+export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?: string; fromCampaign?: boolean } = {}) {
   const navigate = useNavigate()
   const [reveals, setReveals] = useState<RevealRef[]>([])
   const localGate = useGate(useMemo(() => runDiscoveries(reveals), [reveals]))
   const campaignScenarios = useCampaignScenarios(campaignId ?? '')
   const campaign = useLiveQuery(async () => (campaignId ? ((await getCampaign(campaignId)) ?? null) : null), [campaignId])
   const characters = useLiveQuery(async (): Promise<CharacterRow[]> => (campaignId ? campaignCharacters(campaignId) : []), [campaignId])
+  const hasCharacters = useLiveQuery(() => hasActiveCharacters()) ?? false
   const gate = campaignId ? campaignScenarios?.gate : localGate
   const [pickedScenario, setScenarioId] = useState<string>()
   const [drafts, setDrafts] = useState<HeroDraft[]>([])
@@ -60,6 +66,7 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
   const [mode, setMode] = useState<CombatMode>('tracking')
   const [levelOverride, setLevelOverride] = useState<number>()
   const [asking, setAsking] = useState<'number' | { reveal: string } | undefined>()
+  const [borrowing, setBorrowing] = useState(false)
   const [notice, setNotice] = useState<string>()
   const [equipping, setEquipping] = useState<string>()
   const [pending, setPending] = useState<{ state: CombatState; unknown: UnknownHealth[] }>()
@@ -109,10 +116,10 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
         classId: h.classId,
         name: h.name.trim() || h.classId,
         level: h.level,
-        maxHp: heroMaxHp(gate, h.classId, h.level) ?? 1,
+        maxHp: h.borrowed?.maxHp ?? heroMaxHp(gate, h.classId, h.level) ?? 1,
         ...(h.items ? { items: h.items } : {}),
       })),
-      reveals,
+      reveals: [...reveals, ...heroes.flatMap((h) => h.borrowed?.reveals ?? [])],
     })
     const ctx = { level, solo, characterCount: heroes.length }
     const unknown: UnknownHealth[] = []
@@ -148,13 +155,9 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
   return (
     <Screen
       title="Começar combate"
-      subtitle={
-        campaign
-          ? `${campaign.name} · o que for descoberto vale para a campanha`
-          : 'Cenário avulso: o que for descoberto vale só para esta partida.'
-      }
-      {...(campaignId ? { back: { to: `/campanha/${campaignId}`, label: 'Voltar à campanha' } } : {})}
+      {...(campaignId && fromCampaign ? { back: { to: `/campanha/${campaignId}`, label: 'Voltar à campanha' } } : {})}
     >
+      <PlaceBar campaignName={campaign?.name} />
       <Panel className="flex flex-col gap-3">
         <h2 className="text-strong font-bold">Cenário</h2>
         {scenarios.length === 0 ? (
@@ -207,8 +210,19 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
       ) : (
         <Panel className="flex flex-col gap-3">
           <h2 className="text-strong font-bold">Heróis</h2>
-          {drafts.length === 0 && <p className="text-body text-ink-soft">Nenhum herói ainda. Escolha a classe do primeiro.</p>}
-          {drafts.map((hero, index) => (
+          {drafts.length === 0 && <p className="text-body text-ink-soft">Nenhum herói ainda.</p>}
+          {drafts.map((hero, index) => hero.borrowed ? (
+            <div key={index} className="flex items-center gap-2 rounded-base bg-ground py-2 pr-1 pl-3">
+              <p className="min-w-0 flex-1">
+                <span className="block text-strong font-bold break-words">{hero.name}</span>
+                <span className="block text-support text-ink-soft">{borrowedLine(hero.borrowed)}</span>
+                <span className="block text-support break-words text-ink-soft">De {hero.borrowed.campaignName}</span>
+              </p>
+              <IconButton aria-label={`Tirar ${hero.name}`} className="text-ink-soft" onClick={() => setDrafts((list) => list.filter((_, i) => i !== index))}>
+                <TrashIcon />
+              </IconButton>
+            </div>
+          ) : (
             <div key={index} className="flex flex-col gap-2 rounded-base bg-ground p-3">
               <div className="flex items-end gap-2">
                 <label className="flex min-w-0 flex-1 flex-col gap-1">
@@ -228,7 +242,12 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
           ))}
           {drafts.length < MAX_HEROES && (
             <div className="flex flex-col gap-2">
-              <p className="text-support text-ink-soft">Adicionar herói:</p>
+              {hasCharacters && (
+                <Button tone="ink" onClick={() => setBorrowing(true)}>
+                  Usar personagem das campanhas
+                </Button>
+              )}
+              <p className="text-support text-ink-soft">{hasCharacters ? 'Ou um herói novo, pela classe:' : 'Adicionar herói, pela classe:'}</p>
               <div className="grid grid-cols-2 gap-2">
                 {classes
                   .filter((c) => !drafts.some((h) => h.classId === c.name))
@@ -275,11 +294,19 @@ export function StartCombat({ campaignId }: { campaignId?: string } = {}) {
 
       <div className="mt-auto pt-2">
         <Button main disabled={!ready} onClick={() => build()}>
-          {heroes.length === 0 ? 'Adicione um herói' : campaignId ? `Começar o cenário ${scenarioId}` : 'Começar combate'}
+          {heroes.length === 0 ? 'Adicione um herói' : campaignId ? `Começar o cenário ${scenarioId}` : 'Começar combate avulso'}
         </Button>
       </div>
 
       {equipped && <EquipSheet character={equipped} gate={gate} onClose={() => setEquipping(undefined)} />}
+      {borrowing && (
+        <BorrowHero
+          taken={drafts}
+          full={drafts.length >= MAX_HEROES}
+          onPick={(h) => setDrafts((list) => [...list, { characterId: h.characterId, classId: h.classId, name: h.name, level: h.level, items: h.items, borrowed: h }])}
+          onClose={() => setBorrowing(false)}
+        />
+      )}
       {asking === 'number' && (
         <NumberPad title="Liberar cenário" maxDigits={3} confirmLabel={(n) => `Cenário ${n}`} onClose={() => setAsking(undefined)} onConfirm={pickNumber} />
       )}

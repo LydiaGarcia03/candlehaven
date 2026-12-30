@@ -7,7 +7,7 @@ import { currentRun } from '../../db/runs.ts'
 
 /** Uses only starting content: scenario 1 and a starting class. */
 function renderCombat() {
-  const router = createMemoryRouter(routes, { initialEntries: ['/combate'] })
+  const router = createMemoryRouter(routes, { initialEntries: ['/combate/avulso'] })
   render(<RouterProvider router={router} />)
   return router
 }
@@ -28,7 +28,7 @@ describe('an attack in "com cálculo"', () => {
     renderCombat()
     fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Com cálculo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Começar combate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate avulso' }))
 
     fireEvent.click(await screen.findByRole('button', { name: /Carta da iniciativa/ }))
     await typeOnPad('10', /Iniciativa 10/)
@@ -92,7 +92,7 @@ describe('a fight in "só marcação"', () => {
     renderCombat()
     fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Tecelã Arcana' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Começar combate' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate avulso' }))
 
     // The first room is open: its monsters wait for their initiative.
     expect(await screen.findByRole('heading', { name: 'Rodada 1' })).toBeInTheDocument()

@@ -167,9 +167,15 @@ Heróis que não estão no turno encolhem para uma linha com nome, iniciativa e 
 No bloco do turno, ao lado do nome, o ícone de pessoa abre a ficha e ⋯ abre as opções; embaixo, só XP e moedas e condições ativas. Não há
 botão de atacar. O título do grupo de monstros traz, por tipo em jogo, ataque, escudo e retaliação ("Elite: Ataque 3, Escudo 1"). Fora do turno, a ficha abre por "Ver ficha e cartas", no painel do herói.
 
+**Combate sem partida em andamento**: "Onde vai ser?". A campanha mais recente em destaque com "Iniciar combate"; as outras em blocos `surface`;
+embaixo, "Combate avulso" com "Montar combate avulso". Campanha que a pessoa só acompanha não oferece começar. Sem campanha, o avulso é o destaque.
+Ao montar, uma faixa com contorno diz onde vai ser e se vale para a campanha ou só para a partida, com "Trocar". Durante o combate, a bandeira com o
+nome da campanha, ou as espadas com "Combate avulso", fica abaixo do cenário. No avulso, "Usar personagem das campanhas" abre a lista por campanha:
+o herói vai com nível, itens e cartas da ficha, e nada do combate volta para ela.
+
 **Ficha no combate**: painel alto por cima da luta, só para consultar. Três passos, cada um com o próprio voltar; ✕ fecha tudo.
 1. Ficha: nível, XP, vida, cartas na mão, ouro, itens levados, vantagens adicionais marcadas e missão pessoal, com "Segure para ver".
-2. Cartas da mão, por iniciativa: número, nome e o resumo das duas metades. Em cenário avulso, as cartas de nível 1 e X da classe.
+2. Cartas da mão, por iniciativa: número, nome e o resumo das duas metades. Herói novo de combate avulso: as cartas de nível 1 e X da classe.
 3. Uma carta por vez, como a impressa: metade de cima, iniciativa no meio, metade de baixo, borda na cor da classe. Deslizar passa para a próxima;
    os números embaixo pulam para a carta. As cartas só lembram: não se escolhe nem se gasta carta aqui.
 

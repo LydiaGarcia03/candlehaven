@@ -98,7 +98,7 @@ Installs on the phone and works without internet. Data lives on the device, with
 ### And also
 
 - 📖 **Rules at hand** — a quick reference, searchable from inside a fight, that starts with the conditions in play.
-- 🎯 **One-off scenarios** — play a single scenario without touching the campaign.
+- 🎯 **One-off scenarios** — play a single scenario, with new heroes or your campaign characters, without touching the campaign.
 - 🔤 **Readable for everyone** — four fonts, one of them designed for low vision, and three text sizes.
 - ↩️ **Undo** — for the tap that hit the wrong enemy.
 

@@ -6,6 +6,7 @@ import { StickyFooter } from '../../ui/StickyFooter.tsx'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
+import { FightPlace } from './FightPlace.tsx'
 import { HappenedLine } from './Happened.tsx'
 import { RulesButton } from './RulesSheet.tsx'
 import { ScenarioSheet } from './ScenarioSheet.tsx'
@@ -42,6 +43,7 @@ export function CombatFrame({ title, children, footer }: { title?: string; child
               Cenário {state.scenarioId}
               {scenario.locked ? '' : `, ${scenario.content.name}`}, nível {state.level}
             </p>
+            <FightPlace campaignId={run.campaignId} />
           </button>
           <div className="flex shrink-0 gap-2">
             {shared && <ConnectionCandle />}

@@ -1,8 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { campaignCounts, createCampaign, listCampaigns } from '../../db/campaigns.ts'
-import { prosperityLevel } from '../../rules/campaign.ts'
+import { createCampaign } from '../../db/campaigns.ts'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { HeroPanel } from '../../ui/Panel.tsx'
@@ -10,32 +9,11 @@ import { RoundLink, Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { PasteInvite } from '../share/PasteInvite.tsx'
 import { SettingsIcon } from './icons.tsx'
-import { countLabel } from './text.ts'
-
-interface CampaignSummary {
-  id: string
-  name: string
-  line: string
-}
-
-async function summaries(): Promise<CampaignSummary[]> {
-  const campaigns = await listCampaigns()
-  return Promise.all(
-    campaigns.map(async (c) => {
-      const { characters, won } = await campaignCounts(c.id)
-      const line = [
-        countLabel(characters, 'personagem', 'personagens'),
-        `prosperidade ${prosperityLevel(c.prosperityMarks)}`,
-        countLabel(won, 'cenário vencido', 'cenários vencidos'),
-      ].join(' · ')
-      return { id: c.id, name: c.name, line }
-    }),
-  )
-}
+import { campaignSummaries } from './summaries.ts'
 
 /** Every campaign on this device; the most recent one in the highlight. */
 export function CampaignList() {
-  const campaigns = useLiveQuery(summaries)
+  const campaigns = useLiveQuery(campaignSummaries)
   const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState(false)
 
