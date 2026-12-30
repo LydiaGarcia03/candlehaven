@@ -101,6 +101,17 @@
   --animate-none: none;
 }
 
+/* The widest condition name ("Imobilizar") at the `small` size, in each font: the narrowest its tile may be. */
+:root {
+  --tile-name: 4.25em;
+}
+:root[data-font='classic'] {
+  --tile-name: 4.5em;
+}
+:root[data-font='legible'] {
+  --tile-name: 4.9em;
+}
+
 /* "Fonte" setting: changes display and body together. */
 :root[data-font='classic'] {
   --font-display: 'Alegreya', serif;

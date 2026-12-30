@@ -27,6 +27,9 @@ que a fonte de dados (Gloomhaven Secretariat); depois dele, as cartas do Bruto e
 | `heal` | Curar | `jump` / `fly` | Salto / Voo |
 | `target` | Adicionar alvo | `refreshItem` | Renovar item |
 
+Nos atributos dos monstros, `target` 2 é "Alvos 2" (quantos o ataque atinge) e `range` dentro ou logo depois de `retaliate` é o alcance da retaliação.
+`game.custom.advantage` é "Ataques com Vantagem" e `game.custom.disadvantage` é "Atacantes ganham Desvantagem".
+
 Classes iniciais: Bruto (`brute`), Engenhoqueiro (`tinkerer`), Tecelã Arcana (`spellweaver`), Malandra (`scoundrel`),
 Coração de Pedra (`cragheart`), Ladra de Mentes (`mindthief`). Monstros do cenário 1: Guarda Bandido (`bandit-guard`),
 Arqueira Bandida (`bandit-archer`) e Ossos Vivos (`living-bones`).
@@ -148,6 +151,8 @@ se as duas forem adicionais, siga comprando e some tudo. Com desvantagem, ignore
 - XP vem das ações, não de matar monstros.
 
 **Fim do cenário**: cumprida a condição de vitória ou derrota, joga-se o resto da rodada antes de encerrar (manual, pág. 33).
+Com todos os heróis fora (exaustos ou com 0 de vida) e monstros em jogo, o app encerra com derrota ao passar o turno do último deles: no resto da
+rodada só agiriam monstros sem alvo. Sem monstros em jogo, o objetivo pode ter sido cumprido: quem decide é a mesa.
 XP e ouro obtidos ficam, mesmo na derrota. XP bônus, recompensas e marcas de objetivo de batalha,
 só na vitória. Moedas não coletadas são perdidas.
 - Herói exausto também recebe tudo se o grupo vencer: XP, ouro, recompensas e objetivo de batalha (pesquisado: Dized).

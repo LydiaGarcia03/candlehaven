@@ -221,6 +221,20 @@ export function currentTurn(state: CombatState): CombatTurn | undefined {
   return order.find((t) => t.id === state.activeTurn) ?? order.find((t) => !state.acted.includes(t.id) && hasFighters(t))
 }
 
+/**
+ * Every hero is out (exhausted, or at 0), with no turn of theirs still to come this round, and monsters are left: the scenario
+ * is lost (docs/regras.md, "Fim do cenário"). With no monster left the objective may have been met: the table decides.
+ */
+function isLost(state: CombatState): boolean {
+  const party = heroes(state)
+  return (
+    party.length > 0 &&
+    party.every((h) => h.exhausted || h.hp <= 0) &&
+    monsters(state).some((m) => !isDefeated(m)) &&
+    !roundOrder(state).some((t) => t.kind === 'hero' && !state.acted.includes(t.id))
+  )
+}
+
 /** Everyone whose initiative is still missing for the round. */
 export function missingInitiatives(state: CombatState): string[] {
   const missingHeroes = heroes(state)
@@ -341,21 +355,25 @@ export function startTurns(state: CombatState): CombatState {
 
 /**
  * Ends the current turn: the defeated leave and the expiring conditions of whoever acted count down. After the last turn comes the
- * cleanup: elements wane, the round advances and initiatives are asked again.
+ * cleanup: elements wane, the round advances and initiatives are asked again. With every hero out it ends the scenario in defeat,
+ * keeping the fight as it was, so that reopening goes back to this turn.
  */
 export function endTurn(state: CombatState): CombatState {
+  if (state.phase !== 'turns') return state
+  // None when the last one to act left in the middle of their turn: only the round is left to end.
   const turn = currentTurn(state)
-  if (!turn) return state
-  const keys =
-    turn.kind === 'hero'
+  const keys = !turn
+    ? []
+    : turn.kind === 'hero'
       ? [turn.hero.key, ...turn.summons.filter((s) => s.summonedRound < state.round).map((s) => s.key)]
       : turn.standees.map((m) => m.key)
   const afterTurn: CombatState = withoutDefeated({
     ...state,
-    acted: [...state.acted, turn.id],
+    acted: turn ? [...state.acted, turn.id] : state.acted,
     activeTurn: undefined,
     figures: state.figures.map((f) => (keys.includes(f.key) ? { ...f, conditions: endConditionTurn(f.conditions) } : f)),
   })
+  if (isLost(afterTurn)) return endScenario(turn ? { ...state, activeTurn: turn.id } : state, 'defeat')
   const next = currentTurn(afterTurn)
   return next ? { ...afterTurn, activeTurn: next.id } : endRound(afterTurn)
 }

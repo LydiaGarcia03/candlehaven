@@ -100,6 +100,8 @@ export function endingPlan(run: RunRow, gate: Gate, view: EndingView, listedBefo
   ].map(supplyItem)
   const listed = new Set(listedBefore)
   const entering = [
+    // A one-off fight may be of a scenario the campaign did not have yet.
+    ...(run.campaignId === undefined ? [run.state.scenarioId] : []),
     ...(rewards ? [...rewards.unlocks, ...rewards.links] : []),
     ...ending.scenarios,
     ...chests.flatMap((c) => chestGains(c.rewards).scenarios),

@@ -87,6 +87,29 @@ describe('applying the end of a scenario', () => {
     expect((await campaignDiscoveries(campaign, db)).completedScenarios).toEqual([])
   })
 
+  it('a one-off fight goes to a campaign only when told, bringing its scenario along, and back', async () => {
+    const { db, campaign, ana, plan, row } = await table()
+    const heroes = [{ characterId: ana, classId: 'brute', name: 'Ana', level: 1, maxHp: 10 }]
+    const run = await startRun(createCombat({ scenarioId: '50', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes }), undefined, db)
+    await act(run, 'fim', (s) => endScenario(s, 'victory'), db)
+    const own: EndingPlan = { ...plan, characters: [plan.characters[0]!], chests: [], newScenarios: ['50', '30'] }
+    expect(await applyEnding(run, own, db)).toBeUndefined()
+    expect(await row(ana)).toMatchObject({ gold: 30, xp: 0 })
+
+    expect(await applyEnding(run, { ...own, into: campaign }, db)).toMatchObject({ campaignId: campaign })
+    expect(await row(ana)).toMatchObject({ gold: 40, xp: 50 })
+    const found = await campaignDiscoveries(campaign, db)
+    expect(found.completedScenarios).toEqual(['50'])
+    expect(found.reveals).toContainEqual({ kind: 'scenario', id: '50' })
+    // Not one of the campaign's fights: a shared campaign does not send it.
+    expect((await db.runs.get(run))?.campaignId).toBeUndefined()
+
+    expect(await undoEnding(run, db)).toBe(true)
+    expect(await row(ana)).toMatchObject({ gold: 30, xp: 0 })
+    expect(await db.reveals.count()).toBe(0)
+    expect((await db.runs.get(run))?.applied).toBeUndefined()
+  })
+
   it('keeps the choices, and a fight still to apply comes back after another one', async () => {
     const { db, campaign, run } = await table()
     await chooseEnding(run, (c) => ({ marks: { ...c.marks, 'hero-1': 2 } }), db)

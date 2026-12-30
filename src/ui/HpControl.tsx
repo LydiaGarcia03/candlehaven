@@ -10,17 +10,32 @@ export interface HpControlProps {
   name: string
   /**
    * `turn`: the figure whose turn it is (60 px buttons, big number). `block`: any other block.
-   * `row`: one line, for figures whose turn it is not ("4 de 6" between outlined 48 px buttons).
+   * `row`: one line, for figures whose turn it is not ("4 / 6" between outlined 48 px buttons).
+   * `sheet`: the figure's menu (60 px buttons).
    */
-  size?: 'turn' | 'block' | 'row'
+  size?: keyof typeof SIZES | 'row'
   /** Shown at 0 health, e.g. "Exausto" or "Derrotado" buttons. The number stays visible. */
   atZero?: ReactNode
 }
 
+const SIZES = {
+  turn: { button: 'size-hp-button', value: 'text-hp-turn', max: 'text-name' },
+  sheet: { button: 'size-hp-button', value: 'text-reveal', max: 'text-main' },
+  block: { button: 'size-touch', value: 'text-hp', max: 'text-strong' },
+} as const
+
+/** "/ 10", read aloud as "de 10". */
+function Max({ value, className }: { value: number; className: string }) {
+  return (
+    <span className={`${className} whitespace-nowrap`}>
+      <span aria-hidden="true"> / {value}</span>
+      <span className="sr-only"> de {value}</span>
+    </span>
+  )
+}
+
 /** − on the left, the health, + on the right. */
 export function HpControl({ value, max, onChange, name, size = 'block', atZero }: HpControlProps) {
-  const turn = size === 'turn'
-  const button = `${turn ? 'size-hp-button' : 'size-touch'} shrink-0 rounded-full bg-ground text-ink flex items-center justify-center disabled:opacity-40 no-callout`
   if (size === 'row') {
     const outlined = 'size-touch shrink-0 rounded-full border-2 border-outline text-ink flex items-center justify-center disabled:opacity-40 no-callout'
     return (
@@ -31,7 +46,7 @@ export function HpControl({ value, max, onChange, name, size = 'block', atZero }
         <p className="min-w-14 text-center font-display font-bold whitespace-nowrap" aria-live="polite">
           <span className="sr-only">{`Vida de ${name}: `}</span>
           <span className="text-name tabular-nums">{value}</span>
-          <span className="text-support"> de {max}</span>
+          <Max value={max} className="text-support" />
         </p>
         <PressButton className={outlined} label={`Somar 1 de vida a ${name}`} disabled={value >= max} onPress={() => onChange(1)}>
           <PlusIcon />
@@ -39,6 +54,8 @@ export function HpControl({ value, max, onChange, name, size = 'block', atZero }
       </div>
     )
   }
+  const look = SIZES[size]
+  const button = `${look.button} shrink-0 rounded-full bg-ground text-ink flex items-center justify-center disabled:opacity-40 no-callout`
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
@@ -47,10 +64,10 @@ export function HpControl({ value, max, onChange, name, size = 'block', atZero }
         </PressButton>
         <p className="flex items-baseline gap-2 font-display font-bold" aria-live="polite">
           <span className="sr-only">{`Vida de ${name}: `}</span>
-          <span key={value} className={`${turn ? 'text-hp-turn' : 'text-hp'} tabular-nums`}>
+          <span key={value} className={`${look.value} tabular-nums`}>
             {value}
           </span>
-          <span className={turn ? 'text-name' : 'text-strong'}>de {max}</span>
+          <Max value={max} className={look.max} />
         </p>
         <PressButton className={button} label={`Somar 1 de vida a ${name}`} disabled={value >= max} onPress={() => onChange(1)}>
           <PlusIcon />

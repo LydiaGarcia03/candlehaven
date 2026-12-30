@@ -70,8 +70,38 @@ describe('the combat tab without a fight', () => {
     expect(run.state.figures[0]).toMatchObject({ kind: 'hero', characterId: hero, name: 'Bruna', level: 1, items: ['1'] })
     await act(run.id, 'XP', (s) => changeHeroTally(s, 'hero-1', 'xp', 5))
     await act(run.id, 'Fim', (s) => endScenario(s, 'victory'))
-    expect(await screen.findByText(/não vão para as fichas nem para as campanhas/)).toBeInTheDocument()
+    expect(await screen.findByText(/se não aplicar, nada muda nas fichas nem na campanha/)).toBeInTheDocument()
     expect(await stored()).toBe(before)
+
+    // Applying is up to the table: same ending as a campaign fight, and it can be taken back.
+    await tap('button', 'Aplicar a Mesa de sexta')
+    await tap('button', 'Não aplicar')
+    await tap('button', 'Aplicar a Mesa de sexta')
+    await tap('button', 'Ver recompensas')
+    expect(await stored()).toBe(before)
+    await tap('button', 'Aplicar à campanha')
+    expect(await screen.findByRole('heading', { name: 'Campanha atualizada' })).toBeInTheDocument()
+    const { campaignId } = (await db.characters.get(hero))!
+    expect((await db.characters.get(hero))!.xp).toBeGreaterThanOrEqual(25)
+    expect(await db.scenarioProgress.get([campaignId, '1'])).toMatchObject({ status: 'completed' })
+    // The fight itself stays out of the campaign.
+    expect((await currentRun())?.campaignId).toBeUndefined()
+
+    await tap('button', 'Desfazer: não aplicar')
+    expect(await screen.findByRole('button', { name: 'Aplicar a Mesa de sexta' })).toBeInTheDocument()
+    expect((await db.characters.get(hero))!.xp).toBe(20)
+    expect(await db.scenarioProgress.count()).toBe(0)
+  })
+
+  it('without campaign characters there is nothing to apply', async () => {
+    await campaignWithBrute()
+    open('/combate/avulso')
+    await tap('button', 'Bruto')
+    await tap('button', 'Começar combate avulso')
+    await screen.findByRole('button', { name: /^Rodada 1/ })
+    await act((await currentRun())!.id, 'Fim', (s) => endScenario(s, 'defeat'))
+    expect(await screen.findByText(/não vão para as fichas nem para as campanhas/)).toBeInTheDocument()
+    expect(screen.queryByText('Aplicar a uma campanha?')).toBeNull()
   })
 
   it('lets only this fight know what the campaign had revealed', async () => {

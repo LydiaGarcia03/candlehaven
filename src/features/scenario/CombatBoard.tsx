@@ -32,12 +32,13 @@ import { usePress } from '../../ui/usePress.ts'
 import { CombatFrame } from './CombatFrame.tsx'
 import { useCombat } from './combat-context.ts'
 import { ConditionSheet } from './ConditionSheet.tsx'
-import { figureName, groupStats, monsterLabel } from './content.ts'
+import { figureName, groupStats, monsterLabel, rankLabel } from './content.ts'
 import { useHpBuzz, useKeepScreenOn } from './device.ts'
 import { AttackSheet, type LastAttack } from './AttackSheet.tsx'
 import { FigureSheet } from './FigureSheet.tsx'
 import { HeroSheet } from './HeroSheet.tsx'
 import { RulesSheet } from './RulesSheet.tsx'
+import { StatMark } from './StatMark.tsx'
 import { useTapHp } from './tap-hp.ts'
 
 type Open = { kind: 'figure'; key: string } | { kind: 'character'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
@@ -55,6 +56,7 @@ export function CombatBoard() {
   const waiting = order.filter((t) => t.id !== turn?.id && !state.acted.includes(t.id))
   const done = order.filter((t) => t.id !== turn?.id && state.acted.includes(t.id))
   const lastTurn = !waiting.some(hasFighters)
+  const lost = endTurn(state).phase === 'ended'
   const turnName = turn ? (turn.kind === 'hero' ? turn.hero.name : monsterLabel(gate, turn.id)) : ''
 
   const figure = open ? state.figures.find((f) => f.key === open.key) : undefined
@@ -79,8 +81,17 @@ export function CombatBoard() {
             ))}
           </div>
           {/* Someone else may have just ended this same turn: then this tap changes nothing. */}
-          <Button main tone="ink" disabled={!turn} onClick={() => act(lastTurn ? `Fim da rodada ${state.round}` : `Fim do turno de ${turnName}`, (s) => (s.round === state.round && currentTurn(s)?.id === turn?.id ? endTurn(s) : s))}>
-            {lastTurn ? 'Encerrar rodada' : `Encerrar turno de ${turnName}`}
+          <Button
+            main
+            tone="ink"
+            onClick={() =>
+              act(
+                (_, after) => (after.phase === 'ended' ? 'Derrota' : lastTurn ? `Fim da rodada ${state.round}` : `Fim do turno de ${turnName}`),
+                (s) => (s.round === state.round && currentTurn(s)?.id === turn?.id ? endTurn(s) : s),
+              )
+            }
+          >
+            {lost ? 'Encerrar com derrota' : lastTurn ? 'Encerrar rodada' : `Encerrar turno de ${turnName}`}
           </Button>
         </>
       }
@@ -97,7 +108,8 @@ export function CombatBoard() {
         <FigureSheet
           figure={figure}
           onClose={() => setOpen(undefined)}
-          onCharacter={() => setOpen({ kind: 'character', key: figure.key })}
+          // The block of the hero whose turn it is has this button already.
+          onCharacter={turn?.kind === 'hero' && turn.hero.key === figure.key ? undefined : () => setOpen({ kind: 'character', key: figure.key })}
           onAttack={() => setOpen({ kind: 'attack', key: figure.key })}
         />
       )}
@@ -319,11 +331,16 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
         />
       )}
       {stats.length > 0 && (
-        <p className={`-mt-2 flex flex-wrap gap-x-3 text-support ${current ? '' : 'text-ink-soft'}`}>
-          {stats.map((line) => (
-            <span key={line}>{line}</span>
+        <ul className={`-mt-2 flex flex-wrap gap-x-5 gap-y-1 text-support ${current ? '' : 'text-ink-soft'}`}>
+          {stats.map(({ rank, values }) => (
+            <li key={rank} className="flex flex-wrap items-center gap-x-3">
+              {rankLabel(rank)}
+              {values.map((v) => (
+                <StatMark key={v.id} stat={v} />
+              ))}
+            </li>
           ))}
-        </p>
+        </ul>
       )}
       <div className="grid grid-cols-2 gap-2">
         {turn.standees.map((m) => (

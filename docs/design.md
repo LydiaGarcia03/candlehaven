@@ -120,7 +120,7 @@ const y = TOP[state]
 
 **`HeroPanel`**: fundo `accent`, texto `on-accent`, `--radius-hero`. **`Panel`**: fundo `surface`, raio 6 px.
 
-**`HpControl`**: − à esquerda, número, + à direita. Botões redondos cor `ground`. Segurar repete a ação.
+**`HpControl`**: − à esquerda, vida e máximo ("8 / 10"), + à direita. Botões redondos cor `ground`. Segurar repete a ação.
 Em 0, o número continua visível e o bloco oferece "Exausto" ou "Derrotado".
 
 **`FoeTile`**: grade de 2 por linha, todos do mesmo tamanho, com ou sem condição. Fundo `ink` (normal) ou `elite` (elite), texto `on-accent`. Mostra "Elite 2" ou "Normal 4" e a
@@ -135,6 +135,11 @@ mudam de lugar debaixo do dedo.
 **`ConditionIcon`**: símbolo e cor da condição no jogo (`--color-cond-*`), sem o losango, num quadrado de raio 6 px. Símbolo em `ink`; em Abençoar e
 Fortalecer, `on-accent`, pelo contraste. O nome vai sempre no `aria-label` ou ao lado. **`ConditionRow`**: símbolos de 38 px com área de toque de
 48 px, alinhados à esquerda do bloco e em quantas linhas precisar. Toque abre a explicação, com o botão de remover.
+
+**`StatIcon`**: símbolo do jogo para cada atributo de monstro, na cor do texto, sem o nome escrito (só no leitor de tela). Uma faixa de símbolos de 26 px com o
+número ao lado; o alcance de Retaliar vem depois dele, menor. Embaixo, o que não tem número: Voo, as condições que o ataque aplica e os efeitos da carta.
+
+**`ConditionTiles`**: as 10 condições, símbolo de 38 px em cima e nome embaixo, 5 por linha (menos quando a letra é grande). Ligada: preenchida com `ink`.
 
 **`Button`**: principal (fundo `accent` ou `ink`), secundário (contorno `outline` de 2 px), texto (cor `accent`, sem fundo).
 
@@ -160,18 +165,18 @@ Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-
 2. Figura do turno em `HeroPanel`: nome, iniciativa, vida, XP e moedas lado a lado e, abaixo, as condições.
 3. Os próximos na ordem de iniciativa, em `Panel`. Quem já jogou vai para o fim, mais apagado.
 4. Seis velas dos elementos.
-5. "Encerrar turno do Bruto". No último turno, vira "Encerrar rodada".
+5. "Encerrar turno do Bruto". No último turno, vira "Encerrar rodada". Com todos os heróis fora, "Encerrar com derrota".
 
 A lista rola; velas e botão ficam fixos embaixo, separados da lista por uma linha `line`. Antes de cada rodada, uma tela pede a iniciativa de cada figura.
 Heróis que não estão no turno encolhem para uma linha com nome, iniciativa e vida; tocar no nome abre o painel do herói.
 No bloco do turno, ao lado do nome, o ícone de pessoa abre a ficha e ⋯ abre as opções; embaixo, só XP e moedas e condições ativas. Não há
-botão de atacar. O título do grupo de monstros traz, por tipo em jogo, ataque, escudo e retaliação ("Elite: Ataque 3, Escudo 1"). Fora do turno, a ficha abre por "Ver ficha e cartas", no painel do herói.
+botão de atacar. O título do grupo de monstros traz, por tipo em jogo, ataque, escudo e retaliação, em símbolos de 20 px com o número. Fora do turno, o ícone de pessoa fica no topo do menu do herói.
 
 **Combate sem partida em andamento**: "Onde vai ser?". A campanha mais recente em destaque com "Iniciar combate"; as outras em blocos `surface`;
 embaixo, "Combate avulso" com "Montar combate avulso". Campanha que a pessoa só acompanha não oferece começar. Sem campanha, o avulso é o destaque.
 Ao montar, uma faixa com contorno diz onde vai ser e se vale para a campanha ou só para a partida, com "Trocar". Durante o combate, a bandeira com o
 nome da campanha, ou as espadas com "Combate avulso", fica abaixo do cenário. No avulso, "Usar personagem das campanhas" abre a lista por campanha:
-o herói vai com nível, itens e cartas da ficha, e nada do combate volta para ela.
+o herói vai com nível, itens e cartas da ficha. Nada do combate volta para ela, a não ser que a mesa aplique no fim.
 
 **Ficha no combate**: painel alto por cima da luta, só para consultar. Três passos, cada um com o próprio voltar; ✕ fecha tudo.
 1. Ficha: nível, XP, vida, cartas na mão, ouro, itens levados, vantagens adicionais marcadas e missão pessoal, com "Segure para ver".
@@ -185,6 +190,10 @@ o herói vai com nível, itens e cartas da ficha, e nada do combate volta para e
 **Calcular ataque (modo com cálculo)**: fica no menu de quem sofre o ataque. Quem ataca já vem pela vez: o herói (ou suas invocações) contra
 monstros; contra herói, a miniatura do grupo que está agindo, com o ataque dela preenchido. Um painel só: ataque, escudo, o dano em destaque com a
 conta e as 9 cartas comuns; modificadores adicionais, bônus, perfurar e condições ficam recolhidos. O próximo alvo na mesma vez já abre com o mesmo ataque.
+
+**Menu da figura**: painel que abre ao tocar no meio do monstro ou no nome do herói. Monstro: nome, "Elite 2" embaixo com o lápis ao lado, a faixa de atributos, divisória, vida
+com botões de 60 px, "Dano", "Cura" e "Derrotado" numa linha só, as condições e o efeito das que estão ativas. Herói e invocação seguem a mesma ordem, sem a faixa.
+O clique do toque que abre um painel nunca vale para o que apareceu debaixo do dedo (`dropStrayClick`).
 
 **Iniciativa**: uma linha por herói, com duas caixas de número (a primeira marcada, é a que vale) e o botão "99" do descanso longo;
 uma linha por tipo de monstro, com uma caixa.
@@ -224,6 +233,10 @@ a moeda, em `ink` quando dá para comprar. Senão, "Já tem", "faltam N" ou "sem
 3. "Campanha atualizada": o que mudou, novos cenários e "Exportar backup". "Ir para a campanha" ou "Desfazer: ainda não terminou".
 
 Derrota é uma tela só, sem bônus, recompensas nem marcas. Enquanto não aplicar, a campanha mostra "Aplicar à campanha" no destaque.
+
+**Fim do combate avulso**: o resultado, e o botão principal é "Novo combate": por padrão nada vai para a campanha. Se foram personagens de campanha, um `Panel`
+"Aplicar a uma campanha?" traz um botão por campanha, com quem recebe. Ele abre o fim da campanha acima, só com os personagens dela, com "Não aplicar" no topo e
+aviso se o cenário já foi vencido ou ainda não está nela. Depois, "Desfazer: não aplicar" devolve tudo.
 
 **Backup** (em Configurações): data do último, "Exportar backup" e "Importar backup". A importação compara o arquivo com o aparelho antes de
 "Substituir por este arquivo" e deixa "Desfazer a importação".

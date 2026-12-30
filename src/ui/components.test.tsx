@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Candle } from './Candle.tsx'
 import { ElementCandle } from './ElementCandle.tsx'
@@ -163,9 +164,46 @@ describe('with fake timers', () => {
       fireEvent.pointerUp(middle, { button: 0, pointerType: 'touch' })
       fireEvent.click(menu, { detail: 1 })
       expect(under).not.toHaveBeenCalled()
-      act(() => vi.advanceTimersByTime(200))
-      fireEvent.click(menu, { detail: 1 })
+      tap(menu)
       expect(under).toHaveBeenCalledOnce()
+    })
+
+    it('a tap that opens the menu does not click the condition that came up under the finger', () => {
+      const under = vi.fn()
+      const opened = vi.fn()
+      const Board = () => {
+        const [open, setOpen] = useState(false)
+        return (
+          <>
+            {foe({
+              onOpen: () => {
+                opened()
+                setOpen(true)
+              },
+            })}
+            {open && (
+              <button type="button" onClick={under}>
+                Veneno
+              </button>
+            )}
+          </>
+        )
+      }
+      render(<Board />)
+      const middle = screen.getByRole('button', { name: 'Mais de Elite 2' })
+      press(middle)
+      fireEvent.pointerUp(middle, { button: 0, pointerType: 'touch' })
+      // The menu is already open when the browser sends the click, and a slow phone sends it late.
+      const condition = screen.getByRole('button', { name: 'Veneno' })
+      act(() => vi.advanceTimersByTime(300))
+      fireEvent.click(condition, { detail: 1 })
+      expect(under).not.toHaveBeenCalled()
+      tap(condition)
+      expect(under).toHaveBeenCalledOnce()
+      // The dropped click is not still expected: the keyboard opens the menu at the first try.
+      expect(opened).toHaveBeenCalledOnce()
+      fireEvent.click(middle, { detail: 0 })
+      expect(opened).toHaveBeenCalledTimes(2)
     })
 
     it('says elite or normal in words', () => {
@@ -185,6 +223,28 @@ describe('with fake timers', () => {
       act(() => vi.advanceTimersByTime(1))
       release(button)
       expect(onReveal).toHaveBeenCalledOnce()
+    })
+
+    it('lifting the finger after revealing does not click what replaced the button', () => {
+      const apply = vi.fn()
+      const Chest = () => {
+        const [open, setOpen] = useState(false)
+        return open ? (
+          <button type="button" onClick={apply}>
+            Aplicar
+          </button>
+        ) : (
+          <HoldToReveal label="Segure para abrir" onReveal={() => setOpen(true)} />
+        )
+      }
+      render(<Chest />)
+      press(screen.getByRole('button', { name: 'Segure para abrir' }))
+      act(() => vi.advanceTimersByTime(REVEAL_HOLD_MS))
+      const button = screen.getByRole('button', { name: 'Aplicar' })
+      release(button)
+      expect(apply).not.toHaveBeenCalled()
+      tap(button)
+      expect(apply).toHaveBeenCalledOnce()
     })
 
     it('cancels when released early, and a single tap never reveals', () => {

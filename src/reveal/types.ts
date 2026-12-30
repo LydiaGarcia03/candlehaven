@@ -101,6 +101,8 @@ export interface MonsterView extends GameMonster {
   label: string
   /** The monster ability cards (the `deck` field is only the deck's name). */
   abilityDeck: MonsterDeck | undefined
+  /** Texts of the effects written out among its stats, by the label key they name. */
+  texts: Record<string, string>
 }
 
 export interface AbilityCardView {

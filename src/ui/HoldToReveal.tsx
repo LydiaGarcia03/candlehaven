@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { Button } from './Button.tsx'
+import { dropStrayClick } from './usePress.ts'
 
 export const REVEAL_HOLD_MS = 800
 
@@ -39,6 +40,7 @@ export function HoldToReveal({ label, question = 'Revelar?', onReveal, onHoldCha
 
   const start = (event: PointerEvent) => {
     if (event.button !== 0) return
+    const button = event.currentTarget
     pointerPressed.current = true
     setHint(false)
     setHolding(true)
@@ -46,6 +48,7 @@ export function HoldToReveal({ label, question = 'Revelar?', onReveal, onHoldCha
     timer.current = setTimeout(() => {
       timer.current = undefined
       setHolding(false)
+      dropStrayClick(button, { down: true })
       onReveal()
     }, REVEAL_HOLD_MS)
   }

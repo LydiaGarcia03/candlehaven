@@ -105,7 +105,7 @@ describe('whoever only follows', () => {
     expect(changesOnScreen()).toEqual([])
 
     fireEvent.click(screen.getByRole('button', { name: /^Guarda Bandido/ }))
-    expect(within(await screen.findByRole('dialog')).getByText('Normal 1: 5 de 5 de vida')).toBeInTheDocument()
+    expect(within(await screen.findByRole('dialog')).getByText('Normal 1: 5 / 5 de vida')).toBeInTheDocument()
     expect(changesOnScreen()).toEqual([])
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Fechar' }))
     fireEvent.click(screen.getByRole('button', { name: /^Rodada 1/ }))

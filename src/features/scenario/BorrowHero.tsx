@@ -9,7 +9,7 @@ import { slotLookup } from '../character/items.ts'
 import { borrowedLine, type BorrowedHero } from './borrowed.ts'
 import { heroMaxHp, useGate } from './content.ts'
 
-/** The characters of every campaign, for a one-off fight. Nothing that happens in it changes them. */
+/** The characters of every campaign, for a one-off fight. It only changes them if the table applies it at the end. */
 export function BorrowHero({ taken, full, onPick, onClose }: { taken: readonly { characterId?: string; classId: string }[]; full: boolean; onPick: (hero: BorrowedHero) => void; onClose: () => void }) {
   const campaigns = useLiveQuery(() => listCampaigns())
   return (
@@ -22,7 +22,7 @@ export function BorrowHero({ taken, full, onPick, onClose }: { taken: readonly {
         </Button>
       }
     >
-      <p className="text-support text-ink-soft">Vai com o nível, os itens e as cartas da ficha. O que acontecer no combate não muda a ficha.</p>
+      <p className="text-support text-ink-soft">Vai com o nível, os itens e as cartas da ficha. O que acontecer no combate não muda a ficha, a não ser que vocês apliquem no fim.</p>
       {campaigns?.map((c) => <CampaignHeroes key={c.id} campaign={c} taken={taken} full={full} onPick={onPick} />)}
     </Sheet>
   )

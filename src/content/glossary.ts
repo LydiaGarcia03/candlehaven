@@ -49,6 +49,12 @@ export const BOX_LABELS: Record<string, string> = {
   'two-mini': 'Fera',
 }
 
+/** Effects written out among a monster's stats, by the ID in the data. */
+export const MONSTER_EFFECT_LABELS: Record<string, string> = {
+  advantage: 'Ataques com Vantagem',
+  disadvantage: 'Atacantes ganham Desvantagem',
+}
+
 /** Attack modifier cards, as printed. */
 export const MODIFIER_LABELS: Record<string, string> = {
   minus2: '−2',

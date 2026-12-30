@@ -33,6 +33,8 @@ function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRu
   }, [runId, following])
 
   if (!gate) return <Loading />
+  // A one-off fight has a campaign only once the table applied it to one.
+  const endedIn = run.campaignId ?? run.applied?.campaignId
   const value: CombatContextValue = {
     run,
     state,
@@ -46,11 +48,7 @@ function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRu
       {following && !run.applied ? (
         <WatchBoard />
       ) : state.phase === 'ended' ? (
-        run.campaignId === undefined ? (
-          <CombatSummary />
-        ) : (
-          <CampaignEnding run={run} campaignId={run.campaignId} gate={gate} />
-        )
+        endedIn === undefined ? <CombatSummary /> : <CampaignEnding run={run} campaignId={endedIn} gate={gate} />
       ) : state.phase === 'initiative' ? <InitiativeStep /> : <CombatBoard />}
     </CombatContext.Provider>
   )

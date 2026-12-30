@@ -185,6 +185,44 @@ describe('a fight', () => {
     expect(new Set(keys(state)).size).toBe(2)
   })
 
+  describe('with every hero out', () => {
+    // Order: hero-1 (18), imp (30), hero-2 (42).
+    const turns = () => startTurns(withInitiatives(fight()))
+
+    it('is lost once the turn of the last one down has passed, and reopens on that turn', () => {
+      let state = damage(endTurn(damage(turns(), 'hero-1', 99)), 'hero-2', 99)
+      // The monsters' turn ends, but hero-2 still has a turn to come.
+      state = endTurn(state)
+      expect(state).toMatchObject({ phase: 'turns', activeTurn: 'hero-2' })
+      const lost = endTurn(state)
+      expect(lost).toMatchObject({ phase: 'ended', outcome: 'defeat', round: 1 })
+      expect(reopenScenario(lost)).toEqual(state)
+      expect(endTurn(lost)).toBe(lost)
+    })
+
+    it('is lost at the end of the monsters\' turn when the heroes have already acted or left', () => {
+      const state = damage(setExhausted(endTurn(turns()), 'hero-2', true), 'hero-1', 99)
+      expect(currentTurn(state)?.id).toBe('imp')
+      expect(endTurn(state)).toMatchObject({ phase: 'ended', outcome: 'defeat' })
+    })
+
+    it('goes on while one hero stands, or when no monster is left: that end is up to the table', () => {
+      const alone = damage(turns(), 'hero-1', 99)
+      expect(endTurn(endTurn(endTurn(alone)))).toMatchObject({ phase: 'initiative', round: 2 })
+      let empty = damage(alone, 'hero-2', 99)
+      for (const m of monsters(empty)) empty = damage(empty, m.key, 99)
+      expect(endTurn(endTurn(empty))).toMatchObject({ phase: 'initiative', round: 2 })
+    })
+
+    it('the last of the round leaving does not leave the round without an end', () => {
+      const last = endTurn(endTurn(turns()))
+      const left = setExhausted(last, 'hero-2', true)
+      expect(currentTurn(left)).toBeUndefined()
+      expect(endTurn(left)).toMatchObject({ phase: 'initiative', round: 2 })
+      expect(endTurn(setExhausted(left, 'hero-1', true))).toMatchObject({ phase: 'ended', outcome: 'defeat' })
+    })
+  })
+
   it('reopening an ended fight goes back to where it was', () => {
     const turns = startTurns(withInitiatives(fight()))
     expect(reopenScenario(endScenario(turns, 'defeat'))).toEqual(turns)

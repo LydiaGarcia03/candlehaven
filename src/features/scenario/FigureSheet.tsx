@@ -13,26 +13,27 @@ import {
   type Figure,
 } from '../../rules/combat.ts'
 import { Button } from '../../ui/Button.tsx'
-import { Chip } from '../../ui/Chip.tsx'
-import { ConditionIcon } from '../../ui/ConditionIcon.tsx'
+import { ConditionTiles } from '../../ui/ConditionTiles.tsx'
 import { HpControl } from '../../ui/HpControl.tsx'
-import { IconButton, PencilIcon } from '../../ui/icons.tsx'
+import { IconButton, PencilIcon, PersonIcon } from '../../ui/icons.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { itemText, itemViews, usageText } from '../character/items.ts'
 import { attackersOf } from './attackers.ts'
 import { useCombat } from './combat-context.ts'
-import { figureName, statLines, statsFor } from './content.ts'
+import { figureName, monsterLabel, rankLabel, statsFor } from './content.ts'
 import { useHpBuzz } from './device.ts'
+import { MonsterStatsStrip } from './MonsterStatsStrip.tsx'
 import { Stepper } from './Stepper.tsx'
 import { useTapHp } from './tap-hp.ts'
 
-const CONDITIONS = Object.keys(CONDITION_LABELS) as ConditionId[]
-
 type Pad = 'damage' | 'heal' | 'standee' | 'summon'
 
-/** Everything about one figure: health, damage and heal totals, conditions, stats and leaving the board. */
-export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure: Figure; onClose: () => void; onCharacter: () => void; onAttack: () => void }) {
+/**
+ * Everything about one figure: health, damage and heal totals, conditions, stats and leaving the board.
+ * `onCharacter`: opens the hero's sheet. Left out when the board already shows the button for it.
+ */
+export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure: Figure; onClose: () => void; onCharacter?: () => void; onAttack: () => void }) {
   const { act, gate, state, monsterContext } = useCombat()
   const buzz = useHpBuzz()
   const tapHp = useTapHp()
@@ -45,17 +46,38 @@ export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure
   return (
     <>
       <Sheet
-        title={name}
+        title={figure.kind === 'monster' ? monsterLabel(gate, figure.monsterId) : name}
+        subtitle={
+          figure.kind === 'monster' && (
+            <span className={figure.rank === 'elite' ? 'text-elite' : 'text-ink-soft'}>
+              {rankLabel(figure.rank)} {figure.standee}
+            </span>
+          )
+        }
         onClose={onClose}
         titleAction={
-          figure.kind === 'monster' && (
+          figure.kind === 'monster' ? (
             <IconButton aria-label="Trocar o número da miniatura" onClick={() => setPad('standee')}>
               <PencilIcon />
             </IconButton>
+          ) : (
+            figure.kind === 'hero' &&
+            onCharacter && (
+              <IconButton aria-label={`Ficha de ${name}`} onClick={onCharacter}>
+                <PersonIcon />
+              </IconButton>
+            )
           )
         }
       >
+        {stats && <MonsterStatsStrip stats={stats} />}
+        {figure.kind === 'monster' && figure.adjustment && (
+          <p className="text-support text-ink-soft">Ajuste do livro de cenários: {figure.adjustment}</p>
+        )}
+        {figure.kind === 'monster' && <hr className="border-t-2 border-line" />}
+
         <HpControl
+          size="sheet"
           name={name}
           value={figure.hp}
           max={figure.maxHp}
@@ -64,13 +86,24 @@ export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure
             if (delta < 0 && figure.kind !== 'hero' && figure.hp <= 1) onClose()
           }}
         />
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`grid gap-2 ${figure.kind === 'hero' ? 'grid-cols-2' : 'grid-cols-[1fr_1fr_auto]'}`}>
           <Button variant="secondary" onClick={() => setPad('damage')}>
             Dano
           </Button>
           <Button variant="secondary" onClick={() => setPad('heal')}>
             Cura
           </Button>
+          {figure.kind !== 'hero' && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                act(`${name}: derrotado`, (s) => removeFigure(s, figure.key))
+                onClose()
+              }}
+            >
+              Derrotado
+            </Button>
+          )}
         </div>
         {state.mode === 'calculated' && figure.hp > 0 && attackersOf(state, figure).length > 0 && (
           <Button tone="ink" onClick={onAttack}>
@@ -78,41 +111,15 @@ export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure
           </Button>
         )}
 
-        <h3 className="text-strong font-bold">Condições</h3>
-        <div className="flex flex-wrap gap-2">
-          {CONDITIONS.map((id) => (
-            <Chip
-              key={id}
-              on={has(id)}
-              aria-pressed={has(id)}
-              className="gap-2 pl-1.5"
-              onClick={() => act(`${name}: ${has(id) ? 'sem ' : ''}${CONDITION_LABELS[id]}`,(s) => setCondition(s, figure.key, id, !has(id)))}
-            >
-              <ConditionIcon id={id} size="chip" />
-              {CONDITION_LABELS[id]}
-            </Chip>
-          ))}
-        </div>
+        <ConditionTiles
+          active={figure.conditions.map((c) => c.id)}
+          onToggle={(id, on) => act(`${name}: ${on ? '' : 'sem '}${CONDITION_LABELS[id]}`, (s) => setCondition(s, figure.key, id, on))}
+        />
         {figure.conditions.map((c) => (
           <p key={c.id} className="text-support text-ink-soft">
             <b className="text-ink">{CONDITION_LABELS[c.id]}:</b> {CONDITION_EFFECTS[c.id]}
           </p>
         ))}
-        {state.mode === 'tracking' && <p className="text-support text-ink-soft">Só marcação: as condições não mudam nenhum número.</p>}
-
-        {stats && (
-          <>
-            <h3 className="text-strong font-bold">Atributos</h3>
-            <ul className="flex flex-col gap-1 text-body">
-              {statLines(stats).map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </>
-        )}
-        {figure.kind === 'monster' && figure.adjustment && (
-          <p className="text-support text-ink-soft">Ajuste do livro de cenários: {figure.adjustment}</p>
-        )}
 
         {figure.kind === 'hero' && figure.items && (
           <>
@@ -131,9 +138,6 @@ export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure
         )}
         {figure.kind === 'hero' && (
           <>
-            <Button variant="secondary" onClick={onCharacter}>
-              Ver ficha e cartas
-            </Button>
             <Button variant="secondary" onClick={() => setPad('summon')}>
               Invocar
             </Button>
@@ -147,17 +151,6 @@ export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure
               {figure.exhausted ? 'Não está mais exausto' : 'Exausto'}
             </Button>
           </>
-        )}
-        {figure.kind !== 'hero' && (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              act(`${name}: derrotado`, (s) => removeFigure(s, figure.key))
-              onClose()
-            }}
-          >
-            Derrotado
-          </Button>
         )}
       </Sheet>
 

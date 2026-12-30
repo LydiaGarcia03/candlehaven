@@ -176,6 +176,21 @@ export async function campaignCharacters(campaignId: string, status: CharacterRo
   return (await db.characters.where('[campaignId+status]').equals([campaignId, status]).toArray()).sort((a, b) => a.createdAt - b.createdAt)
 }
 
+export interface PlayedCampaign {
+  id: string
+  name: string
+  characters: { id: string; name: string }[]
+}
+
+/** The campaigns these characters are active in, each with its own of them: where a one-off fight could be applied. */
+export async function campaignsOf(characterIds: readonly string[], db: CandlehavenDb = defaultDb): Promise<PlayedCampaign[]> {
+  const characters = (await db.characters.bulkGet([...characterIds])).flatMap((c) => (c?.status === 'active' ? [c] : []))
+  const campaigns = await db.campaigns.bulkGet([...new Set(characters.map((c) => c.campaignId))])
+  return campaigns.flatMap((c) =>
+    c ? [{ id: c.id, name: c.name, characters: characters.filter((x) => x.campaignId === c.id).map(({ id, name }) => ({ id, name })) }] : [],
+  )
+}
+
 type CharacterChange = Partial<Omit<CharacterRow, 'id' | 'campaignId' | 'classId' | 'createdAt' | 'updatedAt'>>
 
 /**
@@ -270,6 +285,8 @@ export async function deleteCampaign(id: string, db: CandlehavenDb = defaultDb):
     const runIds = (await db.runs.where('campaignId').equals(id).primaryKeys()) as string[]
     await db.runHistory.where('runId').anyOf(runIds).delete()
     await db.runs.bulkDelete(runIds)
+    // A one-off fight applied to it has nothing left to show.
+    await db.runs.filter((r) => r.applied?.campaignId === id).modify({ status: 'archived' })
     await db.scenarioProgress.where('campaignId').equals(id).delete()
     await db.characters.where('campaignId').equals(id).delete()
     await db.reveals.where('campaignId').equals(id).delete()

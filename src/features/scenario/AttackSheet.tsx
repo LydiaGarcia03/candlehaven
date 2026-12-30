@@ -10,7 +10,7 @@ import { EraseIcon, IconButton } from '../../ui/icons.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { attackersOf } from './attackers.ts'
 import { useCombat } from './combat-context.ts'
-import { figureName, monsterLabel, rankLabel, statsFor } from './content.ts'
+import { figureName, monsterLabel, rankLabel, retaliateRange, statsFor } from './content.ts'
 import { useHpBuzz } from './device.ts'
 import { Stepper } from './Stepper.tsx'
 
@@ -123,6 +123,7 @@ export function AttackSheet({ target, last, onAttack, onBack, onClose }: AttackS
   }
 
   if (retaliation !== undefined) {
+    const reach = targetStats && retaliateRange(targetStats)
     return (
       <Sheet
         title={`Ataque em ${targetName}`}
@@ -145,7 +146,7 @@ export function AttackSheet({ target, last, onAttack, onBack, onClose }: AttackS
         }
       >
         <p className="text-body">
-          {TERM_LABELS.retaliate} {retaliation} de {targetName}: se {attackerName} estiver adjacente, sofre {retaliation}.
+          {TERM_LABELS.retaliate} {retaliation} de {targetName}: se {attackerName} estiver {reach === undefined ? 'adjacente' : `a até ${reach} de alcance`}, sofre {retaliation}.
         </p>
       </Sheet>
     )

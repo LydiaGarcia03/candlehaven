@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addProsperity } from './campaign.ts'
-import { buildEnding, goldShares, NO_CHOICES, NOBODY, rewardCopies, type EndingInput } from './ending.ts'
+import { applyChest, createCombat, heroes, heroTallies } from './combat.ts'
+import { buildEnding, fightOf, goldShares, NO_CHOICES, NOBODY, rewardCopies, type EndingInput } from './ending.ts'
 import { scenarioResults } from './scenario-end.ts'
 
 // Made-up rewards: no game content. Level 1: 2 gold per coin, 6 bonus XP.
@@ -40,6 +41,25 @@ describe('the end of a scenario', () => {
     expect(hero(e, 'a')).toMatchObject({ items: ['4'], gold: 7 })
     expect(hero(e, 'b')).toMatchObject({ items: ['4'], gold: 19 })
     expect(buildEnding(input({ rewards: { collectiveGold: 5 }, choices: { ...NO_CHOICES, gold: { a: 1, b: 1 } } })).missing).toBe(1)
+  })
+
+  it('a one-off fight applied to a campaign leaves out the heroes who are not in it, and the chests they took', () => {
+    const party = [{ characterId: 'ana' }, { characterId: 'other-campaign' }, {}].map((h, i) => ({ ...h, classId: 'x', name: String(i), level: 1, maxHp: 5 }))
+    let state = createCombat({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes: party })
+    state = applyChest(applyChest(state, '7', 'hero-1', { gold: 10 }), '8', 'hero-3', { gold: 20 })
+    const seen = fightOf({ state }, new Set(['ana']))
+    expect(heroes(seen.state).map((h) => h.characterId)).toEqual(['ana'])
+    const gold = (n: number) => [{ type: 'gold', value: n }] as never
+    const e = buildEnding({
+      victory: false,
+      heroes: scenarioResults(heroTallies(seen.state), 1, false),
+      rewards: undefined,
+      chests: [{ id: '7', rewards: gold(10), applied: seen.state.appliedChests.includes('7'), owner: seen.state.chestOwners?.['7'] }, { id: '8', rewards: gold(20), applied: seen.state.appliedChests.includes('8'), owner: seen.state.chestOwners?.['8'] }],
+      choices: seen.choices,
+    })
+    // Without asking: chest 8 was not hers, even being the only one left.
+    expect(e.missing).toBe(0)
+    expect(e.chests.map((c) => [c.id, c.owner])).toEqual([['7', 'hero-1'], ['8', undefined]])
   })
 
   it('asks nothing of a single hero', () => {

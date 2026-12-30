@@ -3,7 +3,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { routes } from '../../app/routes.tsx'
 import { db } from '../../db/database.ts'
-import { currentRun } from '../../db/runs.ts'
+import { act, currentRun } from '../../db/runs.ts'
+import { damage } from '../../rules/combat.ts'
 
 /** Uses only starting content: scenario 1 and a starting class. */
 function renderCombat() {
@@ -39,7 +40,12 @@ describe('an attack in "com cálculo"', () => {
 
     // From the menu of whoever is hit: the app knows whose turn it is.
     fireEvent.click((await screen.findAllByRole('button', { name: /^Mais de Elite / }))[0]!)
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Calcular ataque' }))
+    const menu = await screen.findByRole('dialog')
+    // Stats: a symbol and a number each, always with the name.
+    const marks = within(within(menu).getByRole('list', { name: 'Atributos' })).getAllByRole('listitem').map((t) => t.textContent)
+    expect(marks).toEqual([expect.stringMatching(/^Movimento \d+$/), expect.stringMatching(/^Ataque \d+$/), 'Escudo 1'])
+    expect(menu).toHaveAccessibleName(/^Guarda Bandido Elite \d+$/)
+    fireEvent.click(within(menu).getByRole('button', { name: 'Calcular ataque' }))
     const sheet = await screen.findByRole('dialog', { name: /^Ataque em Guarda Bandido, elite/ })
     expect(within(sheet).getByText('Quem ataca: Bruto')).toBeInTheDocument()
     for (let i = 0; i < 3; i++) fireEvent.click(within(sheet).getByRole('button', { name: 'Aumentar ataque' }))
@@ -84,6 +90,34 @@ describe('an attack in "com cálculo"', () => {
     expect(pick.at(-1)).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(within(onHero).getByRole('button', { name: '+0' }))
     expect(within(onHero).getByRole('button', { name: /^Aplicar [1-9] de dano/ })).toBeEnabled()
+  })
+})
+
+describe('the last hero falls', () => {
+  it('passing the turn ends the scenario in defeat, and it can be taken back', async () => {
+    renderCombat()
+    fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate avulso' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Carta da iniciativa/ }))
+    await typeOnPad('10', /Iniciativa 10/)
+    await typeOnPad('20', /Iniciativa 20/)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Iniciativa de .+: –$/ })[0]!)
+    await typeOnPad('50', /Iniciativa 50/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Começar rodada' }))
+
+    await screen.findByRole('button', { name: 'Encerrar turno de Bruto' })
+    const run = await currentRun()
+    await act(run!.id, 'Bruto cai', (s) => damage(s, 'hero-1', 99))
+    // The button says what it does.
+    fireEvent.click(await screen.findByRole('button', { name: 'Encerrar com derrota' }))
+    expect(await screen.findByRole('heading', { name: 'Derrota' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer o encerramento' }))
+    // Exhausted, he leaves the order; the fight still ends the same way.
+    fireEvent.click(await screen.findByRole('button', { name: 'Exausto' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Exausto' })).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar com derrota' }))
+    expect(await screen.findByRole('heading', { name: 'Derrota' })).toBeInTheDocument()
   })
 })
 
@@ -150,7 +184,9 @@ describe('a fight in "só marcação"', () => {
 
     // A condition shows as a symbol with its name, and tapping it explains it.
     fireEvent.click(screen.getByRole('button', { name: 'Mais de Bruto' }))
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Bruto' })).getByRole('button', { name: 'Confundir' }))
+    const heroMenu = await screen.findByRole('dialog', { name: 'Bruto' })
+    expect(within(heroMenu).queryByRole('button', { name: 'Ficha de Bruto' })).toBeNull()
+    fireEvent.click(within(heroMenu).getByRole('button', { name: 'Confundir' }))
     await waitFor(async () => expect((await currentRun())?.state.figures[0]?.conditions).toHaveLength(1))
     fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' }).at(-1)!)
     fireEvent.click(await screen.findByRole('button', { name: 'Confundir' }))
@@ -162,5 +198,9 @@ describe('a fight in "só marcação"', () => {
     // Bruto's turn is over: one line, health still one tap away.
     expect(screen.getByRole('button', { name: 'Tirar 1 de vida de Bruto' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Mais de Bruto' })).toBeNull()
+    // Nor is the button of the sheet on the board: the menu has it.
+    fireEvent.click(screen.getByRole('button', { name: /^Bruto/ }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Bruto' })).getByRole('button', { name: 'Ficha de Bruto' }))
+    expect(within(await screen.findByRole('dialog', { name: 'Bruto' })).getByRole('button', { name: /^Cartas iniciais/ })).toBeInTheDocument()
   })
 })

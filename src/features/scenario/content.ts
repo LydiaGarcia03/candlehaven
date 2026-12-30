@@ -9,7 +9,10 @@ import { openGate, type Discoveries, type Gate, type RevealKind, type RevealRef,
 import { isDefeated, type CombatState, type Figure, type MonsterFigure, type NewMonster } from '../../rules/combat.ts'
 import { monsterStats, roomSpawns, type MonsterRank, type MonsterStats } from '../../rules/monsters.ts'
 import { levelEffects } from '../../rules/scenario-level.ts'
-import { CONDITION_LABELS, TERM_LABELS } from '../../content/glossary.ts'
+import { CONDITION_LABELS, MONSTER_EFFECT_LABELS, TERM_LABELS, type ConditionId } from '../../content/glossary.ts'
+import type { GameAction } from '../../data/schema.ts'
+import { renderMarkup } from '../../ui/markup.ts'
+import type { StatId } from '../../ui/stat-symbols.ts'
 
 const REVEAL_KINDS = new Set<string>(['scenario', 'chest', 'class', 'item', 'eventOutcome', 'envelope', 'achievement', 'personalQuest'])
 
@@ -106,11 +109,18 @@ export interface MonsterContext {
   characterCount: number
 }
 
-export function statsFor(gate: Gate, monsterId: string, rank: MonsterRank, ctx: MonsterContext): MonsterStats | undefined {
+/** A monster's stats plus what is the same at every level. */
+export interface MonsterDetails extends MonsterStats {
+  flying: boolean
+  texts: Record<string, string>
+}
+
+export function statsFor(gate: Gate, monsterId: string, rank: MonsterRank, ctx: MonsterContext): MonsterDetails | undefined {
   const m = gate.monster(monsterId)
   if (m.locked) return undefined
   const level = levelEffects(ctx.level, ctx.solo).monsterLevel
-  return monsterStats(m.content, level, rank, { C: ctx.characterCount, L: level })
+  const stats = monsterStats(m.content, level, rank, { C: ctx.characterCount, L: level })
+  return stats && { ...stats, flying: m.content.flying === true, texts: m.content.texts }
 }
 
 /** A monster whose health formula the app does not understand: the table enters it. */
@@ -161,34 +171,64 @@ export function figureName(gate: Gate, figure: Figure): string {
   return figure.name
 }
 
-/** What the table looks up most, once per rank still in play: "Elite: Ataque 3, Escudo 1". */
-export function groupStats(gate: Gate, standees: readonly MonsterFigure[], ctx: MonsterContext): string[] {
+/** One number of a monster, with the game's symbol. `range`: how far Retaliar reaches, when not only adjacent. */
+export interface StatValue {
+  id: StatId
+  label: string
+  value: number | string
+  range?: number
+}
+
+/** What the table looks up most, once per rank still in play: Ataque, Escudo and Retaliar. */
+export function groupStats(gate: Gate, standees: readonly MonsterFigure[], ctx: MonsterContext): { rank: MonsterRank; values: StatValue[] }[] {
   const inPlay = standees.filter((m) => !isDefeated(m))
   return [...new Set(inPlay.map((m) => m.rank))].flatMap((rank) => {
     const stats = inPlay[0] && statsFor(gate, inPlay[0].monsterId, rank, ctx)
-    if (!stats) return []
-    const defenses = (['shield', 'retaliate'] as const).flatMap((type) => {
-      const value = stats.actions.find((a) => a.type === type)?.value
-      return value === undefined ? [] : [`${TERM_LABELS[type]} ${value}`]
-    })
-    return [`${rankLabel(rank)}: ${[`Ataque ${stats.attack ?? stats.attackFormula ?? 0}`, ...defenses].join(', ')}`]
+    return stats ? [{ rank, values: statValues(stats).filter((v) => ['attack', 'shield', 'retaliate'].includes(v.id)) }] : []
   })
 }
 
-/** Every stat, worded for the monster panel. */
-export function statLines(stats: MonsterStats): string[] {
-  const lines = [
-    `Movimento ${stats.movement}`,
-    `Ataque ${stats.attack ?? stats.attackFormula ?? 0}`,
-    ...(stats.range > 0 ? [`Alcance ${stats.range}`] : []),
-  ]
-  for (const action of stats.actions) {
-    const term = (TERM_LABELS as Record<string, string>)[action.type]
-    if (term) lines.push(action.value !== undefined ? `${term} ${action.value}` : term)
-    else if (action.type === 'condition' && action.value !== undefined) {
-      const id = String(action.value)
-      lines.push(`Ataques aplicam ${(CONDITION_LABELS as Record<string, string>)[id] ?? id}`)
-    }
+/** Every stat with a number, in the order of the monster panel. Unknown attack formulas show as written in the data. */
+export function statValues(stats: MonsterStats): StatValue[] {
+  const fromActions = (id: 'target' | 'shield' | 'retaliate' | 'pierce', label: string): StatValue[] => {
+    const value = stats.actions.find((a) => a.type === id)?.value
+    return value === undefined ? [] : [{ id, label, value: String(value) }]
   }
-  return lines
+  const range = retaliateRange(stats)
+  return [
+    { id: 'movement', label: 'Movimento', value: stats.movement },
+    { id: 'attack', label: 'Ataque', value: stats.attack ?? stats.attackFormula ?? 0 },
+    ...(stats.range > 0 ? [{ id: 'range' as const, label: 'Alcance', value: stats.range }] : []),
+    ...fromActions('target', 'Alvos'),
+    ...fromActions('shield', TERM_LABELS.shield),
+    ...fromActions('retaliate', TERM_LABELS.retaliate).map((v) => (range === undefined ? v : { ...v, range })),
+    ...fromActions('pierce', TERM_LABELS.pierce),
+  ]
+}
+
+/** How far Retaliar reaches, when the card gives it a range: inside the action in the data, or right after it. */
+export function retaliateRange(stats: MonsterStats): number | undefined {
+  const at = stats.actions.findIndex((a) => a.type === 'retaliate')
+  if (at < 0) return undefined
+  const next = stats.actions[at + 1]
+  const range = stats.actions[at]?.subActions?.find((a) => a.type === 'range') ?? (next?.type === 'range' ? next : undefined)
+  return range?.value === undefined ? undefined : Number(range.value)
+}
+
+const conditionsIn = (actions: readonly GameAction[]): ConditionId[] =>
+  actions.flatMap((a) => (a.type === 'condition' && String(a.value) in CONDITION_LABELS ? [String(a.value) as ConditionId] : []))
+
+/** The conditions every attack of this monster applies. */
+export const attackConditions = (stats: MonsterStats): ConditionId[] => conditionsIn(stats.actions)
+
+/** Effects written out on the stat card, with the conditions they name. */
+export function writtenEffects({ actions, texts }: MonsterDetails): { text: string; conditions: ConditionId[] }[] {
+  return actions
+    .filter((a) => a.type === 'custom')
+    .map((a) => {
+      const value = String(a.value)
+      const known = MONSTER_EFFECT_LABELS[/^%game\.custom\.(\w+)%$/.exec(value)?.[1] ?? '']
+      return { text: known ?? renderMarkup(value, { resolveData: (key) => texts[key] }), conditions: conditionsIn(a.subActions ?? []) }
+    })
+    .filter((e) => e.text !== '')
 }

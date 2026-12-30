@@ -36,9 +36,9 @@ export interface RunRow {
   state: CombatState
   /** Campaign fights: how many times it was ended, so agreeing to end it does not count again after going back. */
   endings?: number
-  /** Campaign fights, once ended: what the table chose before applying. */
+  /** Once ended: what the table chose before applying. */
   choices?: EndingChoices
-  /** Campaign fights: what the ending changed. Absent until applied. */
+  /** What the ending changed in the campaign. Absent until applied, which a one-off fight only is if the table asks. */
   applied?: EndingApplied
   /** Shared campaigns: who reserved applying the ending, or taking it back. */
   busy?: Claim
@@ -50,6 +50,8 @@ type CampaignSnapshot = Pick<CampaignRow, 'reputation' | 'prosperityMarks'>
 /** Enough to show what an ending changed, and to take it all back. */
 export interface EndingApplied {
   at: number
+  /** One-off fights: the campaign the table chose to apply it to. The fight itself stays out of the campaign. */
+  campaignId?: string
   before: CharacterSnapshot[]
   after: CharacterSnapshot[]
   campaignBefore: CampaignSnapshot

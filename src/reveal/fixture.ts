@@ -15,7 +15,7 @@ export function fakeData(): GameData {
     ],
     monsters: [
       { name: 'goblin', edition: 'gh', deckName: 'goblin', stats: [stat(0), stat(1)] },
-      { name: 'troll', edition: 'gh', deckName: 'troll', stats: [stat(0)] },
+      { name: 'troll', edition: 'gh', deckName: 'troll', stats: [{ ...stat(0), actions: [{ type: 'custom', value: '%data.custom.gh.troll.1%' }] }] },
       { name: 'wraith', edition: 'gh', deckName: 'wraith', stats: [stat(0)] },
       { name: 'imp', edition: 'gh', deckName: 'imp', stats: [stat(0)] },
     ],
@@ -101,6 +101,7 @@ export function fakeData(): GameData {
       'data.section.title.gh.3.1': 'Seção inventada',
       'data.monster.goblin': 'Duende inventado',
       'data.monster.troll': 'Troll inventado',
+      'data.custom.gh.troll.1': 'Efeito inventado do troll',
       'data.monster.wraith': 'Espectro inventado',
       'data.monster.imp': 'Diabrete inventado',
       'data.character.gh.starter': 'Iniciante inventado',

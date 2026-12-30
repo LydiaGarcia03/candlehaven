@@ -134,6 +134,7 @@ describe('monster and boss', () => {
     const troll = content(gateWith({ completedScenarios: ['1'] }).monster('troll'))
     expect(troll.label).toBe('Troll inventado')
     expect(troll.stats).toHaveLength(1)
+    expect(troll.texts).toEqual({ 'data.custom.gh.troll.1': 'Efeito inventado do troll' })
     expect(content(gateWith().monster('goblin')).abilityDeck?.abilities).toHaveLength(1)
   })
 

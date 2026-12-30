@@ -15,23 +15,40 @@ export interface PressOptions {
 export const HOLD_MS = 500
 export const REPEAT_MS = 120
 
+/** How long a click may take to come after the finger lifts: a slow phone draws the new screen first. */
+const CLICK_WAIT_MS = 700
+
 /**
- * What a hold opens comes up under the finger, and lifting it would click whatever is there. The click that ends this
- * touch is dropped, wherever it lands.
+ * What a press opens is on the screen before the browser sends the click of that same touch, which then lands on
+ * whatever came up under the finger. This drops that click when it falls outside the button that was pressed. It ends
+ * with the click, with the next touch, or after a while when no click comes.
+ * `down`: the finger is still on the screen. `onMiss`: the button's own click did not come and is not coming.
  */
-function ignoreClickOfThisTouch() {
-  const drop = (event: Event) => {
-    event.preventDefault()
-    event.stopPropagation()
-    window.removeEventListener('click', drop, true)
-  }
-  const lifted = () => {
+export function dropStrayClick(button: Element, { down = false, onMiss }: { down?: boolean; onMiss?: () => void } = {}) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const end = () => {
+    clearTimeout(timer)
+    window.removeEventListener('click', onClick, true)
+    window.removeEventListener('pointerdown', miss, true)
     window.removeEventListener('pointerup', lifted, true)
     window.removeEventListener('pointercancel', lifted, true)
-    // The click, if any, comes right after.
-    setTimeout(() => window.removeEventListener('click', drop, true), 100)
   }
-  window.addEventListener('click', drop, true)
+  const miss = () => {
+    end()
+    onMiss?.()
+  }
+  const onClick = (event: Event) => {
+    if (button.contains(event.target as Node)) return end()
+    miss()
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  const lifted = () => {
+    timer = setTimeout(miss, CLICK_WAIT_MS)
+  }
+  window.addEventListener('click', onClick, true)
+  window.addEventListener('pointerdown', miss, true)
+  if (!down) return lifted()
   window.addEventListener('pointerup', lifted, true)
   window.addEventListener('pointercancel', lifted, true)
 }
@@ -69,8 +86,14 @@ export function usePress({
 
   useEffect(() => clearTimers, [clearTimers])
 
+  /** No click is left to ignore: the next one comes from the keyboard or a screen reader. */
+  const forgetPointer = () => {
+    handledByPointer.current = false
+  }
+
   const onPointerDown = (event: PointerEvent) => {
     if (disabled || event.button !== 0) return
+    const button = event.currentTarget
     pressing.current = true
     held.current = false
     handledByPointer.current = true
@@ -79,7 +102,7 @@ export function usePress({
     holdTimer.current = setTimeout(() => {
       held.current = true
       if (latest.current.onHold) {
-        ignoreClickOfThisTouch()
+        dropStrayClick(button, { down: true, onMiss: forgetPointer })
         latest.current.onHold()
         return
       }
@@ -88,11 +111,13 @@ export function usePress({
     }, holdMs)
   }
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: PointerEvent) => {
     if (!pressing.current) return
     pressing.current = false
     clearTimers()
-    if (!held.current && !disabled) latest.current.onPress()
+    if (held.current || disabled) return
+    dropStrayClick(event.currentTarget, { onMiss: forgetPointer })
+    latest.current.onPress()
   }
 
   const cancel = () => {

@@ -192,7 +192,12 @@ export function createGate(data: GameData, discoveries: Discoveries) {
   // Views of content already checked as available. Never exposed: every public getter checks first.
   const monsterView = (id: string): MonsterView => {
     const m = data.monsters.find((x) => x.name === id)!
-    return { ...m, label: label(`data.monster.${m.name}`, m.name), abilityDeck: data.monsterDecks.find((d) => d.name === m.deckName) }
+    return {
+      ...m,
+      label: label(`data.monster.${m.name}`, m.name),
+      abilityDeck: data.monsterDecks.find((d) => d.name === m.deckName),
+      texts: cardTexts((m.stats ?? []).flatMap((s) => s.actions ?? [])),
+    }
   }
   const itemView = (id: number): ItemView => {
     const i = data.items.find((x) => x.id === id)!

@@ -3,6 +3,7 @@
  * rewards, the chests opened in the fight and the table's choices to what goes into the campaign. Pure.
  */
 import { chestGains, type ChestGains, type Reward } from './chest-rewards.ts'
+import { heroes as heroesOf, type CombatState } from './combat.ts'
 import type { HeroResult } from './scenario-end.ts'
 
 /** What only the table knows. Stored with the fight, so closing the app loses nothing. Heroes by their key. */
@@ -21,6 +22,26 @@ export interface EndingChoices {
 
 export const NO_CHOICES: EndingChoices = { marks: {}, loot: {}, chests: {} }
 export const NOBODY = 'nobody'
+
+/**
+ * A one-off fight as one campaign sees it: only its characters take part in the ending. A chest applied to someone else
+ * in the fight goes to nobody, unless the table says otherwise.
+ */
+export function fightOf(fight: { state: CombatState; choices?: EndingChoices }, characterIds: ReadonlySet<string>): { state: CombatState; choices: EndingChoices } {
+  const { state, choices = NO_CHOICES } = fight
+  const others = new Set(heroesOf(state).filter((h) => h.characterId === undefined || !characterIds.has(h.characterId)).map((h) => h.key))
+  const owners = Object.entries(state.chestOwners ?? {})
+  const theirs = owners.filter(([, owner]) => others.has(owner)).map(([id]) => id)
+  return {
+    state: {
+      ...state,
+      figures: state.figures.filter((f) => !others.has(f.key)),
+      appliedChests: state.appliedChests.filter((id) => !theirs.includes(id)),
+      chestOwners: Object.fromEntries(owners.filter(([id]) => !theirs.includes(id))),
+    },
+    choices: { ...choices, chests: { ...Object.fromEntries(theirs.map((id) => [id, NOBODY])), ...choices.chests } },
+  }
+}
 
 export interface EndingRewards {
   gold?: number | undefined

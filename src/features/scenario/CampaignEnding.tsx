@@ -26,11 +26,12 @@ import { Stepper } from './Stepper.tsx'
 /**
  * The end of a campaign fight. Victory: what each hero earned and their battle goals, then the rewards and the
  * choices left. Defeat: one screen. Then what changed in the campaign, which can be taken back.
+ * `oneOff`: a one-off fight the table is about to apply to this campaign.
  */
-export function CampaignEnding({ run, campaignId, gate }: { run: RunRow; campaignId: string; gate: Gate }) {
+export function CampaignEnding({ run, campaignId, gate, oneOff }: { run: RunRow; campaignId: string; gate: Gate; oneOff?: { campaignName: string; onBack: () => void } }) {
   const campaignGate = useCampaignGate(campaignId)
   const [step, setStep] = useState<'results' | 'rewards'>('results')
-  const once = useOnce(campaignId)
+  const once = useOnce(run.campaignId)
   if (!campaignGate) return null
   if (run.applied) return <Applied run={run} applied={run.applied} campaignId={campaignId} gate={campaignGate} />
 
@@ -38,7 +39,7 @@ export function CampaignEnding({ run, campaignId, gate }: { run: RunRow; campaig
   const victory = run.state.outcome === 'victory'
   const apply = () => {
     const listed = campaignGate.listScenarios().map((s) => s.id)
-    void once.run(entityId.run(run.id), 'apply', () => applyEnding(run.id, endingPlan(run, gate, view, listed)))
+    void once.run(entityId.run(run.id), 'apply', () => applyEnding(run.id, { ...endingPlan(run, gate, view, listed), ...(oneOff ? { into: campaignId } : {}) }))
   }
   const { missing } = view.ending
   const applyButton = (
@@ -53,13 +54,22 @@ export function CampaignEnding({ run, campaignId, gate }: { run: RunRow; campaig
       </Button>
     </>
   )
-  const reopen = <BackButton label="Voltar ao combate" onClick={() => void reopenRun(run.id)} />
+  const reopen = oneOff ? <BackButton label="Não aplicar" onClick={oneOff.onBack} /> : <BackButton label="Voltar ao combate" onClick={() => void reopenRun(run.id)} />
+  const { scenarioId } = run.state
+  const warning = !oneOff
+    ? undefined
+    : !campaignGate.scenarioRewards(scenarioId).locked
+      ? 'Este cenário já foi vencido nesta campanha. Aplicar soma tudo de novo.'
+      : campaignGate.scenario(scenarioId).locked
+        ? 'Este cenário ainda não está nesta campanha. Aplicar também o libera nela.'
+        : undefined
   const heading = (
     <HeroPanel>
       <h1 className="font-display text-title font-bold">{victory ? 'Vitória' : 'Derrota'}</h1>
       <p className="text-support font-bold">
-        Cenário {run.state.scenarioId}, nível {run.state.level}.{victory ? '' : ' Dá para tentar de novo.'}
+        Cenário {scenarioId}, nível {run.state.level}.{oneOff ? ` Vai para ${oneOff.campaignName}.` : victory ? '' : ' Dá para tentar de novo.'}
       </p>
+      {warning && <p className="pt-1 text-support">{warning}</p>}
     </HeroPanel>
   )
 
@@ -300,7 +310,7 @@ function HeroChoice({ label, view, value, onChange, nobody = false }: { label: s
 function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: EndingApplied; campaignId: string; gate: Gate }) {
   const navigate = useNavigate()
   const following = useFollowing(campaignId)
-  const once = useOnce(campaignId)
+  const once = useOnce(run.campaignId)
   const [refused, setRefused] = useState(false)
   const names = useLiveQuery(async () => new Map((await db.characters.where('campaignId').equals(campaignId).toArray()).map((c) => [c.id, c.name])), [campaignId])
   if (!names) return null
@@ -326,7 +336,7 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
             Ir para a campanha
           </Button>
           <Button variant="text" disabled={once.busy} onClick={() => void once.run(entityId.run(run.id), 'undo', () => undoEnding(run.id)).then((done) => setRefused(done === false))}>
-            Desfazer: ainda não terminou
+            {run.campaignId === undefined ? 'Desfazer: não aplicar' : 'Desfazer: ainda não terminou'}
           </Button>
         </>
       }

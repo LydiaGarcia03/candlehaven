@@ -18,12 +18,13 @@ import { itemText, itemViews, usageText } from '../character/items.ts'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
-import { monsterLabel, rankLabel, statLines, statsFor } from './content.ts'
+import { monsterLabel, rankLabel, statsFor } from './content.ts'
 import { EndAgreement } from './EndAgreement.tsx'
 import { FightPlace } from './FightPlace.tsx'
 import { useKeepScreenOn } from './device.ts'
 import { HappenedPanel } from './Happened.tsx'
 import { HeroSheet } from './HeroSheet.tsx'
+import { MonsterStatsStrip } from './MonsterStatsStrip.tsx'
 import { RulesButton, RulesSheet } from './RulesSheet.tsx'
 import { ResultsList, ScenarioSheet } from './ScenarioSheet.tsx'
 
@@ -149,7 +150,7 @@ function TurnRow({ turn, current, acted, onOpen }: { turn: CombatTurn; current: 
     const { hero, summons } = turn
     name = hero.name
     value = hero.hp
-    unit = `de ${hero.maxHp}`
+    unit = `/ ${hero.maxHp}`
     const ready = hero.longRest || hero.initiative !== undefined
     // The cards stay face down until everyone has chosen.
     const initiative = choosing ? (ready ? 'Cartas escolhidas' : 'Escolhendo as cartas') : hero.longRest ? 'Descanso longo' : `Iniciativa ${turn.initiative}`
@@ -193,12 +194,12 @@ function TurnDetails({ turn, onRule, onCharacter }: { turn: CombatTurn; onRule: 
     const items = itemViews(gate, hero.items ?? [])
     return (
       <>
-        <FigureLine figure={hero} title={`${hero.hp} de ${hero.maxHp} de vida`} onRule={onRule} />
+        <FigureLine figure={hero} title={`${hero.hp} / ${hero.maxHp} de vida`} onRule={onRule} />
         <p className="text-body">
           {hero.xp} de XP e {hero.coins} {hero.coins === 1 ? 'moeda' : 'moedas'} neste cenário.
         </p>
         {summons.map((s) => (
-          <FigureLine key={s.key} figure={s} title={`${s.name}, invocação: ${s.hp} de ${s.maxHp} de vida`} onRule={onRule} />
+          <FigureLine key={s.key} figure={s} title={`${s.name}, invocação: ${s.hp} / ${s.maxHp} de vida`} onRule={onRule} />
         ))}
         {items.length > 0 && (
           <>
@@ -226,19 +227,15 @@ function TurnDetails({ turn, onRule, onCharacter }: { turn: CombatTurn; onRule: 
   return (
     <>
       {standees.map((m) => (
-        <FigureLine key={m.key} figure={m} title={`${rankLabel(m.rank)} ${m.standee}: ${m.hp} de ${m.maxHp} de vida`} onRule={onRule} />
+        <FigureLine key={m.key} figure={m} title={`${rankLabel(m.rank)} ${m.standee}: ${m.hp} / ${m.maxHp} de vida`} onRule={onRule} />
       ))}
       {ranks.map((rank) => {
         const stats = statsFor(gate, turn.id, rank, monsterContext)
         return (
           stats && (
-            <div key={rank}>
+            <div key={rank} className="flex flex-col gap-2">
               <h3 className="text-strong font-bold">Atributos: {rankLabel(rank).toLowerCase()}</h3>
-              <ul className="text-body">
-                {statLines(stats).map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
+              <MonsterStatsStrip stats={stats} />
             </div>
           )
         )

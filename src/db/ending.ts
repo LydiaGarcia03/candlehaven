@@ -19,6 +19,8 @@ export async function chooseEnding(runId: string, change: (choices: EndingChoice
 }
 
 export interface EndingPlan {
+  /** One-off fights: the campaign to apply it to. */
+  into?: string
   characters: { characterId: string; gains: ChestGains }[]
   chests: { id: string; characterId: string | undefined; gains: ChestGains }[]
   designs: string[]
@@ -33,11 +35,13 @@ export interface EndingPlan {
 
 const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs]
 
-/** Applies an ended campaign fight once. Undefined if it is not ended, is a one-off or was already applied. */
+/** Applies an ended fight to its campaign once. Undefined if it is not ended, was already applied, or is a one-off without `into`. */
 export async function applyEnding(runId: string, plan: EndingPlan, db: CandlehavenDb = defaultDb): Promise<EndingApplied | undefined> {
   return db.transaction('rw', scope(db), async () => {
     const run = await db.runs.get(runId)
-    const campaign = run?.campaignId === undefined ? undefined : await db.campaigns.get(run.campaignId)
+    const oneOff = run?.campaignId === undefined
+    const target = run?.campaignId ?? plan.into
+    const campaign = target === undefined ? undefined : await db.campaigns.get(target)
     if (!run || !campaign || run.state.phase !== 'ended' || run.applied) return undefined
     const campaignId = campaign.id
     const { scenarioId } = run.state
@@ -46,6 +50,9 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
     const before = (await charactersOf(db, campaignId)).map(snapshot)
     const revealsBefore = new Set(await revealIds())
 
+    if (oneOff && plan.newScenarios.includes(scenarioId)) {
+      await db.reveals.add(newReveal({ campaignId, kind: 'scenario', contentId: scenarioId, at: now, origin: 'number' }))
+    }
     const chests: string[] = []
     for (const chest of plan.chests) {
       const known = await db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, 'chest', chest.id]).first()
@@ -79,6 +86,7 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
 
     const applied: EndingApplied = {
       at: now,
+      ...(oneOff ? { campaignId } : {}),
       before,
       after: (await charactersOf(db, campaignId)).map(snapshot),
       campaignBefore: { reputation: campaign.reputation, prosperityMarks: campaign.prosperityMarks },
@@ -102,7 +110,8 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
 export async function undoEnding(runId: string, db: CandlehavenDb = defaultDb): Promise<boolean> {
   return db.transaction('rw', scope(db), async () => {
     const run = await db.runs.get(runId)
-    const campaign = run?.campaignId === undefined ? undefined : await db.campaigns.get(run.campaignId)
+    const target = run?.campaignId ?? run?.applied?.campaignId
+    const campaign = target === undefined ? undefined : await db.campaigns.get(target)
     if (!run?.applied || !campaign) return false
     const { applied, ...ended } = run
     const characters = await charactersOf(db, campaign.id)

@@ -4,6 +4,8 @@ import { CloseIcon, IconButton } from './icons.tsx'
 
 export interface SheetProps {
   title: string
+  /** A line below the title, part of the panel's name ("Elite 2"). */
+  subtitle?: ReactNode
   onClose: () => void
   children: ReactNode
   /** A small button right after the title. */
@@ -22,7 +24,7 @@ export interface SheetProps {
  * A panel that rises from the bottom, over the screen (keypad, monster, condition, scenario).
  * Escape, the ✕ button ("Fechar") or a tap outside closes it. Focus moves into it and back when it closes.
  */
-export function Sheet({ title, titleAction, onClose, children, footer, tall = false, back, scrollRef }: SheetProps) {
+export function Sheet({ title, subtitle, titleAction, onClose, children, footer, tall = false, back, scrollRef }: SheetProps) {
   const id = useId()
   const panel = useRef<HTMLDivElement>(null)
   // Not a dependency below: a new onClose at each render of the screen must not take the focus from a field.
@@ -48,7 +50,7 @@ export function Sheet({ title, titleAction, onClose, children, footer, tall = fa
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={back ? undefined : id}
+        aria-labelledby={back ? undefined : subtitle ? `${id} ${id}-sub` : id}
         aria-label={back ? title : undefined}
         tabIndex={-1}
         className={`relative mx-auto flex w-full max-w-[480px] flex-col rounded-t-[18px] bg-surface text-ink outline-none ${tall ? 'h-[90dvh]' : 'max-h-[90dvh]'}`}
@@ -58,9 +60,16 @@ export function Sheet({ title, titleAction, onClose, children, footer, tall = fa
             <BackButton {...back} />
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-1">
-              <h2 id={id} className="min-w-0 font-display text-name font-medium break-words">
-                {title}
-              </h2>
+              <div className="min-w-0 flex-1">
+                <h2 id={id} className="font-display text-name font-medium break-words">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p id={`${id}-sub`} className="text-strong font-bold">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
               {titleAction}
             </div>
           )}
