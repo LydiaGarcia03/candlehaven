@@ -85,7 +85,7 @@ export function RulesSheet({ ruleId, onClose }: { ruleId?: string; onClose: () =
               {now.length > 0 && (
                 <>
                   <h3 className="text-support font-bold text-ink-soft">Agora neste combate</h3>
-                  <Rows inset label="Agora neste combate" rows={now.map((r) => ({ id: r.ruleId, title: ruleById(r.ruleId)?.title ?? '', line: r.line }))} onOpen={openRule} />
+                  <Rows inset label="Agora neste combate" rows={now.map((r) => ({ id: r.ruleId, title: ruleById(r.ruleId)?.title ?? '', line: r.line, condition: ruleById(r.ruleId)?.condition }))} onOpen={openRule} />
                 </>
               )}
               <h3 className="text-support font-bold text-ink-soft">Assuntos</h3>

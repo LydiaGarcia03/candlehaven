@@ -271,8 +271,8 @@ abre a carta grande.
 
 **Regras**: busca no topo e, embaixo, a lista dos 8 assuntos (nome e uma linha de apoio), no lugar dos botões da imagem. Digitar troca a
 lista pelas regras encontradas; quando a busca bate com outro nome, a linha diz "Também: desarme". Sem resultado, oferece os assuntos.
-A regra aberta tem o nome, os textos curtos, a tabela se houver, "Veja também" e a página do manual. Condição abre em bloco com a cor dela
-(`poison` nas negativas, `ink` nas positivas). Voltar cai no mesmo ponto da lista ou da busca.
+A regra aberta tem o nome, os textos curtos, a tabela se houver, "Veja também" e a página do manual. Condição tem o símbolo à esquerda do nome, nas listas e
+na regra aberta, que vem em bloco com a cor dela no jogo (`--color-cond-*`) e texto `on-cond` (`on-cond-light` em Ferimento, Abençoar e Fortalecer). Voltar cai no mesmo ponto da lista ou da busca.
 No combate, o livro no topo abre as regras em painel alto por cima da luta, que continua como estava. Entre a busca e os assuntos, "Agora neste
 combate": condições em jogo e em quem, dano da armadilha e quem faz descanso longo. O painel tem o próprio voltar; ✕ fecha tudo. A regra aberta
 diz o que vale agora ("Agora com esta condição: Bruto"), e a tabela do nível marca a linha deste cenário. Tocar numa condição oferece "Ver a regra

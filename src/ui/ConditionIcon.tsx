@@ -17,11 +17,11 @@ const LOOK: Record<ConditionId, string> = {
 
 const SIZES = { row: 'size-[38px]', chip: 'size-7', tile: 'size-[22px]' } as const
 
-/** A condition as the game's symbol and color, on the app's own shape. Decorative: whoever uses it writes the name. */
-export function ConditionIcon({ id, size = 'row' }: { id: ConditionId; size?: keyof typeof SIZES }) {
+/** A condition as the game's symbol and color, on the app's own shape. Decorative: whoever uses it writes the name. `onBlock`: in the text color of a CONDITION_BLOCK. */
+export function ConditionIcon({ id, size = 'row', onBlock = false }: { id: ConditionId; size?: keyof typeof SIZES; onBlock?: boolean }) {
   const symbol = CONDITION_SYMBOLS[id]
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-base ${SIZES[size]} ${LOOK[id]}`} aria-hidden="true">
+    <span className={`flex shrink-0 items-center justify-center rounded-base ${SIZES[size]} ${onBlock ? '' : LOOK[id]}`} aria-hidden="true">
       <svg viewBox={symbol.viewBox} className="size-[76%]">
         {symbol.paths.map((p, i) => {
           const paint = p.cut ? `var(--color-cond-${id})` : 'currentColor'

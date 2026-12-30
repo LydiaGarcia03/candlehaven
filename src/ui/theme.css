@@ -17,7 +17,7 @@
   --color-elite: #e9c97a; /* monstro de elite */
   --color-poison: #35592f;
   --color-on-poison: #f4fbef;
-  --color-cond-poison: #747c5e; /* condições: as cores do jogo */
+  --color-cond-poison: #717a5b; /* condições: as cores do jogo (veneno um fio mais escuro, para o texto branco passar de 4,5:1) */
   --color-cond-wound: #e6501d;
   --color-cond-immobilize: #99282d;
   --color-cond-disarm: #62747a;
@@ -27,6 +27,8 @@
   --color-cond-bless: #d1a016;
   --color-cond-invisible: #191715;
   --color-cond-strengthen: #5996d6;
+  --color-on-cond: #ffffff; /* texto corrido sobre a cor da condição */
+  --color-on-cond-light: #1f1529; /* o mesmo, nas cores claras: ferimento, abençoar, fortalecer */
   --color-live: #a9d18b; /* chama "ao vivo" */
   --color-on: #5e8f55; /* chave ligada */
   --color-paper: #ffffff; /* fundo do código QR: a câmera precisa do contraste */

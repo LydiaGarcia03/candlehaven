@@ -1,6 +1,8 @@
 import { RULE_TOPICS, type Rule, type RuleParagraph } from '../../content/rules.ts'
-import { isNegative } from '../../rules/conditions.ts'
+import type { ConditionId } from '../../content/glossary.ts'
 import { Button } from '../../ui/Button.tsx'
+import { CONDITION_BLOCK } from '../../ui/condition-block.ts'
+import { ConditionIcon } from '../../ui/ConditionIcon.tsx'
 import { ForwardIcon } from '../../ui/icons.tsx'
 import { RuleTableView } from './RuleTables.tsx'
 import { ruleById, type RuleHit } from './search.ts'
@@ -11,6 +13,8 @@ export interface Row {
   id: string
   title: string
   line: string
+  /** Shows its symbol before the name. */
+  condition?: ConditionId | undefined
 }
 
 interface Look {
@@ -25,6 +29,7 @@ export function Rows({ label, rows, onOpen, inset = false }: { label: string; ro
       {rows.map((row) => (
         <li key={row.id}>
           <button type="button" onClick={() => onOpen(row.id)} className="flex min-h-touch w-full items-center gap-3 py-2 text-left">
+            {row.condition && <ConditionIcon id={row.condition} />}
             <span className="min-w-0 flex-1">
               <span className="block font-display text-name font-bold break-words">{row.title}</span>
               <span className="block text-support text-ink-soft">{row.line}</span>
@@ -42,7 +47,7 @@ export function TopicRows({ onOpen, inset }: { onOpen: (topic: string) => void }
 }
 
 export function RuleRows({ label, rules, onOpen, inset }: { label: string; rules: readonly Rule[]; onOpen: (id: string) => void } & Look) {
-  return <Rows label={label} rows={rules.map((r) => ({ id: r.id, title: r.title, line: r.short }))} onOpen={onOpen} inset={inset} />
+  return <Rows label={label} rows={rules.map((r) => ({ id: r.id, title: r.title, line: r.short, condition: r.condition }))} onOpen={onOpen} inset={inset} />
 }
 
 export function SearchField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -92,7 +97,7 @@ export function SearchResults({ query, hits, onOpen, onTopic, inset }: { query: 
       </p>
       <Rows
         label="Regras encontradas"
-        rows={hits.map(({ rule, alias }) => ({ id: rule.id, title: rule.title, line: alias ? `${rule.short}. Também: ${alias}` : rule.short }))}
+        rows={hits.map(({ rule, alias }) => ({ id: rule.id, title: rule.title, line: alias ? `${rule.short}. Também: ${alias}` : rule.short, condition: rule.condition }))}
         onOpen={onOpen}
         inset={inset}
       />
@@ -120,7 +125,7 @@ export interface RuleViewProps {
   onOpen: (id: string) => void
 }
 
-/** A rule in full. A condition opens on its own color, like its chip. */
+/** A rule in full. A condition opens on its color in the game, with its symbol. */
 export function RuleView({ rule, heading: Heading = 'h1', now, current, onOpen }: RuleViewProps) {
   const [first, ...rest] = rule.body
   const title = <Heading className="font-display text-hero-name font-bold break-words">{rule.title}</Heading>
@@ -130,8 +135,11 @@ export function RuleView({ rule, heading: Heading = 'h1', now, current, onOpen }
   return (
     <article className="flex flex-col gap-3">
       {rule.condition ? (
-        <div className={`flex flex-col gap-1 rounded-hero p-4 ${isNegative(rule.condition) ? 'bg-poison text-on-poison' : 'bg-ink text-on-accent'}`}>
-          {title}
+        <div className={`flex flex-col gap-1 rounded-hero p-4 ${CONDITION_BLOCK[rule.condition]}`}>
+          <div className="flex items-center gap-3">
+            <ConditionIcon id={rule.condition} onBlock />
+            <div className="min-w-0 flex-1">{title}</div>
+          </div>
           {first && <Paragraph {...first} />}
           {nowLine}
         </div>
