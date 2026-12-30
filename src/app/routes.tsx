@@ -26,6 +26,10 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/campaign/ChestList.tsx')).ChestList }),
           },
           {
+            path: 'campanha/:campaignId/eventos',
+            lazy: async () => ({ Component: (await import('../features/campaign/EventList.tsx')).EventList }),
+          },
+          {
             path: 'campanha/:campaignId/combate',
             lazy: async () => ({ Component: (await import('../features/campaign/CampaignCombat.tsx')).CampaignCombat }),
           },
@@ -99,6 +103,10 @@ export const routes: RouteObject[] = [
           {
             path: 'campanha/:campaignId/baus/:chestId',
             lazy: async () => ({ Component: (await import('../features/campaign/CampaignChest.tsx')).CampaignChest }),
+          },
+          {
+            path: 'campanha/:campaignId/eventos/:eventId',
+            lazy: async () => ({ Component: (await import('../features/campaign/EventScreen.tsx')).EventScreen }),
           },
           {
             path: 'campanha/:campaignId/compartilhar',

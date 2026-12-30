@@ -6,13 +6,14 @@ import type { EndingApplied, RunRow } from '../../db/database.ts'
 import { db } from '../../db/database.ts'
 import { archiveRun, reopenRun } from '../../db/runs.ts'
 import type { Gate } from '../../reveal/index.ts'
-import { canLevelUp, prosperityLevel } from '../../rules/campaign.ts'
+import { prosperityLevel } from '../../rules/campaign.ts'
 import { chestNeedsOwner, goldShares, NOBODY, rewardCopies } from '../../rules/ending.ts'
 import { BackButton } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { StickyFooter } from '../../ui/StickyFooter.tsx'
+import { characterChanges } from '../campaign/changes.ts'
 import { useCampaignGate } from '../campaign/content.ts'
 import { entityId } from '../../sync/wire.ts'
 import { useFollowing } from '../share/following.ts'
@@ -309,21 +310,7 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
     const item = gate.item(id)
     return item.locked ? `item ${id}` : item.content.label
   }
-  const people = applied.after.flatMap((after) => {
-    const before = applied.before.find((b) => b.id === after.id)
-    if (!before) return []
-    const marks = after.checkmarks - before.checkmarks
-    const gained = after.items.filter((id) => !before.items.includes(id)).map(itemLabel)
-    const sold = applied.sold.filter((s) => s.characterId === after.id).map((s) => itemLabel(s.item))
-    const changes = [
-      after.xp !== before.xp && `${before.xp} → ${after.xp} XP`,
-      after.gold !== before.gold && `${before.gold} → ${after.gold} de ouro`,
-      marks > 0 && plural(marks, 'marca', 'marcas'),
-      ...gained,
-    ].filter(Boolean)
-    if (changes.length === 0) return []
-    return [{ id: after.id, line: changes.join(', '), sold, levelUp: canLevelUp(after.level, after.xp), nextLevel: after.level + 1 }]
-  })
+  const people = characterChanges(applied, itemLabel)
   const victory = run.state.outcome === 'victory'
 
   const leave = async () => {
@@ -367,7 +354,7 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
             <p className="text-body font-bold">{names.get(p.id)}</p>
             <p className="text-support text-ink-soft">{p.line}</p>
             {p.sold.length > 0 && <p className="text-support text-ink-soft">Vendido na hora: {p.sold.join(', ')}</p>}
-            {p.levelUp && <p className="text-support font-bold text-accent">Já pode subir para o nível {p.nextLevel}</p>}
+            {p.levelUp && <p className="text-support font-bold text-accent">Já pode subir para o nível {p.levelUp}</p>}
           </div>
         ))}
         {is.reputation !== was.reputation && (

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, openCampaign, updateCampaign } from '../../db/campaigns.ts'
+import { campaignEvents } from '../../db/events.ts'
 import { currentRun } from '../../db/runs.ts'
 import { getShare } from '../../db/sync-store.ts'
 import { useLiveStatus } from '../../sync/client.ts'
@@ -19,6 +20,7 @@ import { SettingsIcon } from './icons.tsx'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { useFollowing } from '../share/following.ts'
 import { allWell, STATUS, statusLabel } from '../share/text.ts'
+import { eventSituation } from './event-text.ts'
 import { campaignSubtitle } from './text.ts'
 
 /** One campaign: fight under way or scenarios to play, characters, prosperity and reputation. */
@@ -117,6 +119,7 @@ export function CampaignHome() {
       />
 
       {run && <ScenariosBlock campaignId={campaignId} />}
+      <EventsBlock campaignId={campaignId} />
       <ChestsBlock campaignId={campaignId} />
       <ShareBlock campaignId={campaignId} />
 
@@ -157,6 +160,16 @@ function ScenariosBlock({ campaignId, hero = false }: { campaignId: string; hero
     )
   }
   return <LinkBlock to={to} title="Cenários" line={line} />
+}
+
+/** "Eventos": the way to read a card, and what is still open. */
+function EventsBlock({ campaignId }: { campaignId: string }) {
+  const plays = useLiveQuery(() => campaignEvents(campaignId), [campaignId])
+  if (!plays) return null
+  const count = (situation: string) => plays.filter((p) => eventSituation(p) === situation).length
+  const toApply = count('toApply')
+  const line = [...(toApply > 0 ? [`${toApply} para aplicar`] : []), ...(count('waiting') > 0 ? ['Algo vale no próximo cenário'] : [])].join(' · ') || 'Da cidade e da estrada'
+  return <LinkBlock to={`/campanha/${campaignId}/eventos`} title="Eventos" line={line} />
 }
 
 /** "Baús": only how many are closed and how many still have to be applied. */

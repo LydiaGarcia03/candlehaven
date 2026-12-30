@@ -180,6 +180,18 @@ Reputação vai de −20 a +20 e altera preços: ±3 a 6 = 1 de ouro; ±7 a 10 =
 (positiva dá desconto, negativa encarece).
 Marcas totais para prosperidade do 2 ao 9: 4, 9, 15, 22, 30, 39, 50, 64. Vender item: metade do preço, arredondada para baixo.
 
+**Eventos** (manual, págs. 39, 41 e 42)
+- Os baralhos começam com os eventos 01 a 30 de cada tipo. Carta acrescentada: embaralhe. Carta devolvida: vai ao fundo, sem embaralhar.
+- Estrada: 1 evento depois de um cenário e antes de começar outro. Não há se for repetir o mesmo cenário, se o novo for vinculado ao
+  anterior ou a Gloomhaven, ou no modo casual. Cidade: 1 evento, uma vez por visita.
+- Leiam só a frente, escolham juntos uma opção e então leiam o resultado, que não pode mais mudar.
+- A opção se lê de cima para baixo, resolvendo todo resultado que se aplica: classe (basta um personagem do grupo), faixa de reputação,
+  ouro coletivo (se o grupo tem a quantia, ela é perdida) ou nenhuma condição. "Caso contrário" vale se nenhum anterior valeu.
+- "Coletivo" se divide no grupo; "cada" vale para cada personagem. Quem não tem o bastante perde o que tiver, dentro dos limites da Evolução.
+- "Item": uma cópia, para um dos personagens. "Tipo de item" (projeto): todas as cópias vão para a loja.
+- Dedução nossa: um resultado sem condição não impede o "caso contrário" que vem depois (senão ele nunca valeria).
+- Dedução nossa: a reputação de cada resultado é a do começo dele, já com o que os resultados anteriores mudaram.
+
 **Itens** (pesquisado: manual)
 - A loja começa com os itens da prosperidade 1. Cada nível de prosperidade libera os seus (vem dos dados: `unlockProsperity`).
   Os demais entram por projeto de item, baú ou outra recompensa. Item de personagem aposentado volta à loja.

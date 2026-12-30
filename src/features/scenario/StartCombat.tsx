@@ -3,10 +3,12 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { addCampaignReveal, campaignCharacters, getCampaign, hasActiveCharacters } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
+import { splitOption, startRunWithEvents, waitingEvents } from '../../db/events.ts'
 import { startRun } from '../../db/runs.ts'
 import type { RevealRef } from '../../reveal/index.ts'
 import { createCombat, openRoom, type CombatMode, type CombatState, type NewHero } from '../../rules/combat.ts'
 import { takenItems } from '../../rules/items.ts'
+import { appliesToHeroes, startWith } from '../../rules/next-scenario.ts'
 import { DIFFICULTIES, MAX_LEVEL, MIN_LEVEL, recommendedLevel, type Difficulty } from '../../rules/scenario-level.ts'
 import { Button } from '../../ui/Button.tsx'
 import { CheckRow } from '../../ui/CheckRow.tsx'
@@ -19,6 +21,7 @@ import { Segmented } from '../../ui/Segmented.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { Toggle } from '../../ui/Toggle.tsx'
 import { useCampaignScenarios } from '../campaign/content.ts'
+import { eventTitle, nextLines } from '../campaign/event-text.ts'
 import { ORIGIN_BY_NUMBER } from '../campaign/scenarios.ts'
 import { EquipSheet } from '../character/EquipSheet.tsx'
 import { slotLookup } from '../character/items.ts'
@@ -56,6 +59,8 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
   const campaignScenarios = useCampaignScenarios(campaignId ?? '')
   const campaign = useLiveQuery(async () => (campaignId ? ((await getCampaign(campaignId)) ?? null) : null), [campaignId])
   const characters = useLiveQuery(async (): Promise<CharacterRow[]> => (campaignId ? campaignCharacters(campaignId) : []), [campaignId])
+  const waiting = useLiveQuery(async () => (campaignId ? waitingEvents(campaignId) : []), [campaignId])
+  const [withEvents, setWithEvents] = useState(true)
   const hasCharacters = useLiveQuery(() => hasActiveCharacters()) ?? false
   const gate = campaignId ? campaignScenarios?.gate : localGate
   const [pickedScenario, setScenarioId] = useState<string>()
@@ -71,7 +76,7 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
   const [equipping, setEquipping] = useState<string>()
   const [pending, setPending] = useState<{ state: CombatState; unknown: UnknownHealth[] }>()
 
-  if (!gate || !characters || (campaignId && !campaign)) {
+  if (!gate || !characters || !waiting || (campaignId && !campaign)) {
     return (
       <Screen title="Começar combate">
         <p className="text-body text-ink-soft" role="status">
@@ -121,6 +126,7 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
       })),
       reveals: [...reveals, ...heroes.flatMap((h) => h.borrowed?.reveals ?? [])],
     })
+    if (withEvents) for (const { applied } of waiting) if (applied) state = startWith(state, applied.party, applied.next)
     const ctx = { level, solo, characterCount: heroes.length }
     const unknown: UnknownHealth[] = []
     for (const room of scenarioRooms(scenario.content, heroes.length).filter((r) => r.initial)) {
@@ -129,7 +135,10 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
       state = openRoom(state, room.id, prepared.monsters)
     }
     if (unknown.length > 0) setPending({ state, unknown })
-    else void startRun(state, campaignId).then(() => navigate('/combate'))
+    else {
+      const started = campaignId ? startRunWithEvents(state, campaignId, waiting.map((w) => w.contentId)) : startRun(state)
+      void started.then(() => navigate('/combate'))
+    }
   }
 
   const pickNumber = (n: number) => {
@@ -258,6 +267,31 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
                   ))}
               </div>
             </div>
+          )}
+        </Panel>
+      )}
+
+      {waiting.length > 0 && (
+        <Panel className="flex flex-col gap-2">
+          <h2 className="text-strong font-bold">Vale neste cenário</h2>
+          {waiting.map(({ contentId, applied }) => {
+            const card = eventTitle(splitOption(contentId).eventId)
+            return (
+              <div key={contentId} className="flex flex-col gap-1">
+                <h3 className="text-support text-ink-soft">
+                  {card.title} {card.number}
+                </h3>
+                {applied &&
+                  nextLines(applied.next).map((line) => (
+                    <p key={line} className="text-body">
+                      {line}
+                    </p>
+                  ))}
+              </div>
+            )
+          })}
+          {waiting.some(({ applied }) => applied && appliesToHeroes(applied.next)) && (
+            <Toggle label="Já pôr dano e condições nos heróis" checked={withEvents} onChange={setWithEvents} />
           )}
         </Panel>
       )}

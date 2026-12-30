@@ -1,4 +1,4 @@
-import type { GameAction, GameData, GameScenario, GameSection } from '../data/schema.ts'
+import type { GameAction, GameData, GameEvent, GameScenario, GameSection } from '../data/schema.ts'
 import type {
   AchievementView,
   BattleGoalView,
@@ -19,6 +19,7 @@ import type {
   SectionView,
   Unlocked,
 } from './types.ts'
+import type { EventCondition, EventEffect } from '../rules/events.ts'
 
 /**
  * The only door to the game content. Given the data and what the table has discovered, every getter
@@ -201,6 +202,29 @@ export function createGate(data: GameData, discoveries: Discoveries) {
     return { id, kind, name: achievementName(key) }
   }
 
+  /** One outcome of an option already chosen, with the cards and names it mentions. */
+  const outcomeView = (event: GameEvent, option: GameEvent['options'][number], n: number): EventOutcomeView => {
+    const out = option.outcomes[n]!
+    const effects = (out.effects as EventEffect[] | undefined) ?? []
+    const condition = out.condition as EventCondition | undefined
+    const itemIds = [
+      ...effects.filter((f) => f.type === 'itemCollective' || f.type === 'itemDesign').map((f) => Number(f.values?.[0])),
+      ...(condition?.type === 'payCollectiveItem' ? [Number(condition.values?.[0])] : []),
+    ]
+    const achievements = effects.flatMap((f) =>
+      f.type === 'partyAchievement' ? [`party:${String(f.values?.[0])}`] : f.type === 'globalAchievement' ? [`global:${String(f.values?.[0])}`] : [],
+    )
+    return {
+      narrative: label(`data.events.gh.${event.type}.${event.cardId}.options.${option.label}.outcomes.${n}.narrative`, out.narrative ?? ''),
+      effects,
+      condition,
+      returnToDeck: out.returnToDeck === true || option.returnToDeck === true,
+      removeFromDeck: out.removeFromDeck === true || option.removeFromDeck === true,
+      items: itemIds.filter((itemId) => data.items.some((i) => i.id === itemId)).map(itemView),
+      achievementNames: Object.fromEntries(achievements.map((k) => [k, achievementName(k)])),
+    }
+  }
+
   const gate = {
     // ------------------------------------------------------------ scenarios
     /** Scenarios on the list, in book order. Locked ones are not listed at all. */
@@ -322,16 +346,7 @@ export function createGate(data: GameData, discoveries: Discoveries) {
         options: e.options.map((o) => {
           const outcomeId = `${id}-${o.label}`
           const outcome: Revealed<EventOutcomeView[]> = chosenOutcomes.has(outcomeId)
-            ? open(
-                outcomeId,
-                o.outcomes.map((out, n) => ({
-                  narrative: label(`${base}.options.${o.label}.outcomes.${n}.narrative`, out.narrative ?? ''),
-                  effects: (out.effects as unknown[] | undefined) ?? [],
-                  condition: out.condition,
-                  returnToDeck: out.returnToDeck === true,
-                  removeFromDeck: out.removeFromDeck === true,
-                })),
-              )
+            ? open(outcomeId, o.outcomes.map((_, n) => outcomeView(e, o, n)))
             : lock(outcomeId)
           return { label: o.label, narrative: label(`${base}.options.${o.label}.narrative`, o.narrative), outcome }
         }),

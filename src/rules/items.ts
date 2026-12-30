@@ -16,8 +16,8 @@ export interface SupplyItem {
 export const lootOrigin = (chestId: string) => `chest:${chestId}`
 export const designOrigin = (chestId: string) => `design:${chestId}`
 
-/** Whether this reveal is a single card, from a chest or a scenario's reward, rather than a design with every copy. */
-export const isLoot = (origin: string) => origin.startsWith('chest:') || origin.startsWith('scenario:')
+/** Whether this reveal is a single card, from a chest, a scenario's reward or an event, rather than a design with every copy. */
+export const isLoot = (origin: string) => /^(chest|scenario|event):/.test(origin)
 
 /**
  * Copies of an item in the campaign, in the shop or with characters. Prosperity and designs bring every copy;

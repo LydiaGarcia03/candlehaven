@@ -9,6 +9,7 @@ import type {
   GameSection,
   MonsterDeck,
 } from '../data/schema.ts'
+import type { EventCondition, EventEffect } from '../rules/events.ts'
 
 /** What can be revealed at the table. Stored in the campaign (or in a one-off run) as { kind, id }. */
 export type RevealKind =
@@ -140,10 +141,15 @@ export interface ChestView {
 
 export interface EventOutcomeView {
   narrative: string
-  effects: unknown[]
-  condition: unknown
+  effects: EventEffect[]
+  condition: EventCondition | undefined
+  /** What happens to the card after this outcome, printed on the outcome or on the whole option. */
   returnToDeck: boolean
   removeFromDeck: boolean
+  /** The cards of the items named here. They reach the shop only once applied. */
+  items: ItemView[]
+  /** Names of the achievements named here, by `global:${id}` or `party:${id}`. */
+  achievementNames: Record<string, string>
 }
 
 export interface EventView {

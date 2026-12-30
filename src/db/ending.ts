@@ -3,9 +3,10 @@ import { addProsperity, clampReputation } from '../rules/campaign.ts'
 import type { ChestGains } from '../rules/chest-rewards.ts'
 import { NO_CHOICES, type EndingChoices } from '../rules/ending.ts'
 import type { SupplyItem } from '../rules/items.ts'
-import { db as defaultDb, type CandlehavenDb, type CharacterRow, type CharacterSnapshot, type EndingApplied } from './database.ts'
+import { db as defaultDb, type CandlehavenDb, type EndingApplied } from './database.ts'
 import { newReveal } from './reveal-ids.ts'
 import { applyChestInside, giveGains } from './shop.ts'
+import { charactersOf, comparable, snapshot } from './snapshots.ts'
 
 /** Records one choice of the table before applying. */
 export async function chooseEnding(runId: string, change: (choices: EndingChoices) => Partial<EndingChoices>, db: CandlehavenDb = defaultDb): Promise<void> {
@@ -30,32 +31,7 @@ export interface EndingPlan {
   newScenarios: string[]
 }
 
-const snapshot = (c: CharacterRow): CharacterSnapshot => ({
-  id: c.id,
-  level: c.level,
-  xp: c.xp,
-  gold: c.gold,
-  checkmarks: c.checkmarks,
-  perks: [...c.perks],
-  items: [...c.items],
-})
-
-/** Snapshots as text, whatever the order of the items or the holes in the perks: a shared campaign may reorder them. */
-const comparable = (list: readonly CharacterSnapshot[]) =>
-  JSON.stringify(
-    [...list]
-      .sort((a, b) => a.id.localeCompare(b.id))
-      .map((c) => [
-        [c.id, c.level, c.xp, c.gold, c.checkmarks],
-        [...c.items].sort(),
-        Array.from(c.perks, (n) => n ?? 0).flatMap((n, i) => (n > 0 ? [[i, n]] : [])),
-      ]),
-  )
-
 const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs]
-
-const charactersOf = async (db: CandlehavenDb, campaignId: string) =>
-  (await db.characters.where('campaignId').equals(campaignId).toArray()).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
 
 /** Applies an ended campaign fight once. Undefined if it is not ended, is a one-off or was already applied. */
 export async function applyEnding(runId: string, plan: EndingPlan, db: CandlehavenDb = defaultDb): Promise<EndingApplied | undefined> {

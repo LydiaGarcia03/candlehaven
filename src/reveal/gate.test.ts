@@ -216,6 +216,21 @@ describe('event', () => {
     expect(content(view.options[0]!.outcome)[0]?.narrative).toBe('Ganhem 5 de ouro.')
     expectLocked(view.options[1]!.outcome, 'city-1-B')
   })
+
+  it('the option not chosen leaves nothing behind, not even where the card goes', () => {
+    const data = fakeData()
+    data.events[0]!.options[1] = {
+      label: 'B',
+      narrative: 'Leave.',
+      removeFromDeck: true,
+      outcomes: [{ narrative: 'Hidden twist.', effects: [{ type: 'itemCollective', values: [4, 1] }, { type: 'partyAchievement', values: ['friends'] }] }],
+    }
+    const chosen = (option: string) => createGate(data, { reveals: [{ kind: 'eventOutcome', id: `city-1-${option}` }], completedScenarios: [], prosperity: 1 }).event('city-1')
+    for (const secret of ['Hidden twist', 'Capa do baú', 'Amizade inventada', 'itemCollective', 'removeFromDeck":true']) {
+      expect(JSON.stringify(chosen('A'))).not.toContain(secret)
+      expect(JSON.stringify(chosen('B'))).toContain(secret)
+    }
+  })
 })
 
 describe('envelope and achievement', () => {

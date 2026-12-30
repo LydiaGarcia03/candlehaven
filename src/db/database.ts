@@ -2,6 +2,7 @@ import { Dexie, type EntityTable } from 'dexie'
 import type { RevealKind } from '../reveal/types.ts'
 import type { CombatState } from '../rules/combat.ts'
 import type { EndingChoices } from '../rules/ending.ts'
+import type { EventChoices, EventTable, NextEffects } from '../rules/events.ts'
 import type { Happening } from '../rules/happenings.ts'
 import type { SharedState } from '../sync/merge.ts'
 import type { Claim, InviteRole, Role } from '../sync/types.ts'
@@ -106,12 +107,44 @@ export interface RevealRow {
   kind: RevealKind
   contentId: string
   at: number
-  /** Where it came from: `number`, `scenario:1`, `chest:7`, `design:7`, `design:scenario:1`. */
+  /**
+   * Where it came from: `number`, `scenario:1`, `chest:7`, `design:7`, `design:scenario:1`, `event:city-01`. An event's
+   * option has `event`, or `event:city-01-B` when option B sent to it.
+   */
   origin: string
   /** Chests only: what was applied to the campaign, so it can be undone. Absent while only opened. */
   applied?: ChestApplied
   /** Shared campaigns: who reserved applying it, or taking it back. */
   busy?: Claim
+}
+
+/** The option chosen on an event card, as stored: a reveal with what the table chose and what it changed. */
+export interface EventPlayRow extends Omit<RevealRow, 'applied'> {
+  kind: 'eventOutcome'
+  choices?: EventChoices
+  applied?: EventApplied
+}
+
+/** Enough to show what an event changed, to take it back, and to start the next fight with what it left. */
+export interface EventApplied {
+  at: number
+  /** Who was in the party. */
+  party: string[]
+  before: CharacterSnapshot[]
+  after: CharacterSnapshot[]
+  campaignBefore: CampaignSnapshot
+  campaignAfter: CampaignSnapshot
+  /** The reveals added, by syncId. */
+  revealsAdded: string[]
+  achievements: string[]
+  scenarios: string[]
+  sold: { characterId: string; item: string }[]
+  next: NextEffects
+  table: EventTable
+  /** The outcomes that applied, by reading. */
+  outcomes: number[][]
+  /** The fight that started with `next`. */
+  usedIn?: string
 }
 
 export interface ChestApplied {

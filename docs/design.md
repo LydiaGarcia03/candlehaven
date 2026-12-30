@@ -241,6 +241,13 @@ No combate, o painel do herói lista os itens levados.
 **Baús da campanha**: grupos "Falta aplicar", "Abertos neste combate", "Fechados" e "Abertos", só com número e cenário. Aberto o baú, pergunta
 quem abriu, mostra o que muda e só então "Aplicar à campanha".
 
+**Eventos**: na campanha, um bloco leva à lista: "Evento de cidade" e "Evento de estrada" abrem o teclado do número; embaixo, "Falta aplicar",
+"Vale no próximo cenário" e "Já resolvidos", só com número e opção. A carta é um bloco `ink` com `--radius-hero`, como a da mesa: tipo, número, texto e
+as duas opções com contorno; a escolhida fica escura. Embaixo dela, "Quem está no grupo agora". No rodapé, `HoldToReveal` com a opção escolhida.
+Depois, a carta diz "Vocês escolheram B", com o que valeu e por quê; o que não valeu da mesma opção fica recolhido, e da outra opção nada aparece. Seguem
+"O que muda", as perguntas em blocos tracejados (quem paga, como dividir, quem fica com o item), "Fica guardado para o próximo cenário" e "Na mesa".
+"Aplicar à campanha" espera as escolhas. Ao montar o combate, "Vale neste cenário" mostra o que ficou guardado, com a chave que já põe dano e condições nos heróis.
+
 **Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador e nível (até a prosperidade), e o
 número da carta de missão pessoal, sem mostrar o texto.
 
@@ -258,8 +265,7 @@ completa". Quem só acompanha tem o mesmo painel; o descanso longo só aparece p
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
 
-**Ainda sem desenho**: evento. Monte com os componentes acima e me
-mostre uma proposta antes de codificar.
+**Ainda sem código** (fase 7, design A aprovado em mock): visita à cidade, envelopes e aposentadoria.
 
 ## Movimento
 

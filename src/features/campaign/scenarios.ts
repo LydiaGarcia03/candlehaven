@@ -20,7 +20,7 @@ function originNote(origin: string): string {
   const [kind, id] = origin.split(':')
   if (kind === 'chest' && id) return `Liberado pelo baú ${id}`
   if (kind === 'scenario' && id) return `Liberado pelo cenário ${id}`
-  if (kind === 'event' && id) return `Liberado pelo evento ${id}`
+  if (kind === 'event' && id) return `Liberado pelo evento ${id.startsWith('road') ? 'de estrada' : 'de cidade'} ${id.split('-')[1] ?? ''}`
   return 'Liberado'
 }
 
