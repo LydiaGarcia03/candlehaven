@@ -47,6 +47,14 @@ export const ForwardIcon = () => (
   </Icon>
 )
 
+/** The character sheet. */
+export const PersonIcon = () => (
+  <Icon>
+    <circle cx="12" cy="8" r="4" />
+    <path d="M4 21c0-5 4-7 8-7s8 2 8 7" />
+  </Icon>
+)
+
 export const TrashIcon = () => (
   <Icon>
     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
@@ -85,13 +93,13 @@ export const EraseIcon = () => (
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Required: an icon alone has no visible name. */
   'aria-label': string
-  /** `ground`: 2 px outline in the text color. `onHero`: outline in the dark text, inside the candle-colored block. `plain`: no outline. */
+  /** `ground`: 2 px outline in the text color. `onHero`: filled with the dark ground, inside the candle-colored block. `plain`: no outline. */
   tone?: 'ground' | 'onHero' | 'plain'
 }
 
 const TONES = {
   ground: 'border-2 border-outline text-ink',
-  onHero: 'border-2 border-on-accent text-on-accent',
+  onHero: 'bg-ground text-ink',
   plain: 'text-ink',
 } as const
 

@@ -63,7 +63,7 @@ export function Sheet({ title, onClose, children, footer, tall = false, back, sc
             <CloseIcon />
           </IconButton>
         </header>
-        <div ref={scrollRef} className="flex flex-col gap-3 overflow-y-auto px-screen pb-4">{children}</div>
+        <div ref={scrollRef} className={`flex flex-col gap-3 overflow-y-auto px-screen pb-4 ${tall ? 'flex-1' : ''}`}>{children}</div>
         {footer && <div className="px-screen pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>

@@ -7,7 +7,9 @@ import { getShare } from '../../db/sync-store.ts'
 import { currentTurn, heroes, heroTallies, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
 import { ELEMENTS } from '../../rules/elements.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
+import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
+import { ConditionIcon } from '../../ui/ConditionIcon.tsx'
 import { ElementCandle } from '../../ui/ElementCandle.tsx'
 import { ForwardIcon } from '../../ui/icons.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
@@ -19,6 +21,7 @@ import { useCombat } from './combat-context.ts'
 import { monsterLabel, rankLabel, statLines, statsFor } from './content.ts'
 import { useKeepScreenOn } from './device.ts'
 import { HappenedPanel } from './Happened.tsx'
+import { HeroSheet } from './HeroSheet.tsx'
 import { RulesButton, RulesSheet } from './RulesSheet.tsx'
 import { ResultsList, ScenarioSheet } from './ScenarioSheet.tsx'
 
@@ -27,6 +30,7 @@ export function WatchBoard() {
   const { state, gate } = useCombat()
   const [open, setOpen] = useState<string>()
   const [rule, setRule] = useState<ConditionId>()
+  const [character, setCharacter] = useState<string>()
   useKeepScreenOn(state.phase !== 'ended')
 
   if (state.phase === 'ended') {
@@ -50,6 +54,7 @@ export function WatchBoard() {
   const shown = [...(current ? [current] : []), ...others.filter((t) => !acted(t)), ...others.filter(acted)]
   const exhausted = heroes(state).filter((h) => h.exhausted)
   const opened = order.find((t) => t.id === open)
+  const sheetHero = heroes(state).find((h) => h.key === character)
 
   return (
     <WatchFrame title={`Rodada ${state.round}`}>
@@ -72,9 +77,14 @@ export function WatchBoard() {
               setOpen(undefined)
               setRule(id)
             }}
+            onCharacter={(key) => {
+              setOpen(undefined)
+              setCharacter(key)
+            }}
           />
         </Sheet>
       )}
+      {sheetHero && <HeroSheet hero={sheetHero} onClose={() => setCharacter(undefined)} />}
       {rule && <RulesSheet ruleId={rule} onClose={() => setRule(undefined)} />}
     </WatchFrame>
   )
@@ -170,7 +180,7 @@ function TurnRow({ turn, current, acted, onOpen }: { turn: CombatTurn; current: 
 
 type OnRule = (condition: ConditionId) => void
 
-function TurnDetails({ turn, onRule }: { turn: CombatTurn; onRule: OnRule }) {
+function TurnDetails({ turn, onRule, onCharacter }: { turn: CombatTurn; onRule: OnRule; onCharacter: (heroKey: string) => void }) {
   const { gate, monsterContext } = useCombat()
   if (turn.kind === 'hero') {
     const { hero, summons } = turn
@@ -199,6 +209,9 @@ function TurnDetails({ turn, onRule }: { turn: CombatTurn; onRule: OnRule }) {
             </ul>
           </>
         )}
+        <Button variant="secondary" onClick={() => onCharacter(hero.key)}>
+          Ver ficha e cartas
+        </Button>
       </>
     )
   }
@@ -233,6 +246,7 @@ function FigureLine({ figure, title, onRule }: { figure: Figure; title: string; 
       <p className="text-body font-bold">{title}</p>
       {figure.conditions.map((c) => (
         <button key={c.id} type="button" onClick={() => onRule(c.id)} className="flex min-h-touch w-full items-center gap-3 text-left">
+          <ConditionIcon id={c.id} size="chip" />
           <span className="min-w-0 flex-1 text-support text-ink-soft">
             <b className="text-ink">{CONDITION_LABELS[c.id]}:</b> {CONDITION_EFFECTS[c.id]}
           </span>

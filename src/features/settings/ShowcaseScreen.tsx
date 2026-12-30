@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { CONDITION_LABELS } from '../../content/glossary.ts'
+import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import { ELEMENTS, INERT_BOARD, nextElementStateOnTap, waneAll, type ElementBoard } from '../../rules/elements.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Candle } from '../../ui/Candle.tsx'
 import { ChestArt } from '../../ui/ChestArt.tsx'
 import { Chip } from '../../ui/Chip.tsx'
+import { ConditionRow } from '../../ui/ConditionIcon.tsx'
 import { ElementCandle } from '../../ui/ElementCandle.tsx'
 import { FoeTile } from '../../ui/FoeTile.tsx'
 import { HoldToReveal } from '../../ui/HoldToReveal.tsx'
@@ -85,10 +86,10 @@ export function ShowcaseScreen() {
       <Panel className="flex flex-col gap-3">
         <h2 className="font-display text-name font-medium">Tecelã Arcana</h2>
         <div className="flex flex-wrap gap-2">
-          <Chip on>{CONDITION_LABELS.strengthen}</Chip>
           <Chip>XP 2</Chip>
           <Chip>Moedas 0</Chip>
         </div>
+        <ConditionRow ids={Object.keys(CONDITION_LABELS) as ConditionId[]} onOpen={() => {}} />
       </Panel>
 
       <section aria-label="Elementos" className="flex flex-col gap-2">

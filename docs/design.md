@@ -124,10 +124,13 @@ const y = TOP[state]
 Em 0, o número continua visível e o bloco oferece "Exausto" ou "Derrotado".
 
 **`FoeTile`**: grade de 3 por linha. Fundo `ink` (normal) ou `elite` (elite), texto `on-accent`. Mostra "Elite 2" ou "Normal 4", vida e um
-atributo. Toque tira 1 de vida. Segurar abre o painel com +, condições e atributos completos.
+atributo; as condições vão em símbolos de 22 px, em coluna na lateral direita. Toque tira 1 de vida. Segurar abre o painel com +, condições e atributos completos.
 
-**`Chip`**: 48 px de altura, raio 6 px. Ligado: preenchido. Desligado: só contorno de 2 px. Condição negativa tem cor própria; positiva usa `ink`.
-Várias condições quebram linha. Toque abre a explicação, com o botão de remover.
+**`Chip`**: 48 px de altura, raio 6 px. Ligado: preenchido com `ink`. Desligado: só contorno de 2 px.
+
+**`ConditionIcon`**: símbolo e cor da condição no jogo (`--color-cond-*`), sem o losango, num quadrado de raio 6 px. Símbolo em `ink`; em Abençoar e
+Fortalecer, `on-accent`, pelo contraste. O nome vai sempre no `aria-label` ou ao lado. **`ConditionRow`**: símbolos de 38 px com área de toque de
+48 px, alinhados à esquerda do bloco e em quantas linhas precisar. Toque abre a explicação, com o botão de remover.
 
 **`Button`**: principal (fundo `accent` ou `ink`), secundário (contorno `outline` de 2 px), texto (cor `accent`, sem fundo).
 
@@ -150,14 +153,21 @@ Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-
 **Combate**, de cima para baixo:
 1. "Rodada 3", cenário e nível; à direita, desfazer e regras. Em campanha compartilhada, também a vela da conexão e, abaixo, uma linha fixa com
    a última mudança dos outros ("Ana: Bruto sofreu 2 de dano"), que abre "Acabou de acontecer". Se algo vai mal, um `Panel` diz o quê.
-2. Figura do turno em `HeroPanel`: nome, iniciativa, vida, condições, XP e moedas.
+2. Figura do turno em `HeroPanel`: nome, iniciativa, vida, XP e moedas lado a lado e, abaixo, as condições.
 3. Os próximos na ordem de iniciativa, em `Panel`. Quem já jogou vai para o fim, mais apagado.
 4. Seis velas dos elementos.
 5. "Encerrar turno do Bruto". No último turno, vira "Encerrar rodada".
 
 A lista rola; velas e botão ficam fixos embaixo, separados da lista por uma linha `line`. Antes de cada rodada, uma tela pede a iniciativa de cada figura.
 Heróis que não estão no turno encolhem para uma linha com nome, iniciativa e vida; tocar no nome abre o painel do herói.
-No bloco do turno, as opções ficam no ícone ⋯ ao lado do nome; embaixo, só condições ativas, XP e moedas e, no modo com cálculo, "Atacar".
+No bloco do turno, ao lado do nome, o ícone de pessoa abre a ficha e ⋯ abre as opções; embaixo, só XP e moedas, condições ativas e, no modo
+com cálculo, "Atacar". Fora do turno, a ficha abre por "Ver ficha e cartas", no painel do herói.
+
+**Ficha no combate**: painel alto por cima da luta, só para consultar. Três passos, cada um com o próprio voltar; ✕ fecha tudo.
+1. Ficha: nível, XP, vida, cartas na mão, ouro, itens levados, vantagens adicionais marcadas e missão pessoal, com "Segure para ver".
+2. Cartas da mão, por iniciativa: número, nome e o resumo das duas metades. Em cenário avulso, as cartas de nível 1 e X da classe.
+3. Uma carta por vez, como a impressa: metade de cima, iniciativa no meio, metade de baixo, borda na cor da classe. Deslizar passa para a próxima;
+   os números embaixo pulam para a carta. As cartas só lembram: não se escolhe nem se gasta carta aqui.
 
 **Ícones**: ações secundárias podem ser só ícone de traço de 2 px num botão redondo de 48 px, sempre com `aria-label`: ✕ fecha painel,
 ⋯ abre mais opções, lixeira remove, ⌫ apaga a última carta. Ações que mudam o jogo continuam com texto.
@@ -218,7 +228,8 @@ quem abriu, mostra o que muda e só então "Aplicar à campanha".
 **Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador e nível (até a prosperidade), e o
 número da carta de missão pessoal, sem mostrar o texto.
 
-**Cartas da mão**: lista com caixas de marcar, filtro "Todas / Na mão / Fora" e o contador fixo embaixo.
+**Cartas da mão**: lista com caixas de marcar, por iniciativa, filtro "Todas / Na mão / Fora" e o contador fixo embaixo. A caixa escolhe; tocar no nome
+abre a carta grande.
 
 **Regras**: busca no topo e, embaixo, a lista dos 8 assuntos (nome e uma linha de apoio), no lugar dos botões da imagem. Digitar troca a
 lista pelas regras encontradas; quando a busca bate com outro nome, a linha diz "Também: desarme". Sem resultado, oferece os assuntos.

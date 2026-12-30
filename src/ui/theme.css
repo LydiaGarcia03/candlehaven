@@ -17,6 +17,16 @@
   --color-elite: #e9c97a; /* monstro de elite */
   --color-poison: #35592f;
   --color-on-poison: #f4fbef;
+  --color-cond-poison: #747c5e; /* condições: as cores do jogo */
+  --color-cond-wound: #e6501d;
+  --color-cond-immobilize: #99282d;
+  --color-cond-disarm: #62747a;
+  --color-cond-stun: #2e4067;
+  --color-cond-muddle: #694e3b;
+  --color-cond-curse: #7847a8;
+  --color-cond-bless: #d1a016;
+  --color-cond-invisible: #191715;
+  --color-cond-strengthen: #5996d6;
   --color-live: #a9d18b; /* chama "ao vivo" */
   --color-on: #5e8f55; /* chave ligada */
   --color-paper: #ffffff; /* fundo do código QR: a câmera precisa do contraste */

@@ -1,7 +1,7 @@
 import { useState } from 'react'
+import { CONDITION_EFFECTS } from '../../content/conditions.ts'
 import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import { newId } from '../../db/reveal-ids.ts'
-import { isNegative } from '../../rules/conditions.ts'
 import {
   addSummon,
   changeHp,
@@ -15,6 +15,7 @@ import {
 } from '../../rules/combat.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Chip } from '../../ui/Chip.tsx'
+import { ConditionIcon } from '../../ui/ConditionIcon.tsx'
 import { HpControl } from '../../ui/HpControl.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -29,7 +30,7 @@ const CONDITIONS = Object.keys(CONDITION_LABELS) as ConditionId[]
 type Pad = 'damage' | 'heal' | 'standee' | 'summon'
 
 /** Everything about one figure: health, damage and heal totals, conditions, stats and leaving the board. */
-export function FigureSheet({ figure, onClose }: { figure: Figure; onClose: () => void }) {
+export function FigureSheet({ figure, onClose, onCharacter }: { figure: Figure; onClose: () => void; onCharacter: () => void }) {
   const { act, gate, state, monsterContext } = useCombat()
   const buzz = useHpBuzz()
   const [pad, setPad] = useState<Pad>()
@@ -67,13 +68,19 @@ export function FigureSheet({ figure, onClose }: { figure: Figure; onClose: () =
               key={id}
               on={has(id)}
               aria-pressed={has(id)}
-              tone={isNegative(id) ? 'poison' : 'ink'}
+              className="gap-2 pl-1.5"
               onClick={() => act(`${name}: ${has(id) ? 'sem ' : ''}${CONDITION_LABELS[id]}`,(s) => setCondition(s, figure.key, id, !has(id)))}
             >
+              <ConditionIcon id={id} size="chip" />
               {CONDITION_LABELS[id]}
             </Chip>
           ))}
         </div>
+        {figure.conditions.map((c) => (
+          <p key={c.id} className="text-support text-ink-soft">
+            <b className="text-ink">{CONDITION_LABELS[c.id]}:</b> {CONDITION_EFFECTS[c.id]}
+          </p>
+        ))}
         {state.mode === 'tracking' && <p className="text-support text-ink-soft">Só marcação: as condições não mudam nenhum número.</p>}
 
         {stats && (
@@ -112,6 +119,9 @@ export function FigureSheet({ figure, onClose }: { figure: Figure; onClose: () =
         )}
         {figure.kind === 'hero' && (
           <>
+            <Button variant="secondary" onClick={onCharacter}>
+              Ver ficha e cartas
+            </Button>
             <Button variant="secondary" onClick={() => setPad('summon')}>
               Invocar
             </Button>

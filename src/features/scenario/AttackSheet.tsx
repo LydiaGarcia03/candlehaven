@@ -5,6 +5,7 @@ import { damage, setCondition, type CombatState, type Figure } from '../../rules
 import { isNegative } from '../../rules/conditions.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Chip } from '../../ui/Chip.tsx'
+import { ConditionIcon } from '../../ui/ConditionIcon.tsx'
 import { BackIcon, EraseIcon, IconButton } from '../../ui/icons.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useCombat } from './combat-context.ts'
@@ -255,7 +256,8 @@ export function AttackSheet({ attacker: opener, onClose }: { attacker: Figure; o
                 {ATTACK_CONDITIONS.map((id) => {
                   const on = chosen.includes(id)
                   return (
-                    <Chip key={id} on={on} aria-pressed={on} tone="poison" onClick={() => setChosen((list) => (on ? list.filter((c) => c !== id) : [...list, id]))}>
+                    <Chip key={id} on={on} aria-pressed={on} className="gap-2 pl-1.5" onClick={() => setChosen((list) => (on ? list.filter((c) => c !== id) : [...list, id]))}>
+                      <ConditionIcon id={id} size="chip" />
                       {CONDITION_LABELS[id]}
                     </Chip>
                   )

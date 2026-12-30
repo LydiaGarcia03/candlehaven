@@ -112,6 +112,8 @@ export interface AbilityCardView {
   bottomActions: GameAction[]
   lost?: boolean
   bottomLost?: boolean
+  /** Texts written out on this card and the name of its summon, by the label key its actions name. */
+  texts: Record<string, string>
 }
 
 export interface ClassView extends ClassSource {

@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
-import { isNegative } from '../../rules/conditions.ts'
+import type { ConditionId } from '../../content/glossary.ts'
 import {
   changeHeroTally,
   changeHp,
@@ -14,18 +13,18 @@ import {
   type CombatTurn,
   type Figure,
   type HeroFigure,
-  type MonsterFigure,
   type SummonFigure,
 } from '../../rules/combat.ts'
 import { ELEMENTS, nextElementStateOnTap } from '../../rules/elements.ts'
 import { ELEMENT_LABELS, ELEMENT_STATE_LABELS } from '../../content/glossary.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Chip } from '../../ui/Chip.tsx'
+import { ConditionRow } from '../../ui/ConditionIcon.tsx'
 import { ElementCandle } from '../../ui/ElementCandle.tsx'
 import { FoeTile } from '../../ui/FoeTile.tsx'
 import { HpControl } from '../../ui/HpControl.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
-import { IconButton, MoreIcon } from '../../ui/icons.tsx'
+import { IconButton, MoreIcon, PersonIcon } from '../../ui/icons.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { usePress } from '../../ui/usePress.ts'
 import { CombatFrame } from './CombatFrame.tsx'
@@ -35,9 +34,10 @@ import { figureName, monsterLabel, statsFor, tileStat } from './content.ts'
 import { useHpBuzz, useKeepScreenOn } from './device.ts'
 import { AttackSheet } from './AttackSheet.tsx'
 import { FigureSheet } from './FigureSheet.tsx'
+import { HeroSheet } from './HeroSheet.tsx'
 import { RulesSheet } from './RulesSheet.tsx'
 
-type Open = { kind: 'figure'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
+type Open = { kind: 'figure'; key: string } | { kind: 'character'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
 
 /** The fight: the turn in the candle-colored block, the others in order, elements and "Encerrar turno". */
 export function CombatBoard() {
@@ -89,7 +89,8 @@ export function CombatBoard() {
         <TurnBlock key={t.id} turn={t} acted onOpen={setOpen} />
       ))}
 
-      {open?.kind === 'figure' && figure && <FigureSheet figure={figure} onClose={() => setOpen(undefined)} />}
+      {open?.kind === 'figure' && figure && <FigureSheet figure={figure} onClose={() => setOpen(undefined)} onCharacter={() => setOpen({ kind: 'character', key: figure.key })} />}
+      {open?.kind === 'character' && hero && <HeroSheet hero={hero} onClose={() => setOpen(undefined)} />}
       {open?.kind === 'attack' && figure && <AttackSheet attacker={figure} onClose={() => setOpen(undefined)} />}
       {open?.kind === 'condition' && figure && (
         <ConditionSheet
@@ -178,7 +179,18 @@ function HeroBlock({ hero, initiative, onOpen }: { hero: HeroFigure; initiative:
   const buzz = useHpBuzz()
   return (
     <>
-      <BlockTitle name={hero.name} initiative={hero.longRest ? '99' : initiative} current onMore={() => onOpen({ kind: 'figure', key: hero.key })} />
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-hero-name font-bold break-words">{hero.name}</h2>
+          <p className="text-strong font-bold">Iniciativa {hero.longRest ? '99' : initiative}</p>
+        </div>
+        <IconButton tone="onHero" aria-label={`Ficha de ${hero.name}`} onClick={() => onOpen({ kind: 'character', key: hero.key })}>
+          <PersonIcon />
+        </IconButton>
+        <IconButton tone="onHero" aria-label={`Mais de ${hero.name}`} onClick={() => onOpen({ kind: 'figure', key: hero.key })}>
+          <MoreIcon />
+        </IconButton>
+      </div>
       <HpControl
         name={hero.name}
         value={hero.hp}
@@ -194,11 +206,11 @@ function HeroBlock({ hero, initiative, onOpen }: { hero: HeroFigure; initiative:
           </Button>
         }
       />
-      <div className="flex flex-wrap gap-2">
-        <ConditionChips figure={hero} onOpen={onOpen} />
+      <div className="grid grid-cols-2 gap-2">
         <TallyChip hero={hero} field="xp" current onOpen={onOpen} />
         <TallyChip hero={hero} field="coins" current onOpen={onOpen} />
       </div>
+      <Conditions figure={hero} onOpen={onOpen} />
       {state.mode === 'calculated' && (
         <Button tone="ground" onClick={() => onOpen({ kind: 'attack', key: hero.key })}>
           Atacar
@@ -230,11 +242,7 @@ function HeroRow({ hero, initiative, onOpen }: { hero: HeroFigure; initiative: n
           }}
         />
       </div>
-      {hero.conditions.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          <ConditionChips figure={hero} onOpen={onOpen} />
-        </div>
-      )}
+      <Conditions figure={hero} onOpen={onOpen} />
       {hero.hp <= 0 && (
         <Button tone="ink" onClick={() => act(`${hero.name}: exausto`, (s) => setExhausted(s, hero.key, true))}>
           Exausto
@@ -267,15 +275,11 @@ function SummonRow({ summon, current, onOpen }: { summon: SummonFigure; current:
           onChange={(delta) => act(`${summon.name}: ${delta > 0 ? '+1' : '−1'} de vida`, (s) => (delta < 0 ? damage(s, summon.key, 1) : changeHp(s, summon.key, 1)))}
         />
       </div>
-      {(summon.conditions.length > 0 || (current && state.mode === 'calculated' && summon.summonedRound < state.round)) && (
-        <div className="flex flex-wrap gap-2">
-          <ConditionChips figure={summon} onOpen={onOpen} />
-          {current && state.mode === 'calculated' && summon.summonedRound < state.round && (
-            <Chip onClick={() => onOpen({ kind: 'attack', key: summon.key })} className="border-on-accent text-on-accent">
-              Atacar
-            </Chip>
-          )}
-        </div>
+      <Conditions figure={summon} onOpen={onOpen} />
+      {current && state.mode === 'calculated' && summon.summonedRound < state.round && (
+        <Chip onClick={() => onOpen({ kind: 'attack', key: summon.key })} className="self-start border-on-accent text-on-accent">
+          Atacar
+        </Chip>
       )}
     </div>
   )
@@ -313,20 +317,19 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
       )}
       <div className="grid grid-cols-3 gap-2">
         {turn.standees.map((m) => (
-          <div key={m.key} className="flex flex-col gap-1">
-            <FoeTile
-              number={m.standee}
-              elite={m.rank !== 'normal'}
-              hp={m.hp}
-              stat={m.rank === 'boss' ? 'Chefe' : tileStat(statsFor(gate, m.monsterId, m.rank, monsterContext))}
-              onHit={() => {
-                buzz()
-                act(`${figureName(gate, m)}: −1 de vida${m.hp <= 1 ? ', derrotado' : ''}`, (s) => damage(s, m.key, 1))
-              }}
-              onOpen={() => onOpen({ kind: 'figure', key: m.key })}
-            />
-            <MonsterConditions monster={m} onOpen={onOpen} />
-          </div>
+          <FoeTile
+            key={m.key}
+            number={m.standee}
+            elite={m.rank !== 'normal'}
+            hp={m.hp}
+            stat={m.rank === 'boss' ? 'Chefe' : tileStat(statsFor(gate, m.monsterId, m.rank, monsterContext))}
+            conditions={m.conditions.map((c) => c.id)}
+            onHit={() => {
+              buzz()
+              act(`${figureName(gate, m)}: −1 de vida${m.hp <= 1 ? ', derrotado' : ''}`, (s) => damage(s, m.key, 1))
+            }}
+            onOpen={() => onOpen({ kind: 'figure', key: m.key })}
+          />
         ))}
       </div>
       {state.round === 1 && <p className={`text-small ${current ? '' : 'text-ink-soft'}`}>Toque para tirar 1 de vida. Segure para abrir.</p>}
@@ -340,32 +343,9 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
   )
 }
 
-/** Conditions under a monster tile: small, written out, negative ones in their own color. */
-function MonsterConditions({ monster, onOpen }: { monster: MonsterFigure; onOpen: (open: Open) => void }) {
-  if (monster.conditions.length === 0) return null
-  return (
-    <div className="flex flex-wrap gap-1">
-      {monster.conditions.map((c) => (
-        <button
-          key={c.id}
-          type="button"
-          onClick={() => onOpen({ kind: 'condition', key: monster.key, condition: c.id })}
-          className={`min-h-touch rounded-base px-2 text-small font-bold ${isNegative(c.id) ? 'bg-poison text-on-poison' : 'bg-ink text-on-accent'}`}
-        >
-          {CONDITION_LABELS[c.id]}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** Active conditions, filled. Tap explains the effect, with the button to remove it. */
-function ConditionChips({ figure, onOpen }: { figure: Figure; onOpen: (open: Open) => void }) {
-  return figure.conditions.map((c) => (
-    <Chip key={c.id} on tone={isNegative(c.id) ? 'poison' : 'ink'} onClick={() => onOpen({ kind: 'condition', key: figure.key, condition: c.id })}>
-      {CONDITION_LABELS[c.id]}
-    </Chip>
-  ))
+/** Active conditions as symbols. Tap explains the effect, with the button to remove it. */
+function Conditions({ figure, onOpen }: { figure: Figure; onOpen: (open: Open) => void }) {
+  return <ConditionRow ids={figure.conditions.map((c) => c.id)} onOpen={(condition) => onOpen({ kind: 'condition', key: figure.key, condition })} />
 }
 
 /** XP or coins: tap adds 1; hold opens the keypad to set the exact value. */

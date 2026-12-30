@@ -20,6 +20,7 @@ const ACTION_LABELS: Record<string, string> = {
   move: 'Mover',
   attack: 'Ataque',
   range: 'Alcance',
+  target: 'Alvo',
   heal: TERM_LABELS.heal,
   jump: TERM_LABELS.jump,
   fly: TERM_LABELS.fly,
@@ -27,13 +28,15 @@ const ACTION_LABELS: Record<string, string> = {
 
 export function renderMarkup(text: string, options: MarkupOptions = {}): string {
   return text
-    .replace(/%([^%\s]+)%/g, (_, token: string) => renderToken(token, options))
+    // A word printed in the class color: the word itself comes after the colon.
+    .replace(/%data\.characterColored\.[^%:]+:([^%]+)%/g, '$1')
+    .replace(/%([^%\s]+(?::\s+[^%\s]+)?)%/g, (_, token: string) => renderToken(token, options))
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
 }
 
 function renderToken(token: string, { resolveData }: MarkupOptions): string {
-  const [path = '', value] = token.split(':')
+  const [path = '', value] = token.split(':').map((part) => part.trim())
   const parts = path.split('.')
   if (parts[0] === 'data') return resolveData?.(path) ?? ''
   if (parts[0] !== 'game') return ''
@@ -41,7 +44,10 @@ function renderToken(token: string, { resolveData }: MarkupOptions): string {
   const withValue = (word: string) => (value === undefined ? word : `${word} ${value}`)
   switch (kind) {
     case 'damage':
-      return `${id || value} de dano`
+      return id || value ? `${id || value} de dano` : 'dano'
+    case 'characterIconColoredBg':
+      // The class symbol, next to a word that already says it.
+      return ''
     case 'condition':
       return withValue(CONDITION_LABELS[id as keyof typeof CONDITION_LABELS] ?? id)
     case 'attackmodifier':

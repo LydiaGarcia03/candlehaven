@@ -7,8 +7,14 @@ describe('markup in game texts', () => {
     expect(renderMarkup('%game.action.shield:2%, %game.action.retaliate:1%')).toBe('Escudo 2, Retaliar 1')
   })
 
+  it('keeps a word printed in the class color, without its symbol', () => {
+    expect(renderMarkup('Ponha uma %data.characterColored.brute:Ficha Azul%%game.characterIconColoredBg.brute% aqui.')).toBe('Ponha uma Ficha Azul aqui.')
+  })
+
   it('writes damage with its value', () => {
     expect(renderMarkup('Sofra %game.damage:3%.')).toBe('Sofra 3 de dano.')
+    expect(renderMarkup('Não sofra %game.damage%.')).toBe('Não sofra dano.')
+    expect(renderMarkup('Faça %game.action.attack: 2%, 50% das vezes.')).toBe('Faça Ataque 2, 50% das vezes.')
   })
 
   it('writes the marks of item cards', () => {

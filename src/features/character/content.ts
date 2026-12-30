@@ -18,3 +18,8 @@ export function maxHp(view: ClassView, level: number): number | undefined {
 export function cardLevel(card: AbilityCardView): string {
   return card.level === 'X' ? 'X' : String(card.level)
 }
+
+/** Cards in the order they would act. */
+export function byInitiative(cards: readonly AbilityCardView[]): AbilityCardView[] {
+  return [...cards].sort((a, b) => a.initiative - b.initiative || a.cardId - b.cardId)
+}

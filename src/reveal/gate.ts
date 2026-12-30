@@ -1,4 +1,4 @@
-import type { GameData, GameScenario, GameSection } from '../data/schema.ts'
+import type { GameAction, GameData, GameScenario, GameSection } from '../data/schema.ts'
 import type {
   AchievementView,
   BattleGoalView,
@@ -35,6 +35,28 @@ export function createGate(data: GameData, discoveries: Discoveries) {
   const numberedTexts = (prefix: string) => {
     const texts: string[] = []
     for (let n = 1; data.labels[`${prefix}.${n}`] !== undefined; n++) texts.push(data.labels[`${prefix}.${n}`] as string)
+    return texts
+  }
+
+  /** The labels an ability card needs, and the ones those texts name in turn. */
+  const cardTexts = (actions: readonly GameAction[]) => {
+    const texts: Record<string, string> = {}
+    const take = (key: string) => {
+      const text = data.labels[key]
+      if (text === undefined || key in texts) return
+      texts[key] = text
+      named(text)
+    }
+    const named = (text: string) => {
+      for (const m of text.matchAll(/%(data\.[^%\s:]+)[^%\s]*%/g)) take(m[1] as string)
+    }
+    const walk = (a: GameAction) => {
+      named(String(a.value ?? ''))
+      const summon = a.valueObject as { name?: unknown } | undefined
+      if (a.type === 'summon' && summon?.name) take(`data.summon.${String(summon.name)}`)
+      for (const sub of a.subActions ?? []) walk(sub)
+    }
+    for (const a of actions) walk(a)
     return texts
   }
 
@@ -252,6 +274,7 @@ export function createGate(data: GameData, discoveries: Discoveries) {
           bottomActions: a.bottomActions,
           lost: a.lost,
           bottomLost: a.bottomLost,
+          texts: cardTexts([...a.actions, ...a.bottomActions]),
         })),
       })
     },

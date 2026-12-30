@@ -89,6 +89,31 @@ describe('a fight in "só marcação"', () => {
     fireEvent.click(undoButton)
     await waitFor(async () => expect((await currentRun())?.state.figures[0]?.hp).toBe(10))
 
+    // The sheet over the fight: sheet, starting cards, one card, and the way back.
+    fireEvent.click(screen.getByRole('button', { name: 'Ficha de Bruto' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Bruto' })
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Cartas iniciais/ }))
+    const list = await screen.findByRole('list', { name: 'Cartas da mão' })
+    const row = within(list).getAllByRole('button')[0]!
+    fireEvent.click(row)
+    const dialog = screen.getByRole('dialog', { name: 'Cartas iniciais' })
+    expect(within(dialog).getAllByRole('article').length).toBeGreaterThan(9)
+    const jumps = within(dialog).getByRole('group', { name: 'Ir para a carta' })
+    expect(within(jumps).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cartas iniciais' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ficha de Bruto' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' }).at(-1)!)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // A condition shows as a symbol with its name, and tapping it explains it.
+    fireEvent.click(screen.getByRole('button', { name: 'Mais de Bruto' }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Bruto' })).getByRole('button', { name: 'Confundir' }))
+    await waitFor(async () => expect((await currentRun())?.state.figures[0]?.conditions).toHaveLength(1))
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Fechar' }).at(-1)!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Confundir' }))
+    expect(await screen.findByRole('dialog', { name: 'Confundir: Bruto' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remover Confundir' }))
+
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar turno de Bruto' }))
     expect(await screen.findByRole('button', { name: 'Encerrar turno de Guarda Bandido' })).toBeInTheDocument()
     // Bruto's turn is over: one line, health still one tap away.
