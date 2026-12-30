@@ -47,6 +47,7 @@ export function tableSteps(view: ScenarioRewardsView): string[] {
   const r = view.rewards
   const steps: string[] = []
   for (const e of r.envelopes ?? []) steps.push(`Abram o envelope ${e}.`)
+  if (r.unlockCharacter) steps.push('Abram a caixa da nova classe. O que fazer com ela está em “Caixas e envelopes”, na campanha.')
   for (const event of r.events ?? []) {
     const [deck = '', card = ''] = event.split(':')
     steps.push(`Ponham o evento ${DECKS[deck] ?? deck} ${card} no baralho e embaralhem.`)

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { addCampaignReveal, removeCampaignReveal } from '../../db/campaigns.ts'
 import type { ScenarioSituation } from '../../rules/scenario-availability.ts'
+import { useBack } from '../../ui/back.ts'
 import { Button } from '../../ui/Button.tsx'
 import { HoldToReveal } from '../../ui/HoldToReveal.tsx'
 import { Notice } from '../../ui/Notice.tsx'
@@ -25,6 +26,7 @@ export function ScenarioList() {
   const { campaignId = '' } = useParams()
   const scenarios = useCampaignScenarios(campaignId)
   const following = useFollowing(campaignId)
+  const back = useBack({ to: `/campanha/${campaignId}`, label: 'Voltar à campanha' })
   const [asking, setAsking] = useState<Asking>()
   const [notice, setNotice] = useState<{ text: string; undo?: string }>()
 
@@ -49,7 +51,7 @@ export function ScenarioList() {
   }
 
   return (
-    <Screen title="Cenários" back={{ to: `/campanha/${campaignId}`, label: 'Voltar à campanha' }}>
+    <Screen title="Cenários" back={{ to: back.to, label: back.label }}>
       {notice && (
         <Notice
           text={notice.text}

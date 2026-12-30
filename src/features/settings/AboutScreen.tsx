@@ -43,7 +43,7 @@ export function AboutScreen() {
             <ExternalLink href="https://boardgamegeek.com/thread/1733586/files-creation">
               Creator Pack de Isaac Childres
             </ExternalLink>
-            : símbolos das condições, sem o losango em volta, CC BY-NC-SA 4.0.
+            : símbolos das condições, sem o losango em volta, e das caixas de classe, sem as cores, CC BY-NC-SA 4.0.
           </li>
           <li>
             Fontes Grenze Gotisch, Alegreya, Alegreya Sans e Atkinson Hyperlegible: SIL Open Font License 1.1.

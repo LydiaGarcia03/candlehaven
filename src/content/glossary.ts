@@ -34,6 +34,21 @@ export const CONDITION_LABELS = {
 
 export type ConditionId = keyof typeof CONDITION_LABELS
 
+/** What the symbol on each class box looks like. Only the drawing, never the class. */
+export const BOX_LABELS: Record<string, string> = {
+  'angry-face': 'Rosto bravo',
+  circles: 'Círculos',
+  eclipse: 'Lua',
+  lightning: 'Raios',
+  'music-note': 'Notas musicais',
+  saw: 'Serra',
+  squidface: 'Polvo',
+  sun: 'Sol',
+  'three-spears': 'Três lanças',
+  triangles: 'Triângulos',
+  'two-mini': 'Fera',
+}
+
 /** Attack modifier cards, as printed. */
 export const MODIFIER_LABELS: Record<string, string> = {
   minus2: '−2',

@@ -18,6 +18,7 @@ export const ORIGIN_BY_NUMBER = 'number'
 function originNote(origin: string): string {
   if (origin === ORIGIN_BY_NUMBER) return 'Liberado pelo número'
   const [kind, id] = origin.split(':')
+  if (kind === 'opening') return 'Liberado por uma caixa ou envelope'
   if (kind === 'chest' && id) return `Liberado pelo baú ${id}`
   if (kind === 'scenario' && id) return `Liberado pelo cenário ${id}`
   if (kind === 'event' && id) return `Liberado pelo evento ${id.startsWith('road') ? 'de estrada' : 'de cidade'} ${id.split('-')[1] ?? ''}`

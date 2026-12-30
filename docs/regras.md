@@ -177,12 +177,18 @@ só na vitória. Moedas não coletadas são perdidas.
 
 **Cidade** (manual, págs. 41, 42 e 45): uma visita nova pode começar depois de cada cenário jogado no modo campanha, com vitória ou derrota.
 Doação de 10 de ouro, uma vez por visita e por personagem, põe 2 cartas de Bênção no deck para o próximo cenário.
-- O total de doações abre um envelope (pág. 49: o total e a letra estão em `src/rules/city.ts` e na tela do santuário; só mostrar ao atingir).
+- O total de doações abre um envelope (ver "Caixas e envelopes").
 - Dedução nossa: se quem doou não for ao próximo cenário, as Bênçãos esperam o próximo em que for.
 - Os vínculos entre cenários vêm dos dados (`links`) e valem nos dois sentidos. Vínculo com Gloomhaven e modo casual não estão lá: a mesa pula.
 Reputação vai de −20 a +20 e altera preços: ±3 a 6 = 1 de ouro; ±7 a 10 = 2; ±11 a 14 = 3; ±15 a 18 = 4; ±19 a 20 = 5
 (positiva dá desconto, negativa encarece).
 Marcas totais para prosperidade do 2 ao 9: 4, 9, 15, 22, 30, 39, 50, 64. Vender item: metade do preço, arredondada para baixo.
+
+**Caixas e envelopes** (manual, págs. 38, 48 e 49)
+- Abrem por recompensa de cenário, missão pessoal, doações, reputação ou conquistas. As condições da pág. 49 estão em `src/rules/openings.ts`; só mostrar ao atingir.
+- Classe liberada: os eventos de cidade e de estrada com o número dela (`unlockEvent` nos dados) entram nos baralhos.
+- Mandaram abrir o que já estava aberto: no lugar, 1 projeto de item e 1 cenário secundário ao acaso. Baralho que acabou não dá nada.
+- O texto dos envelopes não está nos dados: fica no papel.
 
 **Eventos** (manual, págs. 39, 41 e 42)
 - Os baralhos começam com os eventos 01 a 30 de cada tipo. Carta acrescentada: embaralhe. Carta devolvida: vai ao fundo, sem embaralhar.

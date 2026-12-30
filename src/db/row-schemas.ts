@@ -24,6 +24,7 @@ const campaign = z.looseObject({
   prosperityMarks: count.min(0),
   donations: count.min(0),
   visit: z.looseObject({ id: z.string(), scenarioId: z.string() }).optional(),
+  opened: z.record(z.string(), z.looseObject({ at: z.number(), already: z.boolean(), events: z.array(z.string()), reveals: z.array(z.string()) })).optional(),
   notes: z.string(),
   createdAt: z.number(),
   updatedAt: z.number(),

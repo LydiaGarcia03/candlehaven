@@ -20,6 +20,7 @@ import type {
   Unlocked,
 } from './types.ts'
 import type { EventCondition, EventEffect } from '../rules/events.ts'
+import { tableOpenings, type Opening, type OpeningFacts, type OpeningTarget } from '../rules/openings.ts'
 
 /**
  * The only door to the game content. Given the data and what the table has discovered, every getter
@@ -390,6 +391,27 @@ export function createGate(data: GameData, discoveries: Discoveries) {
     },
     achievement(key: string): Revealed<AchievementView> {
       return earnedAchievements.has(key) ? open(key, achievementView(key)) : lock(key)
+    },
+    /** Boxes, envelopes and event cards whose condition is met, and nothing about the others. Done ones are still listed. */
+    openings(facts: Omit<OpeningFacts, 'held'>): Opening[] {
+      const key = (t: OpeningTarget) => `${t.kind}:${t.id}`
+      const opened = new Set([...revealed('class')].map((id) => `class:${id}`).concat([...revealed('envelope')].map((id) => `envelope:${id}`)))
+      const fromScenarios = completed.flatMap((s): Opening[] => {
+        const targets: OpeningTarget[] = [
+          ...(s.rewards?.unlockCharacter ? [{ kind: 'class' as const, id: s.rewards.unlockCharacter }] : []),
+          ...(s.rewards?.envelopes ?? []).map((id) => ({ kind: 'envelope' as const, id })),
+        ]
+        return targets.map((target) => {
+          const already = opened.has(key(target))
+          opened.add(key(target))
+          return { id: `scenario-${s.id}-${target.kind}-${target.id}`, reason: { type: 'scenario', id: s.id }, target, already, events: [] }
+        })
+      })
+      const fromTable = tableOpenings({ ...facts, held: (id) => earnedAchievements.get(id) ?? 0 }).map((o): Opening => ({
+        ...o,
+        already: o.target !== undefined && !(o.target.kind === 'class' ? gate.class(o.target.id) : gate.envelope(o.target.id)).locked,
+      }))
+      return [...fromScenarios, ...fromTable]
     },
     envelope(id: string): Revealed<EnvelopeView> {
       return openedEnvelopes.has(id) ? open(id, { id }) : lock(id)

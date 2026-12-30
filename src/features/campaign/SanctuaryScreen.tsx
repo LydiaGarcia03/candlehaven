@@ -70,7 +70,7 @@ export function SanctuaryScreen() {
         <h2 className="font-display text-name font-bold">Doações do grupo</h2>
         <p className="text-body">{campaign.donations} de ouro até agora.</p>
         <p className={campaign.donations >= DONATIONS_GOAL ? 'text-body font-bold' : 'text-support text-ink-soft'}>
-          {campaign.donations >= DONATIONS_GOAL ? `O total chegou a ${DONATIONS_GOAL}. Se ainda não abriram, abram o envelope B.` : 'O que o total libera só aparece quando acontecer.'}
+          {campaign.donations >= DONATIONS_GOAL ? `O total chegou a ${DONATIONS_GOAL}. Vejam em “Caixas e envelopes”, na campanha.` : 'O que o total libera só aparece quando acontecer.'}
         </p>
         {!following &&
           (fixing ? (

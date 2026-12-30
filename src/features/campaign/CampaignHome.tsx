@@ -22,6 +22,7 @@ import { allWell, STATUS, statusLabel } from '../share/text.ts'
 import { eventSituation } from './event-text.ts'
 import { LinkBlock } from './LinkBlock.tsx'
 import { campaignSubtitle } from './text.ts'
+import { useOpenings } from './useOpenings.ts'
 import { donorsLine, usePendingRun, useVisit } from './useVisit.ts'
 
 /** One campaign: fight under way or scenarios to play, characters, prosperity and reputation. */
@@ -121,6 +122,7 @@ export function CampaignHome() {
 
       {run && <ScenariosBlock campaignId={campaignId} />}
       <EventsBlock campaignId={campaignId} />
+      <OpeningsBlock campaignId={campaignId} />
       <ChestsBlock campaignId={campaignId} />
       <ShareBlock campaignId={campaignId} />
 
@@ -179,6 +181,14 @@ function EventsBlock({ campaignId }: { campaignId: string }) {
   const toApply = count('toApply')
   const line = [...(toApply > 0 ? [`${toApply} para aplicar`] : []), ...(count('waiting') > 0 ? ['Algo vale no próximo cenário'] : [])].join(' · ') || 'Da cidade e da estrada'
   return <LinkBlock to={`/campanha/${campaignId}/eventos`} title="Eventos" line={line} />
+}
+
+/** "Caixas e envelopes": how many can be opened now. */
+function OpeningsBlock({ campaignId }: { campaignId: string }) {
+  const openings = useOpenings(campaignId)
+  if (!openings) return null
+  const count = openings.pending.length
+  return <LinkBlock to={`/campanha/${campaignId}/caixas`} title="Caixas e envelopes" line={count > 0 ? `${count} para abrir` : 'Nada para abrir agora'} {...(count > 0 ? { candle: 'strong' as const } : {})} />
 }
 
 /** "Baús": only how many are closed and how many still have to be applied. */

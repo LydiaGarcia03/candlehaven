@@ -275,7 +275,13 @@ completa". Quem só acompanha tem o mesmo painel; o descanso longo só aparece p
 
 **Configurações, Compartilhar, Convite, Acompanhando**: como nas imagens. Comportamento em `CLAUDE.md` e `docs/compartilhamento.md`.
 
-**Ainda sem código** (fase 7, design A aprovado em mock): envelopes e aposentadoria.
+**Caixas e envelopes**: na campanha, um bloco diz quantos há "para abrir". A lista tem "Para abrir" e "Já abertos", com o símbolo da caixa ou a letra do
+envelope num quadrado `ink`; o que ainda não pode ser aberto não aparece nem é contado. A tela de cada um mostra o lado de fora, por que abrir e o
+`HoldToReveal`. Aberta a caixa: a classe em `HeroPanel` e "Na mesa". Aberto o envelope: o texto fica no papel, com atalhos para liberar item e cenário pelo
+número. O que já estava aberto e o que só acrescenta eventos não revelam nada: "Já fizemos". "Desfazer: ainda não abrimos" em todos. "Abrimos outra caixa"
+escolhe pelo símbolo.
+
+**Ainda sem código** (fase 7, design A aprovado em mock): aposentadoria.
 
 ## Movimento
 

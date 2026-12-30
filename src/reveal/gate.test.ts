@@ -278,3 +278,21 @@ it('says two scenarios are linked only when both are on the list', () => {
   expect(gate.linkedScenarios('3', '1')).toBe(true)
   expect(gate.linkedScenarios('2', '3')).toBe(false)
 })
+
+describe('boxes and envelopes to open', () => {
+  const none = { donations: 0, reputation: 0 }
+
+  it('says nothing until a condition is met, and then only the symbol or the letter', () => {
+    expect(gateWith().openings(none)).toEqual([])
+    const [box] = gateWith().openings({ donations: 0, reputation: 10 })
+    expect(box).toEqual({ id: 'reputation-plus-10', reason: { type: 'reputation', value: 10 }, target: { kind: 'class', id: 'sun' }, already: false, events: [] })
+  })
+
+  it('lists the ones of the scenarios won, and knows what was already open', () => {
+    const open = (d: Partial<Discoveries>) => gateWith(d).openings(none).map((o) => [o.id, o.already])
+    expect(open({ completedScenarios: ['1', '2'] })).toEqual([['scenario-1-class-box-b', false], ['scenario-2-envelope-X', false]])
+    expect(open({ completedScenarios: ['1'], reveals: [{ kind: 'class', id: 'box-b' }] })).toEqual([['scenario-1-class-box-b', true]])
+    const donated = gateWith({ reveals: [{ kind: 'envelope', id: 'B' }] }).openings({ donations: 100, reputation: 0 })
+    expect(donated.map((o) => o.already)).toEqual([true])
+  })
+})

@@ -4,6 +4,7 @@ import type { CombatState } from '../rules/combat.ts'
 import type { EndingChoices } from '../rules/ending.ts'
 import type { EventChoices, EventTable, NextEffects } from '../rules/events.ts'
 import type { Happening } from '../rules/happenings.ts'
+import type { OpeningTarget } from '../rules/openings.ts'
 import type { SharedState } from '../sync/merge.ts'
 import type { Claim, InviteRole, Role } from '../sync/types.ts'
 import type { UndoOp } from '../sync/undo.ts'
@@ -97,9 +98,22 @@ export interface CampaignRow {
   donations: number
   /** The visit to the city under way. Absent until the first ending applied. */
   visit?: CityVisit
+  /** Boxes and envelopes opened, by the condition that told to (rules/openings.ts), or `box-<class>` when by hand. */
+  opened?: Record<string, OpeningRecord>
   notes: string
   createdAt: number
   updatedAt: number
+}
+
+/** One condition already carried out, with enough to show it and take it back. */
+export interface OpeningRecord {
+  at: number
+  target?: OpeningTarget
+  /** It had been opened before for another reason. */
+  already: boolean
+  events: string[]
+  /** The reveals added, by syncId. */
+  reveals: string[]
 }
 
 /** Each scenario applied to the campaign starts a visit, named after its fight. */
