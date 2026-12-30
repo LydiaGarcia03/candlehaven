@@ -191,6 +191,19 @@ export interface ChestApplied {
 
 export type CharacterStatus = 'active' | 'retired'
 
+/** What a retirement changed, to show it and take it back. Never says which quest it was. */
+export interface Retirement {
+  at: number
+  /** Gold lost, and items back in the shop. */
+  gold: number
+  items: string[]
+  equipped?: string[]
+  /** What the quest told to open. */
+  target?: OpeningTarget
+  /** Event cards to add, only the first time the class retires. */
+  events: string[]
+}
+
 /** A character. Health and hand size come from the class and level. */
 export interface CharacterRow {
   id: string
@@ -217,6 +230,10 @@ export interface CharacterRow {
   hand?: string[]
   /** The personal quest kept, by card ID. Only its owner sees it. */
   personalQuest?: string
+  /** How many characters this player had retired when this one was created: one more perk for each. */
+  retiredBefore?: number
+  /** Only for the retired. */
+  retirement?: Retirement
   /** The last visit in which this character donated to the sanctuary (visitOf in city.ts). */
   donatedIn?: string
   /** Blessing cards from donations, waiting for this character's next scenario. */

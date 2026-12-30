@@ -259,7 +259,8 @@ O total diz que o que ele libera só aparece quando acontecer. "Acertar o total"
 que não há evento. Ler a carta volta para cá, com o mesmo cenário. As doações entram em "Vale neste cenário".
 
 **Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador e nível (até a prosperidade), e o
-número da carta de missão pessoal, sem mostrar o texto.
+número da carta de missão pessoal, sem mostrar o texto. O jogador se escolhe em botões com os nomes da campanha, mais "Outra pessoa"; "Já aposentou"
+já vem contado e pode ser corrigido.
 
 **Cartas da mão**: lista com caixas de marcar, por iniciativa, filtro "Todas / Na mão / Fora" e o contador fixo embaixo. A caixa escolhe; tocar no nome
 abre a carta grande.
@@ -281,7 +282,9 @@ envelope num quadrado `ink`; o que ainda não pode ser aberto não aparece nem �
 número. O que já estava aberto e o que só acrescenta eventos não revelam nada: "Já fizemos". "Desfazer: ainda não abrimos" em todos. "Abrimos outra caixa"
 escolhe pelo símbolo.
 
-**Ainda sem código** (fase 7, design A aprovado em mock): aposentadoria.
+**Aposentadoria**: chega-se pela cidade ou pela missão pessoal ("Missão cumprida: aposentar"). Bloco `ink` com a pergunta, painel com o que muda e
+`HoldToReveal`. Depois: em destaque a caixa ou o envelope que a missão manda abrir (segue para "Caixas e envelopes"), "Na mesa", "Criar o próximo
+personagem" e "Desfazer a aposentadoria". Os aposentados ficam no fim da lista de personagens.
 
 ## Movimento
 

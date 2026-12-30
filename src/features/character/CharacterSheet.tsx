@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { advanceToCampaignProsperity, getCampaign, getCharacter, updateCharacter } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
 import {
@@ -46,6 +46,7 @@ export function CharacterSheet() {
     )
   }
   if (!character) return null
+  if (character.status === 'retired') return <Navigate to={`/personagens/${character.id}/aposentadoria`} replace />
   return <CharacterView character={character} />
 }
 
@@ -64,7 +65,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
   const progress = next === undefined ? 1 : Math.min(1, Math.max(0, (c.xp - from) / (next - from)))
   const levelUp = canLevelUp(c.level, c.xp)
   const prosperity = prosperityLevel(campaign.prosperityMarks)
-  const earned = perksEarned(c.level, c.checkmarks)
+  const earned = perksEarned(c.level, c.checkmarks, c.retiredBefore)
   const toMark = Math.max(0, earned - markedPerks(c.perks))
   const cardsToPick = pendingCards(c.level, c.cards)
   const save = (change: (row: CharacterRow) => Partial<CharacterRow>) => void updateCharacter(c.id, change)
@@ -140,7 +141,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
 
       <ItemsBlock character={c} />
 
-      {c.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={c.personalQuest} owner={c.player || c.name} />}
+      {c.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={c.personalQuest} owner={c.player || c.name} retireTo={following ? undefined : `/personagens/${c.id}/aposentadoria`} />}
 
       {(!following || (c.hand && c.hand.length > 0)) && <Link to={`/personagens/${c.id}/cartas`} className={buttonClasses({ variant: 'secondary' })}>
         {c.hand && c.hand.length > 0 ? `Cartas da mão: ${c.hand.length} de ${view.handSize}` : `Escolher as ${view.handSize} cartas da mão`}

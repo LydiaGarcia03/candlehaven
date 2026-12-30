@@ -2,7 +2,7 @@
  * The shape a record has outside this device. Lists where order means nothing become maps, so two people adding to
  * the same list do not erase each other. Only progress and IDs: never game content. Pure, no Firebase.
  *
- * Never leaves the device: the personal quest, and which quests were fulfilled (phase 7 decides how that is shared).
+ * Never leaves the device: the personal quest, and which quests were fulfilled. A retirement says only what it opened.
  */
 import type { CampaignRow, CharacterRow, RevealRow, RunRow, ScenarioProgressRow } from '../db/database.ts'
 import type { CombatState, Figure, RevealRefState } from '../rules/combat.ts'

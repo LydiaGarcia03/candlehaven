@@ -1,6 +1,8 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import type { Gate } from '../../reveal/index.ts'
 import { Button } from '../../ui/Button.tsx'
+import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { renderMarkup } from '../../ui/markup.ts'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { usePress } from '../../ui/usePress.ts'
@@ -11,7 +13,7 @@ const SEE_HOLD_MS = 800
  * Only the owner sees the personal quest: hold to see it. A tap (or the keyboard) asks first,
  * so nobody reads it by accident over a shoulder.
  */
-export function PersonalQuestBlock({ gate, questId, owner }: { gate: Gate; questId: string; owner: string }) {
+export function PersonalQuestBlock({ gate, questId, owner, retireTo }: { gate: Gate; questId: string; owner: string; retireTo?: string | undefined }) {
   const [asking, setAsking] = useState(false)
   const [showing, setShowing] = useState(false)
   const press = usePress({ onPress: () => setAsking(true), onHold: () => setShowing(true), holdMs: SEE_HOLD_MS })
@@ -59,6 +61,11 @@ export function PersonalQuestBlock({ gate, questId, owner }: { gate: Gate; quest
                 ))}
               </ul>
               <p className="text-support text-ink-soft">O que ela libera aparece quando for cumprida.</p>
+              {retireTo && (
+                <Link to={retireTo} className={buttonClasses({ variant: 'secondary' })}>
+                  Missão cumprida: aposentar
+                </Link>
+              )}
             </>
           )}
         </Sheet>

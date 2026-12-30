@@ -288,6 +288,11 @@ describe('boxes and envelopes to open', () => {
     expect(box).toEqual({ id: 'reputation-plus-10', reason: { type: 'reputation', value: 10 }, target: { kind: 'class', id: 'sun' }, already: false, events: [] })
   })
 
+  it('lists what a retirement opened, by symbol only', () => {
+    const [box] = gateWith().openings(none, [{ id: 'r', name: 'Ana', target: { kind: 'class', id: 'box-c' } }])
+    expect(box).toEqual({ id: 'retirement-r', reason: { type: 'retirement', name: 'Ana' }, target: { kind: 'class', id: 'box-c' }, already: false, events: [] })
+  })
+
   it('lists the ones of the scenarios won, and knows what was already open', () => {
     const open = (d: Partial<Discoveries>) => gateWith(d).openings(none).map((o) => [o.id, o.already])
     expect(open({ completedScenarios: ['1', '2'] })).toEqual([['scenario-1-class-box-b', false], ['scenario-2-envelope-X', false]])

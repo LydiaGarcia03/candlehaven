@@ -7,7 +7,7 @@ export interface OpeningTarget {
   id: string
 }
 
-export type OpeningReason = { type: 'technology' | 'drake' | 'donations' } | { type: 'reputation'; value: number } | { type: 'scenario'; id: string }
+export type OpeningReason = { type: 'technology' | 'drake' | 'donations' } | { type: 'reputation'; value: number } | { type: 'scenario'; id: string } | { type: 'retirement'; name: string }
 
 export interface Opening {
   /** The same on every device: it names the condition, and is done once per campaign. */
@@ -22,6 +22,15 @@ export interface Opening {
   /** An achievement that comes with it, as `global:<id>`. */
   achievement?: string
 }
+
+/** Someone who retired, and what their quest told to open. */
+export interface Retired {
+  id: string
+  name: string
+  target: OpeningTarget
+}
+
+export const retirementOpeningId = (characterId: string) => `retirement-${characterId}`
 
 export interface OpeningFacts {
   donations: number

@@ -16,7 +16,7 @@ export function PerksSheet({ character: c, view, onDeck, onClose }: { character:
   const [change, setChange] = useState<string>()
   const fromLevel = c.level - 1
   const fromMarks = perksFromCheckmarks(c.checkmarks)
-  const earned = perksEarned(c.level, c.checkmarks)
+  const earned = perksEarned(c.level, c.checkmarks, c.retiredBefore)
   const marked = markedPerks(c.perks)
   const missing = checkmarksToNextPerk(c.checkmarks)
   const resolve = (key: string) => view.perkLabels[key]
@@ -36,7 +36,7 @@ export function PerksSheet({ character: c, view, onDeck, onClose }: { character:
         />
       </div>}
       <p className="text-support text-ink-soft" role="status">
-        Marcadas {marked} de {earned}: {fromLevel} pelo nível, {fromMarks} pelas marcas.
+        Marcadas {marked} de {earned}: {fromLevel} pelo nível, {fromMarks} pelas marcas{c.retiredBefore ? `, ${c.retiredBefore} por aposentadoria` : ''}.
       </p>
       {change && (
         <div role="status" className="sticky top-0 z-10 rounded-base bg-ink px-4 py-3 text-on-accent">

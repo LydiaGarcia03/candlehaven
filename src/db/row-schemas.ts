@@ -49,6 +49,8 @@ const character = z.looseObject({
   hand: z.array(z.string()).optional(),
   personalQuest: z.string().optional(),
   donatedIn: z.string().optional(),
+  retiredBefore: count.min(0).optional(),
+  retirement: z.looseObject({ at: z.number(), gold: count.min(0), items: z.array(z.string()), events: z.array(z.string()) }).optional(),
   blessings: count.min(0).optional(),
   notes: z.string(),
   status: z.enum(['active', 'retired']),

@@ -22,6 +22,8 @@ export function reasonLine(reason: OpeningReason): string {
       return `A reputação chegou a ${reason.value > 0 ? '+' : '−'}${Math.abs(reason.value)}`
     case 'scenario':
       return `Recompensa do cenário ${reason.id}`
+    case 'retirement':
+      return `${reason.name} se aposentou`
   }
 }
 

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { getCampaign } from '../../db/campaigns.ts'
+import { campaignCharacters, getCampaign } from '../../db/campaigns.ts'
 import type { OpeningRecord } from '../../db/database.ts'
 import type { Gate } from '../../reveal/index.ts'
 import type { Opening } from '../../rules/openings.ts'
@@ -16,12 +16,14 @@ export interface Openings {
 export function useOpenings(campaignId: string): Openings | null | undefined {
   const gate = useCampaignGate(campaignId)
   const campaign = useLiveQuery(async () => (await getCampaign(campaignId)) ?? null, [campaignId])
+  const retired = useLiveQuery(() => campaignCharacters(campaignId, 'retired'), [campaignId])
   if (campaign === null) return null
-  if (!gate || !campaign) return undefined
+  if (!gate || !campaign || !retired) return undefined
+  const quests = retired.flatMap(({ id, name, retirement }) => (retirement?.target ? [{ id, name, target: retirement.target }] : []))
   const opened = campaign.opened ?? {}
   return {
     gate,
-    pending: gate.openings({ donations: campaign.donations, reputation: campaign.reputation }).filter((o) => !opened[o.id]),
+    pending: gate.openings({ donations: campaign.donations, reputation: campaign.reputation }, quests).filter((o) => !opened[o.id]),
     done: Object.entries(opened)
       .map(([id, record]) => ({ ...record, id }))
       .sort((a, b) => b.at - a.at),

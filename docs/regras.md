@@ -172,8 +172,11 @@ só na vitória. Moedas não coletadas são perdidas.
   marca de objetivo de batalha que custaria uma vantagem já ganha.
 - Missão pessoal (pesquisado: manual): o personagem novo compra 2 cartas de missão, fica com 1 e devolve a outra ao baralho.
   Sem cartas no baralho, fica sem missão.
-- Aposentadoria: ao cumprir a missão pessoal. Itens voltam à loja, ouro se perde, prosperidade +1, e os próximos
-  personagens do jogador começam com 1 vantagem adicional extra (cumulativo).
+- Aposentadoria (manual, págs. 48 e 49): ao cumprir a missão pessoal, na cidade; antes dá para fazer o resto da visita, mas não jogar outro
+  cenário. Itens voltam à loja, ouro se perde, prosperidade +1, e os próximos personagens do jogador começam com 1 vantagem adicional extra
+  (cumulativo). Quem controla dois personagens ao mesmo tempo conta cada linha como um jogador. A missão sempre abre uma caixa ou envelope.
+  Na primeira vez que a classe se aposenta, entram os eventos de cidade e de estrada com o número dela (`retireEvent` nos dados).
+  Quem não tem missão pessoal nunca se aposenta.
 
 **Cidade** (manual, págs. 41, 42 e 45): uma visita nova pode começar depois de cada cenário jogado no modo campanha, com vitória ou derrota.
 Doação de 10 de ouro, uma vez por visita e por personagem, põe 2 cartas de Bênção no deck para o próximo cenário.

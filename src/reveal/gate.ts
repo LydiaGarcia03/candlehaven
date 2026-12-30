@@ -20,7 +20,7 @@ import type {
   Unlocked,
 } from './types.ts'
 import type { EventCondition, EventEffect } from '../rules/events.ts'
-import { tableOpenings, type Opening, type OpeningFacts, type OpeningTarget } from '../rules/openings.ts'
+import { retirementOpeningId, tableOpenings, type Opening, type OpeningFacts, type OpeningTarget, type Retired } from '../rules/openings.ts'
 
 /**
  * The only door to the game content. Given the data and what the table has discovered, every getter
@@ -393,7 +393,7 @@ export function createGate(data: GameData, discoveries: Discoveries) {
       return earnedAchievements.has(key) ? open(key, achievementView(key)) : lock(key)
     },
     /** Boxes, envelopes and event cards whose condition is met, and nothing about the others. Done ones are still listed. */
-    openings(facts: Omit<OpeningFacts, 'held'>): Opening[] {
+    openings(facts: Omit<OpeningFacts, 'held'>, retired: readonly Retired[] = []): Opening[] {
       const key = (t: OpeningTarget) => `${t.kind}:${t.id}`
       const opened = new Set([...revealed('class')].map((id) => `class:${id}`).concat([...revealed('envelope')].map((id) => `envelope:${id}`)))
       const fromScenarios = completed.flatMap((s): Opening[] => {
@@ -407,11 +407,10 @@ export function createGate(data: GameData, discoveries: Discoveries) {
           return { id: `scenario-${s.id}-${target.kind}-${target.id}`, reason: { type: 'scenario', id: s.id }, target, already, events: [] }
         })
       })
-      const fromTable = tableOpenings({ ...facts, held: (id) => earnedAchievements.get(id) ?? 0 }).map((o): Opening => ({
-        ...o,
-        already: o.target !== undefined && !(o.target.kind === 'class' ? gate.class(o.target.id) : gate.envelope(o.target.id)).locked,
-      }))
-      return [...fromScenarios, ...fromTable]
+      const known = (t: OpeningTarget) => !(t.kind === 'class' ? gate.class(t.id) : gate.envelope(t.id)).locked
+      const fromTable = tableOpenings({ ...facts, held: (id) => earnedAchievements.get(id) ?? 0 }).map((o): Opening => ({ ...o, already: o.target !== undefined && known(o.target) }))
+      const fromRetired = retired.map(({ id, name, target }): Opening => ({ id: retirementOpeningId(id), reason: { type: 'retirement', name }, target, already: known(target), events: [] }))
+      return [...fromScenarios, ...fromTable, ...fromRetired]
     },
     envelope(id: string): Revealed<EnvelopeView> {
       return openedEnvelopes.has(id) ? open(id, { id }) : lock(id)

@@ -58,6 +58,10 @@ export const routes: RouteObject[] = [
             lazy: async () => ({ Component: (await import('../features/character/CharacterSheet.tsx')).CharacterSheet }),
           },
           {
+            path: 'personagens/:characterId/aposentadoria',
+            lazy: async () => ({ Component: (await import('../features/character/RetirementScreen.tsx')).RetirementScreen }),
+          },
+          {
             path: 'personagens/:characterId/cartas',
             lazy: async () => ({ Component: (await import('../features/character/HandScreen.tsx')).HandScreen }),
           },

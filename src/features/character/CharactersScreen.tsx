@@ -47,7 +47,21 @@ function CampaignCharacters({ campaignId, name, prosperity }: { campaignId: stri
           Novo personagem
         </Link>
       )}
-      {retired.length > 0 && <p className="text-support text-ink-soft">Aposentados: {retired.map((c) => c.name).join(', ')}</p>}
+      {retired.length > 0 && (
+        <Panel className="flex flex-col">
+          <h2 className="font-display text-name font-bold">Aposentados</h2>
+          <ul className="divide-y divide-line">
+            {retired.map((c) => (
+              <li key={c.id}>
+                <Link to={`/personagens/${c.id}/aposentadoria`} className="flex min-h-touch items-center justify-between gap-3 py-2 text-ink">
+                  <span className="min-w-0 text-body font-bold break-words">{c.name}</span>
+                  <span className="shrink-0 text-support text-ink-soft">{[c.player, `nível ${c.level}`].filter(Boolean).join(' · ')}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
     </Screen>
   )
 }

@@ -6,7 +6,7 @@ import type { OpeningRecord } from '../../db/database.ts'
 import { openNow, undoOpening } from '../../db/openings.ts'
 import type { Gate } from '../../reveal/index.ts'
 import type { Opening, OpeningTarget } from '../../rules/openings.ts'
-import type { Back } from '../../ui/back.ts'
+import { useBack, type Back } from '../../ui/back.ts'
 import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
@@ -35,10 +35,11 @@ export function OpeningScreen() {
 }
 
 function Frame({ list, footer, children }: { list: string; footer?: ReactNode; children: ReactNode }) {
+  const back = useBack({ to: list, label: 'Voltar às caixas' })
   return (
     <div className="flex flex-1 flex-col">
       <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-4 px-screen pt-4 pb-6">
-        <BackLink to={list} label="Voltar às caixas" />
+        <BackLink to={back.to} label={back.label} />
         {children}
       </div>
       {footer && <StickyFooter>{footer}</StickyFooter>}

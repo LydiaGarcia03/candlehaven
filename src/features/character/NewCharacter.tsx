@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { campaignCharacters, createCharacter, currentCampaign } from '../../db/campaigns.ts'
 import { prosperityLevel, startingGold, xpForLevel } from '../../rules/campaign.ts'
+import { retirementsBefore } from '../../rules/character.ts'
 import { Button } from '../../ui/Button.tsx'
 import { CloseIcon, IconButton } from '../../ui/icons.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
@@ -21,11 +22,14 @@ export function NewCharacter() {
   const campaign = useLiveQuery(async () => (await currentCampaign()) ?? null)
   const gate = useCampaignGate(campaign?.id)
   const following = useFollowing(campaign?.id)
-  const atTable = useLiveQuery(async () => (campaign ? (await campaignCharacters(campaign.id)).map((c) => c.classId) : []), [campaign?.id])
+  const known = useLiveQuery(async () => (campaign ? { active: await campaignCharacters(campaign.id), retired: await campaignCharacters(campaign.id, 'retired') } : undefined), [campaign?.id])
   const [step, setStep] = useState<Step>(1)
   const [classId, setClassId] = useState<string>()
   const [name, setName] = useState('')
   const [player, setPlayer] = useState('')
+  const [someoneElse, setSomeoneElse] = useState(false)
+  /** Only when changed by hand: retirements from before the app. */
+  const [retiredBefore, setRetiredBefore] = useState<number>()
   const [level, setLevel] = useState(1)
   const [quest, setQuest] = useState<string | null>()
   const [askingQuest, setAskingQuest] = useState(false)
@@ -33,8 +37,16 @@ export function NewCharacter() {
   const [busy, setBusy] = useState(false)
 
   if (campaign === null || following) return <Navigate to="/personagens" replace />
-  if (!campaign || !gate || !atTable) return null
+  if (!campaign || !gate || !known) return null
 
+  const atTable = known.active.map((c) => c.classId)
+  const players = [...new Set([...known.active, ...known.retired].map((c) => c.player).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const retirements = retiredBefore ?? retirementsBefore(player.trim(), known.retired)
+  const choosePlayer = (name: string, other: boolean) => {
+    setPlayer(name)
+    setSomeoneElse(other)
+    setRetiredBefore(undefined)
+  }
   const prosperity = prosperityLevel(campaign.prosperityMarks)
   const classes = gate.listClasses().flatMap((c) => (c.locked ? [] : [c.content]))
   const chosen = classes.find((c) => c.name === classId)
@@ -49,6 +61,7 @@ export function NewCharacter() {
       classId: chosen.name,
       level,
       ...(quest ? { personalQuest: quest } : {}),
+      ...(player.trim() ? { retiredBefore: retirements } : {}),
     })
     void navigate(`/personagens/${id}`, { replace: true })
   }
@@ -119,7 +132,7 @@ export function NewCharacter() {
 
       {step === 2 && chosen && (
         <Panel className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-2">
+          <div className={players.length === 0 ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-3'}>
             <label className="flex min-w-0 flex-col gap-1">
               <span className="text-support">Nome</span>
               <input
@@ -129,15 +142,49 @@ export function NewCharacter() {
                 className="min-h-touch w-full min-w-0 rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink placeholder:text-ink-soft"
               />
             </label>
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="text-support">Jogador</span>
-              <input
-                value={player}
-                onChange={(event) => setPlayer(event.target.value)}
-                className="min-h-touch w-full min-w-0 rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
-              />
-            </label>
+            {players.length > 0 && (
+              <div role="radiogroup" aria-label="Quem vai jogar" className="flex flex-col gap-1">
+                <span className="text-support">Quem vai jogar?</span>
+                <div className="flex flex-wrap gap-2">
+                  {[...players, undefined].map((p) => {
+                    const on = p === undefined ? someoneElse : !someoneElse && player === p
+                    return (
+                      <button
+                        key={p ?? ''}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => choosePlayer(p ?? '', p === undefined)}
+                        className={`min-h-touch max-w-full rounded-base border-2 px-4 text-body font-bold break-words ${on ? 'border-ink bg-ink text-on-accent' : 'border-outline text-ink'}`}
+                      >
+                        {p ?? 'Outra pessoa'}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            {(players.length === 0 || someoneElse) && (
+              <label className="flex min-w-0 flex-col gap-1">
+                <span className="text-support">Jogador</span>
+                <input
+                  value={player}
+                  onChange={(event) => choosePlayer(event.target.value, someoneElse)}
+                  className="min-h-touch w-full min-w-0 rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
+                />
+              </label>
+            )}
           </div>
+          {player.trim() && (
+            <Stepper
+              label="Já aposentou"
+              value={retirements}
+              min={0}
+              max={20}
+              onChange={setRetiredBefore}
+              note={`Quantos personagens ${player.trim()} já aposentou: cada um dá 1 vantagem adicional. Quem joga com dois ao mesmo tempo usa um nome para cada.`}
+            />
+          )}
           <Stepper
             label="Nível"
             value={level}

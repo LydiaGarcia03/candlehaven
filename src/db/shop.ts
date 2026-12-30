@@ -11,7 +11,7 @@ const revealOf = (db: CandlehavenDb, campaignId: string, kind: 'chest' | 'item' 
   db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, kind, id])
 
 /** Copies of an item left in the campaign's shop. */
-async function shopCopies(db: CandlehavenDb, campaignId: string, item: SupplyItem): Promise<number> {
+export async function shopCopies(db: CandlehavenDb, campaignId: string, item: SupplyItem): Promise<number> {
   const campaign = await db.campaigns.get(campaignId)
   const reveals = await revealOf(db, campaignId, 'item', item.id).toArray()
   const characters = await db.characters.where('[campaignId+status]').equals([campaignId, 'active']).toArray()

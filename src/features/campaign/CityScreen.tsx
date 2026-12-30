@@ -40,6 +40,15 @@ export function CityScreen() {
       <People title="Loja" people={characters.map((c) => ({ id: c.id, name: c.name, note: `${c.gold} de ouro` }))} to={(id) => `/personagens/${id}/loja`} back={here} empty="Nenhum personagem ainda." />
       <People title="Subir de nível" people={growing} to={(id) => `/personagens/${id}`} back={here} empty="Ninguém pode subir agora." />
       {!following && (
+        <People
+          title="Aposentadoria"
+          people={characters.flatMap((c) => (c.personalQuest === undefined ? [] : [{ id: c.id, name: c.name, note: 'Cumpriu a missão?' }]))}
+          to={(id) => `/personagens/${id}/aposentadoria`}
+          back={here}
+          empty="Ninguém neste aparelho tem missão pessoal."
+        />
+      )}
+      {!following && (
         <div className="mt-auto flex flex-col pt-2">
           <Link to={`${home}/combate`} className={buttonClasses(done ? { main: true } : { variant: 'secondary' })}>
             Seguir para o próximo cenário

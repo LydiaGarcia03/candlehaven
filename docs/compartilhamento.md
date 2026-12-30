@@ -87,7 +87,8 @@ Nunca coloque no repositório chave de conta de serviço.
 
 ## O que nunca sai do aparelho
 
-- Missão pessoal e objetivo de batalha. Remova-os antes de enviar e cubra com teste.
+- Missão pessoal e objetivo de batalha. Remova-os antes de enviar e cubra com teste. Na aposentadoria, os outros veem quem se aposentou
+  e o que abriu, nunca qual era a missão. Por isso, aposentar e desfazer só no aparelho que tem a missão.
 - Configurações do aparelho.
 - Conteúdo do jogo: vão só IDs. Quem recebe lê o conteúdo da cópia do próprio app, passando por `src/reveal/`.
 

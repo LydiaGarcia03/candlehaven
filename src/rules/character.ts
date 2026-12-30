@@ -22,6 +22,15 @@ export function tapPerkBox(perks: readonly number[], index: number, box: number,
   return result
 }
 
+/**
+ * How many characters this player retired before the next one: each gives one more perk. Counts those the campaign
+ * recorded, or what the last ones already carried, whichever is more (a campaign may be older than the app).
+ */
+export function retirementsBefore(player: string, retired: readonly { player: string; retiredBefore?: number }[]): number {
+  const theirs = player === '' ? [] : retired.filter((c) => c.player === player)
+  return Math.max(theirs.length, ...theirs.map((c) => (c.retiredBefore ?? 0) + 1), 0)
+}
+
 export interface CardRef {
   cardId: number
   level: number | string

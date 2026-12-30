@@ -127,6 +127,7 @@ export interface NewCharacter {
   classId: string
   level: number
   personalQuest?: string
+  retiredBefore?: number
 }
 
 /**
@@ -159,6 +160,7 @@ export async function createCharacter(campaignId: string, input: NewCharacter, d
       updatedAt: now,
     }
     if (input.personalQuest !== undefined) row.personalQuest = input.personalQuest
+    if (input.retiredBefore) row.retiredBefore = input.retiredBefore
     await db.characters.add(row)
     await db.campaigns.update(campaignId, { updatedAt: now })
     return id
