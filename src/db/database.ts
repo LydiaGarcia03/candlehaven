@@ -77,6 +77,8 @@ export interface RunHistoryRow {
   before: CombatState
   /** How to take back this action alone, in a shared fight. Absent in steps from before this was kept. */
   back?: UndoOp[]
+  /** Quick taps on the same thing share this and count as one step. */
+  group?: string
 }
 
 /**

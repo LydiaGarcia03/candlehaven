@@ -5,48 +5,76 @@ import { usePress } from './usePress.ts'
 export interface FoeTileProps {
   /** Standee number. */
   number: number
-  elite: boolean
+  rank: 'normal' | 'elite' | 'boss'
   hp: number
-  /** One stat shown under the health, already worded, e.g. "Escudo 1". */
-  stat?: string
-  /** Active conditions, small, down the right side. */
+  maxHp: number
+  /** Active conditions, small, in a line at the bottom. */
   conditions?: readonly ConditionId[]
-  /** Tap: take 1 health. */
-  onHit: () => void
-  /** Hold: open the panel with +, conditions and full stats. */
+  /** − or +. Holding repeats it. */
+  onChange: (delta: -1 | 1) => void
+  /** The middle: open the menu with conditions, exact damage and full stats. */
   onOpen: () => void
 }
 
+const KINDS = { normal: 'Normal', elite: 'Elite', boss: 'Chefe' } as const
+/** As many symbols as fit in the line on a 360 px screen. */
+const MAX_SYMBOLS = 5
+
 /**
- * A monster standee, three per row. Elite or normal is written, never shown by color alone.
+ * A monster standee, two per row: − down the whole left side, + down the whole right side, the menu in the middle.
+ * Every tile has the same size, with conditions or without. Elite or normal is written, never shown by color alone.
+ * At 0 it stays, faded, until the turn ends.
  */
-export function FoeTile({ number, elite, hp, stat, conditions = [], onHit, onOpen }: FoeTileProps) {
-  const kind = elite ? 'Elite' : 'Normal'
-  const names = conditions.map((id) => `, ${CONDITION_LABELS[id]}`).join('')
-  const press = usePress({ onPress: onHit, onHold: onOpen, disabled: hp <= 0 })
+export function FoeTile({ number, rank, hp, maxHp, conditions = [], onChange, onOpen }: FoeTileProps) {
+  const name = `${KINDS[rank]} ${number}`
+  const defeated = hp <= 0
+  const active = defeated ? [] : conditions
+  const symbols = active.length > MAX_SYMBOLS ? active.slice(0, MAX_SYMBOLS - 1) : active
+  const open = usePress({ onPress: onOpen, onHold: onOpen })
+  return (
+    <div
+      role="group"
+      aria-label={[name, defeated ? 'derrotado' : `${hp} de vida`, ...active.map((id) => CONDITION_LABELS[id])].join(', ')}
+      className={`relative grid grid-cols-[48px_1fr_48px] rounded-base text-on-accent ${rank === 'normal' ? 'bg-ink' : 'bg-elite'} ${defeated ? 'opacity-60' : ''}`}
+    >
+      <Side side="left" label={`Tirar 1 de vida de ${name}`} idle={defeated} onPress={() => onChange(-1)} />
+      <button type="button" aria-label={`Mais de ${name}`} className={`no-callout col-start-2 ${PRESSED}`} {...open} />
+      <Side side="right" label={`Somar 1 de vida a ${name}`} idle={hp >= maxHp} onPress={() => onChange(1)} />
+      {/* The text lies over the three buttons: long names and symbols may take the whole width. It sets the height. */}
+      <div className="pointer-events-none col-span-3 col-start-1 row-start-1 flex flex-col items-center pt-1.5 pb-2" aria-hidden="true">
+        <span className="text-small font-bold whitespace-nowrap">{name}</span>
+        <span key={hp} className="font-display text-hp font-bold tabular-nums">
+          {hp}
+        </span>
+        <span className="mt-1 flex h-[22px] items-center gap-[3px] text-small font-bold">
+          {defeated && 'Derrotado'}
+          {symbols.map((id) => (
+            <ConditionIcon key={id} id={id} size="tile" />
+          ))}
+          {active.length > symbols.length && `+${active.length - symbols.length}`}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** The whole side lights up at once under the finger, and fades after it. */
+const PRESSED = 'row-start-1 transition-colors duration-300 hover:bg-on-accent/8 active:bg-on-accent/25 active:duration-0'
+
+/** `idle`: nothing to change on this side. */
+function Side({ side, label, idle, onPress }: { side: 'left' | 'right'; label: string; idle: boolean; onPress: () => void }) {
+  const press = usePress({ onPress, repeat: true, disabled: idle })
   return (
     <button
       type="button"
-      aria-label={`${kind} ${number}, ${hp} de vida${names}. Toque para tirar 1, segure para abrir.`}
-      className={`no-callout flex min-h-[88px] items-start justify-between gap-1 rounded-base py-2.5 pr-[5px] pl-[7px] text-left text-on-accent ${elite ? 'bg-elite' : 'bg-ink'} ${hp <= 0 ? 'opacity-50' : ''}`}
+      aria-label={label}
+      disabled={idle}
+      className={`no-callout flex items-center justify-center text-name font-bold disabled:opacity-40 ${
+        side === 'left' ? 'col-start-1 rounded-l-base' : 'col-start-3 rounded-r-base'
+      } ${idle ? 'row-start-1' : PRESSED}`}
       {...press}
     >
-      <span className="min-w-0">
-        <span className="block text-small font-bold">
-          {kind} {number}
-        </span>
-        <span key={hp} className="block font-display text-hp font-bold tabular-nums">
-          {hp}
-        </span>
-        {stat && <span className="block text-small">{stat}</span>}
-      </span>
-      {conditions.length > 0 && (
-        <span className="flex shrink-0 flex-col gap-[3px]">
-          {conditions.map((id) => (
-            <ConditionIcon key={id} id={id} size="tile" />
-          ))}
-        </span>
-      )}
+      {side === 'left' ? '−' : '+'}
     </button>
   )
 }

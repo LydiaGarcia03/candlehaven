@@ -8,7 +8,7 @@ export interface NumberPadProps {
   confirmLabel: (value: number) => string
   onConfirm: (value: number) => void
   onClose: () => void
-  /** Starting value; empty when absent. */
+  /** Starting value; empty when absent. The first digit typed replaces it. */
   initial?: number
   /** Most digits accepted (initiative 2, damage 2). */
   maxDigits?: number
@@ -23,9 +23,13 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 /** Big-button keypad for numbers, without the phone keyboard: damage, heal, initiative. */
 export function NumberPad({ title, confirmLabel, onConfirm, onClose, initial, maxDigits = 2, min = 1, note }: NumberPadProps) {
   const [digits, setDigits] = useState(initial === undefined ? '' : String(initial))
+  const [typed, setTyped] = useState(false)
   const value = digits === '' ? undefined : Number(digits)
   const valid = value !== undefined && value >= min
-  const press = (key: string) => setDigits((d) => (d.length >= maxDigits ? d : d === '0' ? key : d + key))
+  const press = (key: string) => {
+    setDigits((d) => (!typed || d === '0' ? key : d.length >= maxDigits ? d : d + key))
+    setTyped(true)
+  }
 
   return (
     <Sheet
@@ -45,7 +49,10 @@ export function NumberPad({ title, confirmLabel, onConfirm, onClose, initial, ma
         {KEYS.map((key) => (
           <PadKey key={key} label={key} onPress={() => press(key)} />
         ))}
-        <PadKey label="Apagar" small onPress={() => setDigits((d) => d.slice(0, -1))} />
+        <PadKey label="Apagar" small onPress={() => {
+            setTyped(true)
+            setDigits((d) => d.slice(0, -1))
+          }} />
         <PadKey label="0" onPress={() => press('0')} />
         <PadKey label="Limpar" small onPress={() => setDigits('')} />
       </div>

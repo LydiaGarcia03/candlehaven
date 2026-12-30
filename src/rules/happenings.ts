@@ -4,7 +4,7 @@
  */
 import type { ConditionId } from '../content/glossary.ts'
 import { ELEMENTS, type ElementId } from './elements.ts'
-import { heroes, type CombatState, type Figure } from './combat.ts'
+import { heroes, isDefeated, type CombatState, type Figure } from './combat.ts'
 import type { MonsterRank } from './monsters.ts'
 
 export type Who = { kind: 'named'; name: string } | { kind: 'monster'; monsterId: string; rank: MonsterRank; standee: number }
@@ -30,7 +30,7 @@ export function happenings(before: CombatState | undefined, after: CombatState):
 
   const was = new Map(before.figures.map((f) => [f.key, f]))
   const is = new Map(after.figures.map((f) => [f.key, f]))
-  for (const [key, f] of was) if (f.kind !== 'hero' && !is.has(key)) list.push({ type: 'defeated', who: whoIs(f) })
+  for (const [key, f] of was) if (f.kind !== 'hero' && f.hp > 0 && !is.has(key)) list.push({ type: 'defeated', who: whoIs(f) })
   for (const [key, f] of is) {
     const old = was.get(key)
     if (!old) {
@@ -38,6 +38,11 @@ export function happenings(before: CombatState | undefined, after: CombatState):
       continue
     }
     const who = whoIs(f)
+    // A defeated monster is told now, and not again when it leaves at the end of the turn.
+    if (isDefeated(f)) {
+      if (old.hp > 0) list.push({ type: 'defeated', who })
+      continue
+    }
     if (f.hp !== old.hp) list.push({ type: f.hp < old.hp ? 'damage' : 'heal', who, amount: Math.abs(f.hp - old.hp) })
     for (const c of f.conditions) if (!old.conditions.some((o) => o.id === c.id)) list.push({ type: 'condition', who, condition: c.id })
     if (f.kind !== 'hero' || old.kind !== 'hero') continue

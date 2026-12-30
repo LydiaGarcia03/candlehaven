@@ -8,6 +8,7 @@ import {
   currentTurn,
   endTurn,
   missingInitiatives,
+  monsters,
   openRoom,
   removeFigure,
   reopenScenario,
@@ -106,6 +107,28 @@ describe('a fight', () => {
     const state = fight()
     expect(changeHp(state, 'hero-1', -15).figures[0]?.hp).toBe(0)
     expect(changeHp(state, 'hero-1', 5).figures[0]?.hp).toBe(10)
+  })
+
+  it('during the turns, a defeated monster waits at 0 for the turn to end, out of the fight', () => {
+    let state = startTurns(withInitiatives(fight()))
+    const all = state.figures.length
+    const foes = monsters(state)
+    state = damage(state, foes[0]!.key, 99)
+    expect(state.figures).toHaveLength(all)
+    expect(damage(state, foes[0]!.key, 1)).toBe(state)
+    // Its standee is free for a room opened now.
+    const room = openRoom(state, '1:9', [{ monsterId: 'imp', rank: 'normal', adjustment: '', maxHp: 5, standees: 6 }])
+    expect(room.figures.filter((f) => f.key === foes[0]!.key)).toMatchObject([{ hp: 5 }])
+    // With all of a type at 0, its turn never comes.
+    for (const m of foes) state = damage(state, m.key, 99)
+    const turns: string[] = []
+    while (state.phase === 'turns') {
+      turns.push(currentTurn(state)!.id)
+      state = endTurn(state)
+      expect(monsters(state).filter((m) => m.monsterId === 'imp')).toEqual([])
+    }
+    expect(turns).toEqual(['hero-1', 'hero-2'])
+    expect(missingInitiatives(state)).not.toContain('imp')
   })
 
   it('damage defeats a monster at 0 but leaves a hero at 0 until exhausted', () => {

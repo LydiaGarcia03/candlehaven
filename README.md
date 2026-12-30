@@ -27,7 +27,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 </div>
 
-> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is done: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario, the campaign chests, the end of a scenario with its rewards, and JSON backups. Milestone 4 is done: a campaign can be shared by link or QR code, changes reach the other phones live, friends can follow read-only or play along from their own phones, and undo takes back only your own last tap. Milestone 5 is done: a searchable quick reference of the general rules, which also opens over a fight and starts with what applies at that moment. Milestone 6 is under way: conditions show as the game's symbols, and the character sheet, with the hand cards drawn like the printed ones, opens over a fight. This page describes what is being built, and the roadmap at the end shows what already exists.
+> **Status:** milestones 0 and 1 are done: the app is live, installs on a phone and works offline, and a single module guards the game data, with tests proving that nothing locked gets out. Milestone 2 (fights) is built and waiting for a full scenario played at the table before it is called done. Milestone 3 is done: campaigns, the unlocked scenarios, characters with their sheets, level ups, perks, hand cards, the item shop, the items taken into each scenario, the campaign chests, the end of a scenario with its rewards, and JSON backups. Milestone 4 is done: a campaign can be shared by link or QR code, changes reach the other phones live, friends can follow read-only or play along from their own phones, and undo takes back only your own last tap. Milestone 5 is done: a searchable quick reference of the general rules, which also opens over a fight and starts with what applies at that moment. Milestone 6 is under way: conditions show as the game's symbols, and the character sheet, with the hand cards drawn like the printed ones, opens over a fight, and each enemy tile takes or gives back health with one tap on its sides. This page describes what is being built, and the roadmap at the end shows what already exists.
 
 ---
 
@@ -177,7 +177,7 @@ Candlehaven is designed to run at **zero cost**:
 - [x] **3. Campaign & characters** — character sheets, shop, unlocked scenarios, scenario rewards, backup
 - [x] **4. Sharing** — invites, live view, playing together
 - [x] **5. Quick rules** — searchable reference, also over a fight
-- [ ] **6. Sheet & cards in the fight** — condition symbols, character sheet and hand cards *(built)*; simpler damage entry and modifier cards from perks *(next)*
+- [ ] **6. Sheet & cards in the fight** — condition symbols, character sheet, hand cards and one-tap damage *(built)*; modifier cards from perks *(next)*
 - [ ] **7. City & road** — events, donations, envelopes, retirement
 - [ ] **8. Polish** — whatever gets in the way during real sessions
 - [ ] **9. Large screens** — layouts that use the width of tablets and desktops, keeping the phone layout as it is

@@ -6,6 +6,8 @@ export interface SheetProps {
   title: string
   onClose: () => void
   children: ReactNode
+  /** A small button right after the title. */
+  titleAction?: ReactNode
   /** Fixed at the bottom of the sheet, e.g. the main button. */
   footer?: ReactNode
   /** Always the full height, so it does not jump while its content changes. */
@@ -20,7 +22,7 @@ export interface SheetProps {
  * A panel that rises from the bottom, over the screen (keypad, monster, condition, scenario).
  * Escape, the ✕ button ("Fechar") or a tap outside closes it. Focus moves into it and back when it closes.
  */
-export function Sheet({ title, onClose, children, footer, tall = false, back, scrollRef }: SheetProps) {
+export function Sheet({ title, titleAction, onClose, children, footer, tall = false, back, scrollRef }: SheetProps) {
   const id = useId()
   const panel = useRef<HTMLDivElement>(null)
   // Not a dependency below: a new onClose at each render of the screen must not take the focus from a field.
@@ -55,9 +57,12 @@ export function Sheet({ title, onClose, children, footer, tall = false, back, sc
           {back ? (
             <BackButton {...back} />
           ) : (
-            <h2 id={id} className="font-display text-name font-medium break-words">
-              {title}
-            </h2>
+            <div className="flex min-w-0 flex-1 items-center gap-1">
+              <h2 id={id} className="min-w-0 font-display text-name font-medium break-words">
+                {title}
+              </h2>
+              {titleAction}
+            </div>
           )}
           <IconButton aria-label="Fechar" onClick={onClose}>
             <CloseIcon />

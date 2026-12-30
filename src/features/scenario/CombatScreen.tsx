@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useState } from 'react'
 import { currentCampaign } from '../../db/campaigns.ts'
-import { act as saveAction, currentRun } from '../../db/runs.ts'
+import { act as saveAction, currentRun, type ActionLabel } from '../../db/runs.ts'
 import { heroes, type CombatState } from '../../rules/combat.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Screen } from '../../ui/Screen.tsx'
@@ -48,8 +48,8 @@ function RunView({ run }: { run: NonNullable<Awaited<ReturnType<typeof currentRu
   const gate = useRunGate(run)
   const runId = run.id
   const following = useFollowing(run.campaignId)
-  const act = useCallback((label: string, change: (s: CombatState) => CombatState) => {
-    if (!following) void saveAction(runId, label, change)
+  const act = useCallback((label: ActionLabel, change: (s: CombatState) => CombatState, group?: string) => {
+    if (!following) void saveAction(runId, label, change, undefined, group)
   }, [runId, following])
 
   if (!gate) return <Loading />

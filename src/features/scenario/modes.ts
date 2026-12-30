@@ -7,5 +7,5 @@ export const MODE_OPTIONS = [
 
 export const MODE_HINTS: Record<CombatMode, string> = {
   tracking: 'Vocês fazem as contas com as cartas e informam o total. Condições servem de lembrete.',
-  calculated: 'Em "Atacar", vocês informam o ataque e tocam nas cartas de modificador compradas. O app calcula o dano com escudo e condições.',
+  calculated: 'No menu de quem sofre o ataque, "Calcular ataque": vocês informam o ataque e tocam nas cartas de modificador compradas. O app calcula o dano com escudo e condições.',
 }

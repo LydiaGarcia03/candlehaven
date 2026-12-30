@@ -3,12 +3,17 @@
  * (the last UNDO_LIMIT actions per run).
  */
 import { reopenScenario, type CombatState } from '../rules/combat.ts'
-import { applyReversal, reversal } from '../sync/undo.ts'
+import { applyReversal, joinReversals, reversal } from '../sync/undo.ts'
 import { countersOf, decode, encode } from '../sync/wire.ts'
 import { db as defaultDb, type CandlehavenDb, type RunHistoryRow, type RunRow } from './database.ts'
 import { newId } from './reveal-ids.ts'
 
 export const UNDO_LIMIT = 50
+/** Taps on the same thing closer than this are one step for Desfazer. */
+export const GROUP_MS = 1500
+
+/** What the action did. A function when quick taps may join: it gets the state before the first and after the last. */
+export type ActionLabel = string | ((before: CombatState, after: CombatState) => string)
 
 /** Stores a new fight, already set up (rules/combat.ts createCombat, with the first rooms open). */
 export async function startRun(state: CombatState, campaignId?: string, db: CandlehavenDb = defaultDb): Promise<string> {
@@ -43,13 +48,15 @@ const statusOf = (state: CombatState) => (state.phase === 'ended' ? 'ended' : 'a
 
 /**
  * Applies one action: `change` gets the stored state and returns the next one. An action that changes
- * nothing (returns the same object) is not stored and leaves no undo step.
+ * nothing (returns the same object) is not stored and leaves no undo step. Quick actions in a row with the same
+ * `group` are one step; if together they changed nothing, none.
  */
 export async function act(
   runId: string,
-  label: string,
+  label: ActionLabel,
   change: (state: CombatState) => CombatState,
   db: CandlehavenDb = defaultDb,
+  group?: string,
 ): Promise<void> {
   await db.transaction('rw', db.runs, db.runHistory, async () => {
     const run = await db.runs.get(runId)
@@ -57,9 +64,18 @@ export async function act(
     const next = change(run.state)
     if (next === run.state) return
     const now = Date.now()
-    const step: RunHistoryRow = { runId, at: now, label, before: run.state }
-    if (run.campaignId !== undefined) step.back = reversal(encodeRun(run), encodeRun({ ...run, state: next }), countersOf('run'))
-    await db.runHistory.add(step)
+    const last = group === undefined ? undefined : await db.runHistory.where('runId').equals(runId).last()
+    const joins = last !== undefined && last.group === group && now - last.at < GROUP_MS
+    const before = joins ? last.before : run.state
+    const step: RunHistoryRow = { runId, at: now, label: typeof label === 'string' ? label : label(before, next), before }
+    if (group !== undefined) step.group = group
+    if (run.campaignId !== undefined) {
+      const back = reversal(encodeRun(run), encodeRun({ ...run, state: next }), countersOf('run'))
+      step.back = joins && last.back ? joinReversals(last.back, back) : back
+    }
+    if (joins && last.id !== undefined) await db.runHistory.delete(last.id)
+    // −1 and +1 right after: nothing left to take back.
+    if (!joins || (step.back ? step.back.length > 0 : JSON.stringify(before) !== JSON.stringify(next))) await db.runHistory.add(step)
     await db.runs.put({ ...run, state: next, status: statusOf(next), updatedAt: now })
     const ids = (await db.runHistory.where('runId').equals(runId).primaryKeys()).filter((k): k is number => k !== undefined)
     if (ids.length > UNDO_LIMIT) await db.runHistory.bulkDelete(ids.sort((a, b) => a - b).slice(0, ids.length - UNDO_LIMIT))

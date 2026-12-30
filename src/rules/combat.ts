@@ -179,6 +179,11 @@ export const heroes = (state: CombatState) => state.figures.filter((f): f is Her
 /** What each hero takes from the fight, for rules/scenario-end.ts. */
 export const heroTallies = (state: CombatState) => heroes(state).map((h) => ({ id: h.key, xp: h.xp, coins: h.coins, gold: h.gold }))
 export const monsters = (state: CombatState) => state.figures.filter((f): f is MonsterFigure => f.kind === 'monster')
+/** A monster at 0 stays on the screen, out of the fight, until the turn ends: the others do not move under the finger. */
+export const isDefeated = (f: Figure) => f.kind === 'monster' && f.hp <= 0
+const withoutDefeated = (state: CombatState): CombatState => (state.figures.some(isDefeated) ? { ...state, figures: state.figures.filter((f) => !isDefeated(f)) } : state)
+/** Whether there is still someone to act in this turn. */
+export const hasFighters = (turn: CombatTurn) => turn.kind === 'hero' || turn.standees.some((m) => !isDefeated(m))
 export const summonsOf = (state: CombatState, heroKey: string) =>
   state.figures.filter((f): f is SummonFigure => f.kind === 'summon' && f.summonerKey === heroKey)
 
@@ -202,7 +207,7 @@ export function roundOrder(state: CombatState): CombatTurn[] {
     })
   const monsterTurns = Object.entries(state.monsterGroups).flatMap(([monsterId, group]) => {
     const standees = standeeOrder(monsters(state).filter((m) => m.monsterId === monsterId))
-    if (standees.length === 0) return []
+    if (standees.length === 0 || (state.phase !== 'turns' && standees.every(isDefeated))) return []
     const turn: CombatTurn = { kind: 'monster', id: monsterId, initiative: group.initiative ?? LONG_REST_INITIATIVE, tieBreak: group.tieBreak, standees }
     return [turn]
   })
@@ -213,7 +218,7 @@ export function roundOrder(state: CombatState): CombatTurn[] {
 export function currentTurn(state: CombatState): CombatTurn | undefined {
   if (state.phase !== 'turns') return undefined
   const order = roundOrder(state)
-  return order.find((t) => t.id === state.activeTurn) ?? order.find((t) => !state.acted.includes(t.id))
+  return order.find((t) => t.id === state.activeTurn) ?? order.find((t) => !state.acted.includes(t.id) && hasFighters(t))
 }
 
 /** Everyone whose initiative is still missing for the round. */
@@ -243,17 +248,20 @@ const updateFigure = (state: CombatState, key: string, change: (f: Figure) => Fi
 })
 
 export function changeHp(state: CombatState, key: string, delta: number): CombatState {
+  const figure = state.figures.find((f) => f.key === key)
+  if (!figure || Math.min(figure.maxHp, Math.max(0, figure.hp + delta)) === figure.hp) return state
   return updateFigure(state, key, (f) => ({ ...f, hp: Math.min(f.maxHp, Math.max(0, f.hp + delta)) }))
 }
 
 /**
- * Damage already worked out by the table. A monster or summon at 0 is defeated and leaves the board;
+ * Damage already worked out by the table. A summon at 0 leaves the board; a monster too, when the turn ends;
  * a hero stays at 0 until the table marks them exhausted.
  */
 export function damage(state: CombatState, key: string, amount: number): CombatState {
   const next = changeHp(state, key, -Math.max(0, amount))
   const figure = next.figures.find((f) => f.key === key)
-  return figure && figure.kind !== 'hero' && figure.hp <= 0 ? removeFigure(next, key) : next
+  const waits = figure?.kind === 'hero' || (figure?.kind === 'monster' && state.phase === 'turns')
+  return figure && !waits && figure.hp <= 0 ? removeFigure(next, key) : next
 }
 
 /** A heal: with Veneno it only removes the poison; it also removes Ferimento (docs/regras.md). */
@@ -327,12 +335,12 @@ export function setMonsterInitiative(state: CombatState, monsterId: string, init
 
 /** All initiatives in: the turns begin. */
 export function startTurns(state: CombatState): CombatState {
-  const started: CombatState = { ...state, phase: 'turns', acted: [], activeTurn: undefined }
+  const started: CombatState = { ...withoutDefeated(state), phase: 'turns', acted: [], activeTurn: undefined }
   return { ...started, activeTurn: roundOrder(started)[0]?.id }
 }
 
 /**
- * Ends the current turn: expiring conditions of whoever acted count down. After the last turn comes the
+ * Ends the current turn: the defeated leave and the expiring conditions of whoever acted count down. After the last turn comes the
  * cleanup: elements wane, the round advances and initiatives are asked again.
  */
 export function endTurn(state: CombatState): CombatState {
@@ -342,12 +350,12 @@ export function endTurn(state: CombatState): CombatState {
     turn.kind === 'hero'
       ? [turn.hero.key, ...turn.summons.filter((s) => s.summonedRound < state.round).map((s) => s.key)]
       : turn.standees.map((m) => m.key)
-  const afterTurn: CombatState = {
+  const afterTurn: CombatState = withoutDefeated({
     ...state,
     acted: [...state.acted, turn.id],
     activeTurn: undefined,
     figures: state.figures.map((f) => (keys.includes(f.key) ? { ...f, conditions: endConditionTurn(f.conditions) } : f)),
-  }
+  })
   const next = currentTurn(afterTurn)
   return next ? { ...afterTurn, activeTurn: next.id } : endRound(afterTurn)
 }
@@ -379,7 +387,8 @@ export function openRoom(state: CombatState, roomId: string, newMonsters: readon
 }
 
 export function addMonsters(state: CombatState, newMonsters: readonly NewMonster[]): CombatState {
-  let next = state
+  // The standees of the defeated are free again.
+  let next = withoutDefeated(state)
   for (const m of newMonsters) {
     const inUse = monsters(next).filter((x) => x.monsterId === m.monsterId).map((x) => x.standee)
     const free = Array.from({ length: m.standees }, (_, i) => i + 1).find((n) => !inUse.includes(n))

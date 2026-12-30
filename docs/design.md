@@ -123,8 +123,12 @@ const y = TOP[state]
 **`HpControl`**: − à esquerda, número, + à direita. Botões redondos cor `ground`. Segurar repete a ação.
 Em 0, o número continua visível e o bloco oferece "Exausto" ou "Derrotado".
 
-**`FoeTile`**: grade de 3 por linha. Fundo `ink` (normal) ou `elite` (elite), texto `on-accent`. Mostra "Elite 2" ou "Normal 4", vida e um
-atributo; as condições vão em símbolos de 22 px, em coluna na lateral direita. Toque tira 1 de vida. Segurar abre o painel com +, condições e atributos completos.
+**`FoeTile`**: grade de 2 por linha, todos do mesmo tamanho, com ou sem condição. Fundo `ink` (normal) ou `elite` (elite), texto `on-accent`. Mostra "Elite 2" ou "Normal 4" e a
+vida; as condições vão em símbolos de 22 px, numa linha embaixo, com espaço sempre reservado (cabem 5; mais que isso, 4 e "+N"). A lateral
+esquerda inteira tira 1 de vida (−) e a direita inteira cura 1 (+): 48 px de largura, acendem por completo ao toque, e segurar repete. Tocar ou
+segurar no meio abre o menu: dano e cura exatos, condições, atributos completos e o lápis ao lado do nome, que troca o número da miniatura.
+Toques seguidos no mesmo monstro contam como uma ação só no Desfazer. Em 0, fica apagado, com "Derrotado", até o fim do turno: os outros não
+mudam de lugar debaixo do dedo.
 
 **`Chip`**: 48 px de altura, raio 6 px. Ligado: preenchido com `ink`. Desligado: só contorno de 2 px.
 
@@ -160,8 +164,8 @@ Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-
 
 A lista rola; velas e botão ficam fixos embaixo, separados da lista por uma linha `line`. Antes de cada rodada, uma tela pede a iniciativa de cada figura.
 Heróis que não estão no turno encolhem para uma linha com nome, iniciativa e vida; tocar no nome abre o painel do herói.
-No bloco do turno, ao lado do nome, o ícone de pessoa abre a ficha e ⋯ abre as opções; embaixo, só XP e moedas, condições ativas e, no modo
-com cálculo, "Atacar". Fora do turno, a ficha abre por "Ver ficha e cartas", no painel do herói.
+No bloco do turno, ao lado do nome, o ícone de pessoa abre a ficha e ⋯ abre as opções; embaixo, só XP e moedas e condições ativas. Não há
+botão de atacar. O título do grupo de monstros traz, por tipo em jogo, ataque, escudo e retaliação ("Elite: Ataque 3, Escudo 1"). Fora do turno, a ficha abre por "Ver ficha e cartas", no painel do herói.
 
 **Ficha no combate**: painel alto por cima da luta, só para consultar. Três passos, cada um com o próprio voltar; ✕ fecha tudo.
 1. Ficha: nível, XP, vida, cartas na mão, ouro, itens levados, vantagens adicionais marcadas e missão pessoal, com "Segure para ver".
@@ -172,8 +176,9 @@ com cálculo, "Atacar". Fora do turno, a ficha abre por "Ver ficha e cartas", no
 **Ícones**: ações secundárias podem ser só ícone de traço de 2 px num botão redondo de 48 px, sempre com `aria-label`: ✕ fecha painel,
 ⋯ abre mais opções, lixeira remove, ⌫ apaga a última carta. Ações que mudam o jogo continuam com texto.
 
-**Ataque (modo com cálculo)**: painel em dois passos. 1: quem ataca (monstros), alvos agrupados por tipo, ataque e bônus; Perfurar
-só se pedido. 2: para cada alvo, escudo, o dano em destaque com a conta, as 9 cartas comuns; modificadores adicionais e condições ficam recolhidas.
+**Calcular ataque (modo com cálculo)**: fica no menu de quem sofre o ataque. Quem ataca já vem pela vez: o herói (ou suas invocações) contra
+monstros; contra herói, a miniatura do grupo que está agindo, com o ataque dela preenchido. Um painel só: ataque, escudo, o dano em destaque com a
+conta e as 9 cartas comuns; modificadores adicionais, bônus, perfurar e condições ficam recolhidos. O próximo alvo na mesma vez já abre com o mesmo ataque.
 
 **Iniciativa**: uma linha por herói, com duas caixas de número (a primeira marcada, é a que vale) e o botão "99" do descanso longo;
 uma linha por tipo de monstro, com uma caixa.

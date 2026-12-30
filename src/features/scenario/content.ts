@@ -6,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { campaignDiscoveries } from '../../db/campaigns.ts'
 import { openGate, type Discoveries, type Gate, type RevealKind, type RevealRef, type ScenarioView } from '../../reveal/index.ts'
-import type { CombatState, Figure, NewMonster } from '../../rules/combat.ts'
+import { isDefeated, type CombatState, type Figure, type MonsterFigure, type NewMonster } from '../../rules/combat.ts'
 import { monsterStats, roomSpawns, type MonsterRank, type MonsterStats } from '../../rules/monsters.ts'
 import { levelEffects } from '../../rules/scenario-level.ts'
 import { CONDITION_LABELS, TERM_LABELS } from '../../content/glossary.ts'
@@ -161,12 +161,18 @@ export function figureName(gate: Gate, figure: Figure): string {
   return figure.name
 }
 
-/** The one stat shown on a monster tile: shield if it has one, otherwise attack. */
-export function tileStat(stats: MonsterStats | undefined): string | undefined {
-  if (!stats) return undefined
-  const shield = stats.actions.find((a) => a.type === 'shield')
-  if (shield?.value !== undefined) return `${TERM_LABELS.shield} ${shield.value}`
-  return stats.attack !== undefined ? `Ataque ${stats.attack}` : undefined
+/** What the table looks up most, once per rank still in play: "Elite: Ataque 3, Escudo 1". */
+export function groupStats(gate: Gate, standees: readonly MonsterFigure[], ctx: MonsterContext): string[] {
+  const inPlay = standees.filter((m) => !isDefeated(m))
+  return [...new Set(inPlay.map((m) => m.rank))].flatMap((rank) => {
+    const stats = inPlay[0] && statsFor(gate, inPlay[0].monsterId, rank, ctx)
+    if (!stats) return []
+    const defenses = (['shield', 'retaliate'] as const).flatMap((type) => {
+      const value = stats.actions.find((a) => a.type === type)?.value
+      return value === undefined ? [] : [`${TERM_LABELS[type]} ${value}`]
+    })
+    return [`${rankLabel(rank)}: ${[`Ataque ${stats.attack ?? stats.attackFormula ?? 0}`, ...defenses].join(', ')}`]
+  })
 }
 
 /** Every stat, worded for the monster panel. */

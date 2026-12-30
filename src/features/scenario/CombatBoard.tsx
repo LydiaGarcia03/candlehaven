@@ -6,6 +6,8 @@ import {
   currentTurn,
   damage,
   endTurn,
+  hasFighters,
+  isDefeated,
   roundOrder,
   setElement,
   setExhausted,
@@ -30,12 +32,13 @@ import { usePress } from '../../ui/usePress.ts'
 import { CombatFrame } from './CombatFrame.tsx'
 import { useCombat } from './combat-context.ts'
 import { ConditionSheet } from './ConditionSheet.tsx'
-import { figureName, monsterLabel, statsFor, tileStat } from './content.ts'
+import { figureName, groupStats, monsterLabel } from './content.ts'
 import { useHpBuzz, useKeepScreenOn } from './device.ts'
-import { AttackSheet } from './AttackSheet.tsx'
+import { AttackSheet, type LastAttack } from './AttackSheet.tsx'
 import { FigureSheet } from './FigureSheet.tsx'
 import { HeroSheet } from './HeroSheet.tsx'
 import { RulesSheet } from './RulesSheet.tsx'
+import { useTapHp } from './tap-hp.ts'
 
 type Open = { kind: 'figure'; key: string } | { kind: 'character'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
 
@@ -44,13 +47,14 @@ export function CombatBoard() {
   const { state, act, gate } = useCombat()
   const [open, setOpen] = useState<Open>()
   const [rule, setRule] = useState<ConditionId>()
+  const [lastAttack, setLastAttack] = useState<LastAttack>()
   useKeepScreenOn(true)
 
   const order = roundOrder(state)
   const turn = currentTurn(state)
   const waiting = order.filter((t) => t.id !== turn?.id && !state.acted.includes(t.id))
   const done = order.filter((t) => t.id !== turn?.id && state.acted.includes(t.id))
-  const lastTurn = waiting.length === 0
+  const lastTurn = !waiting.some(hasFighters)
   const turnName = turn ? (turn.kind === 'hero' ? turn.hero.name : monsterLabel(gate, turn.id)) : ''
 
   const figure = open ? state.figures.find((f) => f.key === open.key) : undefined
@@ -89,9 +93,18 @@ export function CombatBoard() {
         <TurnBlock key={t.id} turn={t} acted onOpen={setOpen} />
       ))}
 
-      {open?.kind === 'figure' && figure && <FigureSheet figure={figure} onClose={() => setOpen(undefined)} onCharacter={() => setOpen({ kind: 'character', key: figure.key })} />}
+      {open?.kind === 'figure' && figure && (
+        <FigureSheet
+          figure={figure}
+          onClose={() => setOpen(undefined)}
+          onCharacter={() => setOpen({ kind: 'character', key: figure.key })}
+          onAttack={() => setOpen({ kind: 'attack', key: figure.key })}
+        />
+      )}
       {open?.kind === 'character' && hero && <HeroSheet hero={hero} onClose={() => setOpen(undefined)} />}
-      {open?.kind === 'attack' && figure && <AttackSheet attacker={figure} onClose={() => setOpen(undefined)} />}
+      {open?.kind === 'attack' && figure && (
+        <AttackSheet target={figure} last={lastAttack} onAttack={setLastAttack} onBack={() => setOpen({ kind: 'figure', key: figure.key })} onClose={() => setOpen(undefined)} />
+      )}
       {open?.kind === 'condition' && figure && (
         <ConditionSheet
           figure={figure}
@@ -173,9 +186,9 @@ function heroInitiative(hero: HeroFigure, initiative: number) {
   return hero.longRest ? '99 · descanso longo' : `Iniciativa ${initiative}`
 }
 
-/** The hero whose turn it is, in the candle-colored block: big health, conditions, XP, coins and, with calculation, "Atacar". */
+/** The hero whose turn it is, in the candle-colored block: big health, XP, coins and conditions. */
 function HeroBlock({ hero, initiative, onOpen }: { hero: HeroFigure; initiative: number; onOpen: (open: Open) => void }) {
-  const { act, state } = useCombat()
+  const { act } = useCombat()
   const buzz = useHpBuzz()
   return (
     <>
@@ -211,11 +224,6 @@ function HeroBlock({ hero, initiative, onOpen }: { hero: HeroFigure; initiative:
         <TallyChip hero={hero} field="coins" current onOpen={onOpen} />
       </div>
       <Conditions figure={hero} onOpen={onOpen} />
-      {state.mode === 'calculated' && (
-        <Button tone="ground" onClick={() => onOpen({ kind: 'attack', key: hero.key })}>
-          Atacar
-        </Button>
-      )}
     </>
   )
 }
@@ -276,22 +284,17 @@ function SummonRow({ summon, current, onOpen }: { summon: SummonFigure; current:
         />
       </div>
       <Conditions figure={summon} onOpen={onOpen} />
-      {current && state.mode === 'calculated' && summon.summonedRound < state.round && (
-        <Chip onClick={() => onOpen({ kind: 'attack', key: summon.key })} className="self-start border-on-accent text-on-accent">
-          Atacar
-        </Chip>
-      )}
     </div>
   )
 }
 
 function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { kind: 'monster' }>; current: boolean; onOpen: (open: Open) => void }) {
   const { act, gate, monsterContext, state } = useCombat()
-  const buzz = useHpBuzz()
+  const tapHp = useTapHp()
   const [asking, setAsking] = useState(false)
   const name = monsterLabel(gate, turn.id)
   const missing = state.monsterGroups[turn.id]?.initiative === undefined
-  const first = turn.standees[0]
+  const stats = groupStats(gate, turn.standees, monsterContext)
   return (
     <>
       {missing ? (
@@ -315,30 +318,28 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
           }}
         />
       )}
-      <div className="grid grid-cols-3 gap-2">
+      {stats.length > 0 && (
+        <p className={`-mt-2 flex flex-wrap gap-x-3 text-support ${current ? '' : 'text-ink-soft'}`}>
+          {stats.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-2">
         {turn.standees.map((m) => (
           <FoeTile
             key={m.key}
             number={m.standee}
-            elite={m.rank !== 'normal'}
+            rank={m.rank}
             hp={m.hp}
-            stat={m.rank === 'boss' ? 'Chefe' : tileStat(statsFor(gate, m.monsterId, m.rank, monsterContext))}
+            maxHp={m.maxHp}
             conditions={m.conditions.map((c) => c.id)}
-            onHit={() => {
-              buzz()
-              act(`${figureName(gate, m)}: −1 de vida${m.hp <= 1 ? ', derrotado' : ''}`, (s) => damage(s, m.key, 1))
-            }}
+            onChange={(delta) => tapHp(m, delta)}
             onOpen={() => onOpen({ kind: 'figure', key: m.key })}
           />
         ))}
       </div>
-      {state.round === 1 && <p className={`text-small ${current ? '' : 'text-ink-soft'}`}>Toque para tirar 1 de vida. Segure para abrir.</p>}
-      {current && state.mode === 'calculated' && first && (
-        // One button for the group: who attacks is chosen in the panel.
-        <Button tone="ground" onClick={() => onOpen({ kind: 'attack', key: first.key })}>
-          Atacar
-        </Button>
-      )}
+      {state.round === 1 && <p className={`text-small ${current ? '' : 'text-ink-soft'}`}>Segure − ou + para repetir. Toque no meio para o menu, com condições.</p>}
     </>
   )
 }
@@ -367,7 +368,7 @@ function TallyChip({ hero, field, current, onOpen }: { hero: HeroFigure; field: 
 function WoundReminders({ figures }: { figures: Figure[] }) {
   const { act, state, gate } = useCombat()
   const [applied, setApplied] = useState<string[]>([])
-  const wounded = figures.filter((f) => f.conditions.some((c) => c.id === 'wound') && !applied.includes(`${state.round}:${f.key}`))
+  const wounded = figures.filter((f) => !isDefeated(f) && f.conditions.some((c) => c.id === 'wound') && !applied.includes(`${state.round}:${f.key}`))
   return wounded.map((f) => (
     <div key={f.key} className="flex items-center justify-between gap-3 rounded-base bg-ground p-3 text-ink">
       <p className="text-support">

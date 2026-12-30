@@ -75,6 +75,7 @@ Nunca coloque no repositório chave de conta de serviço.
 - Quem só acompanha não muda nada, nem por engano: as telas não têm os controles, e o que chega da mesa vence qualquer diferença local.
 - "Acabou de acontecer" é a diferença entre o combate que estava no aparelho e o que chegou (`src/rules/happenings.ts`). Não gasta
   escrita nem leitura a mais. O nome de quem fez aparece ao vivo; depois de um tempo sem internet, as mudanças chegam somadas e sem nome.
+- Toques seguidos deste aparelho na vida do mesmo monstro (menos de 1,5 s entre eles) contam como uma ação só no Desfazer.
 - **Desfazer** reverte só a última ação feita neste aparelho e envia a reversão como alteração nova (`src/sync/undo.ts`). O que outra pessoa
   mudou depois fica. Se a mesa já passou daquele turno, ou já lutou com o que a ação pôs em jogo, avisa que não deu.
 - Encerrar turno e começar rodada só valem se o combate ainda está onde a pessoa via: dois toques ao mesmo tempo não pulam um turno.

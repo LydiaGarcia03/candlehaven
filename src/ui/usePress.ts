@@ -16,6 +16,27 @@ export const HOLD_MS = 500
 export const REPEAT_MS = 120
 
 /**
+ * What a hold opens comes up under the finger, and lifting it would click whatever is there. The click that ends this
+ * touch is dropped, wherever it lands.
+ */
+function ignoreClickOfThisTouch() {
+  const drop = (event: Event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    window.removeEventListener('click', drop, true)
+  }
+  const lifted = () => {
+    window.removeEventListener('pointerup', lifted, true)
+    window.removeEventListener('pointercancel', lifted, true)
+    // The click, if any, comes right after.
+    setTimeout(() => window.removeEventListener('click', drop, true), 100)
+  }
+  window.addEventListener('click', drop, true)
+  window.addEventListener('pointerup', lifted, true)
+  window.addEventListener('pointercancel', lifted, true)
+}
+
+/**
  * Pointer handling shared by the touch targets. Actions fire on release, never on touch down,
  * so starting to scroll over a button does not change anything (the browser sends pointercancel).
  */
@@ -58,6 +79,7 @@ export function usePress({
     holdTimer.current = setTimeout(() => {
       held.current = true
       if (latest.current.onHold) {
+        ignoreClickOfThisTouch()
         latest.current.onHold()
         return
       }

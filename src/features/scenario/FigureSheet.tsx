@@ -4,7 +4,6 @@ import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import { newId } from '../../db/reveal-ids.ts'
 import {
   addSummon,
-  changeHp,
   changeStandee,
   damage,
   healFigure,
@@ -17,22 +16,26 @@ import { Button } from '../../ui/Button.tsx'
 import { Chip } from '../../ui/Chip.tsx'
 import { ConditionIcon } from '../../ui/ConditionIcon.tsx'
 import { HpControl } from '../../ui/HpControl.tsx'
+import { IconButton, PencilIcon } from '../../ui/icons.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { itemText, itemViews, usageText } from '../character/items.ts'
+import { attackersOf } from './attackers.ts'
 import { useCombat } from './combat-context.ts'
 import { figureName, statLines, statsFor } from './content.ts'
 import { useHpBuzz } from './device.ts'
 import { Stepper } from './Stepper.tsx'
+import { useTapHp } from './tap-hp.ts'
 
 const CONDITIONS = Object.keys(CONDITION_LABELS) as ConditionId[]
 
 type Pad = 'damage' | 'heal' | 'standee' | 'summon'
 
 /** Everything about one figure: health, damage and heal totals, conditions, stats and leaving the board. */
-export function FigureSheet({ figure, onClose, onCharacter }: { figure: Figure; onClose: () => void; onCharacter: () => void }) {
+export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure: Figure; onClose: () => void; onCharacter: () => void; onAttack: () => void }) {
   const { act, gate, state, monsterContext } = useCombat()
   const buzz = useHpBuzz()
+  const tapHp = useTapHp()
   const [pad, setPad] = useState<Pad>()
   const name = figureName(gate, figure)
   const stats = figure.kind === 'monster' ? statsFor(gate, figure.monsterId, figure.rank, monsterContext) : undefined
@@ -41,14 +44,23 @@ export function FigureSheet({ figure, onClose, onCharacter }: { figure: Figure; 
 
   return (
     <>
-      <Sheet title={name} onClose={onClose}>
+      <Sheet
+        title={name}
+        onClose={onClose}
+        titleAction={
+          figure.kind === 'monster' && (
+            <IconButton aria-label="Trocar o número da miniatura" onClick={() => setPad('standee')}>
+              <PencilIcon />
+            </IconButton>
+          )
+        }
+      >
         <HpControl
           name={name}
           value={figure.hp}
           max={figure.maxHp}
           onChange={(delta) => {
-            buzz()
-            act(`${name}: ${delta > 0 ? '+1' : '−1'} de vida`, (s) => (delta < 0 ? damage(s, figure.key, 1) : changeHp(s, figure.key, 1)))
+            tapHp(figure, delta)
             if (delta < 0 && figure.kind !== 'hero' && figure.hp <= 1) onClose()
           }}
         />
@@ -60,6 +72,11 @@ export function FigureSheet({ figure, onClose, onCharacter }: { figure: Figure; 
             Cura
           </Button>
         </div>
+        {state.mode === 'calculated' && figure.hp > 0 && attackersOf(state, figure).length > 0 && (
+          <Button tone="ink" onClick={onAttack}>
+            Calcular ataque
+          </Button>
+        )}
 
         <h3 className="text-strong font-bold">Condições</h3>
         <div className="flex flex-wrap gap-2">
@@ -97,11 +114,6 @@ export function FigureSheet({ figure, onClose, onCharacter }: { figure: Figure; 
           <p className="text-support text-ink-soft">Ajuste do livro de cenários: {figure.adjustment}</p>
         )}
 
-        {figure.kind === 'monster' && (
-          <Button variant="secondary" onClick={() => setPad('standee')}>
-            Trocar número da miniatura ({figure.standee})
-          </Button>
-        )}
         {figure.kind === 'hero' && figure.items && (
           <>
             <h3 className="text-strong font-bold">Itens levados</h3>
@@ -180,6 +192,8 @@ export function FigureSheet({ figure, onClose, onCharacter }: { figure: Figure; 
         <NumberPad
           title="Número da miniatura"
           initial={figure.standee}
+          note="Se outra miniatura já usa o número, as duas trocam."
+          min={1}
           confirmLabel={(n) => `Miniatura ${n}`}
           onClose={() => setPad(undefined)}
           onConfirm={(n) => {

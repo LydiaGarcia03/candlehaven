@@ -47,6 +47,27 @@ describe('fights in the database', () => {
     expect(await undo(id, db)).toBeUndefined()
   })
 
+  it('joins quick taps on the same thing in one step, and only those', async () => {
+    const db = freshDb()
+    const id = await startRun(setup, undefined, db)
+    const tap = (delta: number, group: string) => act(id, (a, b) => `${a.figures[0]!.hp} → ${b.figures[0]!.hp}`, (s) => changeHp(s, 'hero-1', delta), db, group)
+    await tap(-1, 'a')
+    await tap(-1, 'a')
+    await tap(-1, 'b')
+    expect(await undoCount(id, db)).toBe(2)
+    expect(await undo(id, db)).toBe('8 → 7')
+    expect(await undo(id, db)).toBe('10 → 8')
+    expect(await hp(db, id)).toBe(10)
+    await tap(-1, 'a')
+    await tap(1, 'a')
+    expect(await undoCount(id, db)).toBe(0)
+    await tap(-1, 'a')
+    const last = await db.runHistory.toCollection().last()
+    await db.runHistory.update(last!.id!, { at: Date.now() - 5000 })
+    await tap(-1, 'a')
+    expect(await undoCount(id, db)).toBe(2)
+  })
+
   it('an action that changes nothing leaves no undo step', async () => {
     const db = freshDb()
     const id = await startRun(setup, undefined, db)
@@ -111,6 +132,17 @@ describe('fights in the database', () => {
     expect(await hp(db, id)).toBe(8)
     expect((await db.runs.get(id))?.state.elements.fire).toBe('strong')
     expect(await undo(id, db)).toBeUndefined()
+  })
+
+  it('in a shared fight, joined taps give back only what this phone took', async () => {
+    const { db, id } = await sharedFight()
+    const tap = () => act(id, 'Ana', (s) => changeHp(s, 'hero-1', -1), db, 'hp')
+    await tap()
+    await arrives(db, id, (s) => changeHp(s, 'hero-1', -4))
+    await tap()
+    expect(await undoCount(id, db)).toBe(1)
+    await undo(id, db)
+    expect(await hp(db, id)).toBe(6)
   })
 
   it('in a shared fight, says when it can no longer undo, and goes on to the step before', async () => {

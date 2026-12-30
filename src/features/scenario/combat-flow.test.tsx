@@ -37,23 +37,53 @@ describe('an attack in "com cálculo"', () => {
     await typeOnPad('50', /Iniciativa 50/)
     fireEvent.click(await screen.findByRole('button', { name: 'Começar rodada' }))
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Atacar' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Ataque de Bruto' })
-    fireEvent.click(within(sheet).getByRole('button', { name: /^Guarda Bandido, elite/ }))
+    // From the menu of whoever is hit: the app knows whose turn it is.
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Mais de Elite / }))[0]!)
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Calcular ataque' }))
+    const sheet = await screen.findByRole('dialog', { name: /^Ataque em Guarda Bandido, elite/ })
+    expect(within(sheet).getByText('Quem ataca: Bruto')).toBeInTheDocument()
     for (let i = 0; i < 3; i++) fireEvent.click(within(sheet).getByRole('button', { name: 'Aumentar ataque' }))
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Comprar cartas' }))
     fireEvent.click(within(sheet).getByRole('button', { name: '+1' }))
 
     // Elite with Escudo 1: 3 base + 1 card − 1 shield.
-    const apply = within(sheet).getByRole('button', { name: 'Aplicar 3 de dano' })
-    const run = await currentRun()
-    const elite = run?.state.figures.find((f) => f.kind === 'monster' && f.rank === 'elite')
-    fireEvent.click(apply)
+    const elite = (await currentRun())?.state.figures.find((f) => f.kind === 'monster' && f.rank === 'elite')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Aplicar 3 de dano' }))
     await waitFor(async () => {
       const after = (await currentRun())?.state.figures.find((f) => f.key === elite?.key)
       expect(after?.hp).toBe((elite?.hp ?? 0) - 3)
     })
-    expect(await within(sheet).findByRole('button', { name: 'Concluir ataque' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // The pencil by the name changes the standee's number; the one that had it takes the other.
+    const numbers = async () => (await currentRun())!.state.figures.flatMap((f) => (f.kind === 'monster' ? [`${f.rank} ${f.standee}`] : [])).sort()
+    const [before] = [await numbers()]
+    fireEvent.click(screen.getAllByRole('button', { name: /^Mais de Elite / })[0]!)
+    fireEvent.click(await screen.findByRole('button', { name: 'Trocar o número da miniatura' }))
+    const pad = await screen.findByRole('dialog', { name: 'Número da miniatura' })
+    fireEvent.click(within(pad).getByRole('button', { name: '9' }))
+    fireEvent.click(within(pad).getByRole('button', { name: 'Miniatura 9' }))
+    await waitFor(async () => expect(await numbers()).toContain('elite 9'))
+    expect(await numbers()).toHaveLength(before!.length)
+
+    // A second target of the same attack: its value is already there.
+    fireEvent.click(screen.getAllByRole('button', { name: /^Mais de Normal / })[0]!)
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Calcular ataque' }))
+    const again = await screen.findByRole('dialog', { name: /^Ataque em Guarda Bandido, normal/ })
+    fireEvent.click(within(again).getByRole('button', { name: '+0' }))
+    expect(within(again).getByRole('button', { name: 'Aplicar 3 de dano' })).toBeEnabled()
+    fireEvent.click(within(again).getAllByRole('button', { name: 'Fechar' }).at(-1)!)
+
+    // The monsters' turn: from the hero's menu, with the attack of the one chosen.
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar turno de Bruto' }))
+    await screen.findByRole('button', { name: 'Encerrar rodada' })
+    fireEvent.click(screen.getByRole('button', { name: /^Bruto/ }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Bruto' })).getByRole('button', { name: 'Calcular ataque' }))
+    const onHero = await screen.findByRole('dialog', { name: 'Ataque em Bruto' })
+    const pick = within(within(onHero).getByRole('group', { name: 'Quem ataca' })).getAllByRole('button')
+    fireEvent.click(pick.at(-1)!)
+    expect(pick.at(-1)).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(onHero).getByRole('button', { name: '+0' }))
+    expect(within(onHero).getByRole('button', { name: /^Aplicar [1-9] de dano/ })).toBeEnabled()
   })
 })
 
@@ -88,6 +118,19 @@ describe('a fight in "só marcação"', () => {
     await waitFor(() => expect(undoButton).toBeEnabled())
     fireEvent.click(undoButton)
     await waitFor(async () => expect((await currentRun())?.state.figures[0]?.hp).toBe(10))
+
+    // Three quick taps on a monster, one step back; at 0 it stays until the turn ends.
+    const foe = () => screen.getAllByRole('button', { name: /^Tirar 1 de vida de Normal / })[0]!
+    const guard = async () => (await currentRun())?.state.figures.find((f) => f.kind === 'monster' && f.rank === 'normal')
+    const full = (await guard())!.hp
+    for (let n = 1; n <= 3; n++) {
+      fireEvent.click(foe())
+      await waitFor(async () => expect((await guard())?.hp).toBe(full - n))
+    }
+    await waitFor(() => expect(undoButton).toBeEnabled())
+    fireEvent.click(undoButton)
+    await waitFor(async () => expect((await guard())?.hp).toBe(full))
+    expect(await screen.findAllByText(/Desfeito: .*−3 de vida/)).not.toHaveLength(0)
 
     // The sheet over the fight: sheet, starting cards, one card, and the way back.
     fireEvent.click(screen.getByRole('button', { name: 'Ficha de Bruto' }))

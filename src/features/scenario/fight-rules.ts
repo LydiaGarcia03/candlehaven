@@ -1,6 +1,6 @@
 import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import type { Gate } from '../../reveal/index.ts'
-import { heroes, type CombatState, type Figure } from '../../rules/combat.ts'
+import { heroes, isDefeated, type CombatState, type Figure } from '../../rules/combat.ts'
 import { levelEffects } from '../../rules/scenario-level.ts'
 import { monsterLabel } from './content.ts'
 
@@ -22,7 +22,7 @@ const shortName = (gate: Gate, f: Figure) => (f.kind === 'monster' ? `${monsterL
  */
 export function fightRules(state: CombatState, gate: Gate, following = false): FightRule[] {
   if (state.phase === 'ended') return []
-  const inPlay = state.figures.filter((f) => f.kind !== 'hero' || !f.exhausted)
+  const inPlay = state.figures.filter((f) => (f.kind === 'hero' ? !f.exhausted : !isDefeated(f)))
   const conditions = (Object.keys(CONDITION_LABELS) as ConditionId[]).flatMap((id) => {
     const names = inPlay.filter((f) => f.conditions.some((c) => c.id === id)).map((f) => shortName(gate, f))
     return names.length > 0 ? [{ ruleId: id, line: joined.format(names) }] : []

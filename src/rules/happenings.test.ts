@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addMonsters, addReveal, addSummon, changeHeroTally, changeHp, createCombat, damage, endScenario, openRoom, setCondition, setElement, setExhausted, setHeroInitiative, setMonsterInitiative, startTurns } from './combat.ts'
+import { addMonsters, addReveal, addSummon, changeHeroTally, changeHp, createCombat, damage, endScenario, endTurn, openRoom, setCondition, setElement, setExhausted, setHeroInitiative, setMonsterInitiative, startTurns } from './combat.ts'
 import { happenings } from './happenings.ts'
 
 /** Made-up monster. */
@@ -17,6 +17,13 @@ describe('happenings', () => {
   it('tells a new fight, but not one entered halfway', () => {
     expect(happenings(undefined, fight)).toEqual([{ type: 'started', scenarioId: '1' }])
     expect(happenings(undefined, { ...fight, round: 3 })).toEqual([])
+  })
+
+  it('tells a defeat when it happens, not again when the standee leaves', () => {
+    const turns = startTurns(fight)
+    const down = damage(turns, foe.key, 9)
+    expect(happenings(turns, down).map((h) => h.type)).toEqual(['defeated'])
+    expect(happenings(down, endTurn(down)).filter((h) => h.type === 'defeated')).toEqual([])
   })
 
   it('adds up damage, and tells a defeat once', () => {

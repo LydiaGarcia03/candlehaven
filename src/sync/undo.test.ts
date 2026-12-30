@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CounterBounds, JsonObject } from './diff.ts'
-import { applyReversal, reversal } from './undo.ts'
+import { applyReversal, joinReversals, reversal } from './undo.ts'
 
 const bounds: CounterBounds = (path) => (path.at(-1) === 'hp' ? { min: 0, max: 10 } : undefined)
 const run = (state: JsonObject): JsonObject => ({ id: 'r', state })
@@ -34,5 +34,23 @@ describe('taking back one action', () => {
     const after = { round: 2, figures: { a: {} } }
     expect(back(before, after, after)).toEqual(run(before))
     expect(back(before, after, { round: 2, figures: { a: { initiative: 40 } } })).toBeUndefined()
+  })
+})
+
+describe('quick actions taken back as one', () => {
+  const step = (before: JsonObject, after: JsonObject) => reversal(run(before), run(after), bounds)
+
+  it('adds up the taps of this phone and leaves what the others did', () => {
+    const joined = joinReversals(step({ a: { hp: 9 } }, { a: { hp: 8 } }), step({ a: { hp: 6 } }, { a: { hp: 5 } }))
+    expect(applyReversal(run({ a: { hp: 5 } }), joined)).toEqual(run({ a: { hp: 7 } }))
+  })
+
+  it('goes back to before the first one in the other fields', () => {
+    const joined = joinReversals(step({ fire: 'inert' }, { fire: 'strong' }), step({ fire: 'strong' }, { fire: 'waning' }))
+    expect(applyReversal(run({ fire: 'waning' }), joined)).toEqual(run({ fire: 'inert' }))
+  })
+
+  it('has nothing left when a tap cancels the other', () => {
+    expect(joinReversals(step({ a: { hp: 9 } }, { a: { hp: 8 } }), step({ a: { hp: 8 } }, { a: { hp: 9 } }))).toEqual([])
   })
 })

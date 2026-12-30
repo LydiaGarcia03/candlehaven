@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { CONDITION_EFFECTS } from '../../content/conditions.ts'
 import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import { getShare } from '../../db/sync-store.ts'
-import { currentTurn, heroes, heroTallies, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
+import { currentTurn, heroes, heroTallies, isDefeated, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
 import { ELEMENTS } from '../../rules/elements.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
 import { Button } from '../../ui/Button.tsx'
@@ -150,7 +150,7 @@ function TurnRow({ turn, current, acted, onOpen }: { turn: CombatTurn; current: 
     line = [initiative, ...conditionNames(hero), ...summons.map((s) => `${s.name} com ${s.hp} de vida`)]
   } else {
     name = monsterLabel(gate, turn.id)
-    value = turn.standees.length
+    value = turn.standees.filter((m) => !isDefeated(m)).length
     unit = 'em jogo'
     const missing = state.monsterGroups[turn.id]?.initiative === undefined
     line = choosing ? [] : [missing ? 'Sem iniciativa ainda' : `Iniciativa ${turn.initiative}`]
@@ -215,10 +215,11 @@ function TurnDetails({ turn, onRule, onCharacter }: { turn: CombatTurn; onRule: 
       </>
     )
   }
-  const ranks = [...new Set(turn.standees.map((m) => m.rank))]
+  const standees = turn.standees.filter((m) => !isDefeated(m))
+  const ranks = [...new Set(standees.map((m) => m.rank))]
   return (
     <>
-      {turn.standees.map((m) => (
+      {standees.map((m) => (
         <FigureLine key={m.key} figure={m} title={`${rankLabel(m.rank)} ${m.standee}: ${m.hp} de ${m.maxHp} de vida`} onRule={onRule} />
       ))}
       {ranks.map((rank) => {

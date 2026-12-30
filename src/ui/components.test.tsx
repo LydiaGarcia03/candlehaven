@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Candle } from './Candle.tsx'
 import { ElementCandle } from './ElementCandle.tsx'
-import { FoeTile } from './FoeTile.tsx'
+import { FoeTile, type FoeTileProps } from './FoeTile.tsx'
 import { HoldToReveal, REVEAL_HOLD_MS } from './HoldToReveal.tsx'
 import { HpControl } from './HpControl.tsx'
 import { Segmented } from './Segmented.tsx'
@@ -109,22 +109,67 @@ describe('with fake timers', () => {
   })
 
   describe('FoeTile', () => {
-    it('takes 1 health on tap and opens on hold', () => {
-      const onHit = vi.fn()
+    const foe = (props: Partial<FoeTileProps> = {}) => <FoeTile number={2} rank="elite" hp={7} maxHp={9} onChange={() => {}} onOpen={() => {}} {...props} />
+
+    it('takes 1 on the left, gives 1 on the right, repeats while held, and opens from the middle', () => {
+      const onChange = vi.fn()
       const onOpen = vi.fn()
-      render(<FoeTile number={2} elite hp={7} stat="Escudo 1" onHit={onHit} onOpen={onOpen} />)
-      const tile = screen.getByRole('button', { name: /Elite 2, 7 de vida/ })
-      tap(tile)
-      expect(onHit).toHaveBeenCalledOnce()
-      press(tile)
-      act(() => vi.advanceTimersByTime(HOLD_MS))
-      release(tile)
+      render(foe({ conditions: ['poison'], onChange, onOpen }))
+      expect(screen.getByRole('group', { name: 'Elite 2, 7 de vida, Veneno' })).toBeInTheDocument()
+      const minus = screen.getByRole('button', { name: 'Tirar 1 de vida de Elite 2' })
+      tap(minus)
+      tap(screen.getByRole('button', { name: 'Somar 1 de vida a Elite 2' }))
+      expect(onChange.mock.calls).toEqual([[-1], [1]])
+      press(minus)
+      act(() => vi.advanceTimersByTime(HOLD_MS + REPEAT_MS * 2))
+      release(minus)
+      expect(onChange).toHaveBeenCalledTimes(5)
+      expect(onOpen).not.toHaveBeenCalled()
+      tap(screen.getByRole('button', { name: 'Mais de Elite 2' }))
       expect(onOpen).toHaveBeenCalledOnce()
-      expect(onHit).toHaveBeenCalledOnce()
+    })
+
+    it('does not go below 0 or above the maximum, and still opens', () => {
+      const onOpen = vi.fn()
+      const { rerender } = render(foe({ hp: 9 }))
+      expect(screen.getByRole('button', { name: 'Somar 1 de vida a Elite 2' })).toBeDisabled()
+      rerender(foe({ hp: 0, conditions: ['wound'], onOpen }))
+      expect(screen.getByRole('button', { name: 'Tirar 1 de vida de Elite 2' })).toBeDisabled()
+      expect(screen.getByRole('group', { name: 'Elite 2, derrotado' })).toBeInTheDocument()
+      tap(screen.getByRole('button', { name: 'Mais de Elite 2' }))
+      expect(onOpen).toHaveBeenCalledOnce()
+    })
+
+    it('counts the conditions that do not fit in the line, and names them all', () => {
+      render(foe({ conditions: ['poison', 'wound', 'stun', 'muddle', 'curse', 'disarm'] }))
+      expect(screen.getByText('+2')).toBeInTheDocument()
+      expect(screen.getByRole('group', { name: /Veneno, Ferimento, Atordoar, Confundir, Maldição, Desarmar$/ })).toBeInTheDocument()
+    })
+
+    it('lifting the finger after a hold does not click what opened under it', () => {
+      const under = vi.fn()
+      render(
+        <>
+          {foe()}
+          <button type="button" onClick={under}>
+            Menu
+          </button>
+        </>,
+      )
+      const menu = screen.getByRole('button', { name: 'Menu' })
+      const middle = screen.getByRole('button', { name: 'Mais de Elite 2' })
+      press(middle)
+      act(() => vi.advanceTimersByTime(HOLD_MS))
+      fireEvent.pointerUp(middle, { button: 0, pointerType: 'touch' })
+      fireEvent.click(menu, { detail: 1 })
+      expect(under).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(200))
+      fireEvent.click(menu, { detail: 1 })
+      expect(under).toHaveBeenCalledOnce()
     })
 
     it('says elite or normal in words', () => {
-      render(<FoeTile number={4} elite={false} hp={3} onHit={() => {}} onOpen={() => {}} />)
+      render(<FoeTile number={4} rank="normal" hp={3} maxHp={6} onChange={() => {}} onOpen={() => {}} />)
       expect(screen.getByText('Normal 4')).toBeInTheDocument()
     })
   })

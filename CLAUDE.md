@@ -186,8 +186,8 @@ A mudança vale na hora, com uma prévia no topo da tela. Backup (exportar e imp
   Andamento: 5a (nomes do manual no app inteiro e textos das regras em `src/content/rules.ts`), 5b (aba Regras: assuntos,
   busca, regra aberta e tabelas) e 5c (painel por cima do combate, com "Agora neste combate") prontas.
 - [ ] **6. Ficha e cartas no combate**: o app facilita o jogo físico, não o repete. As cartas só lembram; cartas de habilidade dos monstros ficam na mesa.
-  Andamento: 6a (condições em símbolos, ficha por cima do combate, lista e carta grande) pronta. Faltam 6b (sem "Atacar": tocar em quem
-  sofreu abre o dano, nos dois modos) e 6c (cartas de modificador das vantagens adicionais entram na conta).
+  Andamento: 6a (condições em símbolos, ficha por cima do combate, lista e carta grande) e 6b (− e + no bloco do monstro;
+  sem "Atacar"; "Calcular ataque" no menu de quem sofre) prontas. Falta 6c (cartas de modificador das vantagens adicionais entram na conta).
 - [ ] **7. Cidade e estrada**: eventos, doações, envelopes, aposentadoria.
 - [ ] **8. Ajustes**: o que incomodou nas partidas reais.
 - [ ] **9. Tela grande**: aproveitar a largura de tablet e computador em vez da coluna de 480 px no centro. Por exemplo, combate

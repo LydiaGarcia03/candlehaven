@@ -52,3 +52,18 @@ export function applyReversal(current: JsonObject, steps: readonly UndoOp[]): Js
   }
   return ops.length > 0 ? applyOps(current, ops) : undefined
 }
+
+/** Two actions in a row taken back as one: counters add up; other fields go back to before the first one. */
+export function joinReversals(first: readonly UndoOp[], second: readonly UndoOp[]): UndoOp[] {
+  const joined = new Map(first.map((step) => [JSON.stringify(step.op.path), step]))
+  for (const step of second) {
+    const key = JSON.stringify(step.op.path)
+    const was = joined.get(key)
+    if (!was) joined.set(key, step)
+    else {
+      const op = was.op.op === 'inc' && step.op.op === 'inc' ? { ...was.op, by: was.op.by + step.op.by } : was.op
+      joined.set(key, step.left === undefined ? { op } : { op, left: step.left })
+    }
+  }
+  return [...joined.values()].filter(({ op }) => op.op !== 'inc' || op.by !== 0)
+}
