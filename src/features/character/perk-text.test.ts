@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { perkText, SPECIAL_PERK } from './perk-text.ts'
+import { cardDetail, deckChangeText, perkText, SPECIAL_PERK } from './perk-text.ts'
 
 // Made-up perks.
 const card = (count: number, type: string, extra: object = {}) => ({ count, attackModifier: { type, ...extra } })
 
 describe('perk text', () => {
+  it('says which cards to move on the table, both ways', () => {
+    const swap = { type: 'replace', count: 1, cards: [card(1, 'minus1'), card(1, 'plus1')] }
+    expect(deckChangeText(swap, 1, 2)).toBe('Tire 1 carta −1 do baralho do jogador 2. Ponha 1 carta +1.')
+    expect(deckChangeText(swap, -1, 2)).toBe('Tire 1 carta +1 do baralho do jogador 2. Ponha 1 carta −1.')
+    expect(deckChangeText({ type: 'add', count: 2, cards: [card(2, 'plus1')] }, 2, undefined)).toBe('Ponha 4 cartas +1 no baralho deste personagem.')
+    expect(deckChangeText({ type: 'custom', count: 1 }, 1, 2)).toBeUndefined()
+    expect(cardDetail(card(1, 'plus0', { rolling: true, effects: [{ type: 'push', value: 1 }] }))).toBe('Modificador adicional: Empurrar 1')
+  })
+
   it('writes add, remove and replace', () => {
     expect(perkText({ type: 'remove', count: 1, cards: [card(2, 'minus1')] })).toBe('Remova 2 cartas −1')
     expect(perkText({ type: 'replace', count: 2, cards: [card(1, 'minus1'), card(1, 'plus1')] })).toBe('Troque 1 carta −1 por 1 carta +1')

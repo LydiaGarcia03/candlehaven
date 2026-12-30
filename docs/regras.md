@@ -75,6 +75,9 @@ Terreno perigoso: metade do dano de armadilha, arredondada para baixo.
 **Elementos**: o elemento criado vira forte no fim do turno. Não dá para criar e consumir o mesmo no mesmo turno.
 
 **Deck de modificadores padrão (20 cartas)**: seis +0, cinco +1, cinco −1, um +2, um −2, um nulo, um 2x.
+O ícone 1, 2, 3 ou 4 impresso nas cartas diz de qual baralho base elas são: um por jogador (manual, pág. 11). As cartas que a classe
+põe pelas vantagens adicionais têm o símbolo dela e ficam no baralho; as de item ou de efeito de cenário saem no fim do cenário.
+Em aberto: se "Ignore efeitos negativos de itens" evita as cartas −1 dos itens. O manual não diz; o app mostra as cartas e deixa a mesa decidir.
 Vantagem: compra 2 e usa a melhor. Desvantagem: compra 2 e usa a pior. As duas juntas se anulam.
 Modificadores adicionais (*rolling*): compre outra até sair uma carta comum e some todas. Com vantagem, some o adicional à outra carta;
 se as duas forem adicionais, siga comprando e some tudo. Com desvantagem, ignore os adicionais e use só a última carta comum.

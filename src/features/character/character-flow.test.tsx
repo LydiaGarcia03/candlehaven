@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it } from 'vitest'
 import { routes } from '../../app/routes.tsx'
-import { createCampaign, updateCharacter } from '../../db/campaigns.ts'
+import { createCampaign, createCharacter, setPlayerNumber, updateCharacter } from '../../db/campaigns.ts'
 import { db } from '../../db/database.ts'
 import { currentRun } from '../../db/runs.ts'
 
@@ -64,6 +64,31 @@ describe('a new character', () => {
     }
     fireEvent.click(within(sheet).getAllByRole('button', { name: /^Marcar: / })[0]!)
     await waitFor(async () => expect((await db.characters.get(id))?.perks[0]).toBe(1))
+  })
+
+  it('keeps the modifier deck in step with the perks, under its player number', async () => {
+    const { id } = await newBrute()
+    const [campaign] = await db.campaigns.toArray()
+    const other = await createCharacter(campaign!.id, { player: 'Bia', name: 'Outro', classId: 'brute', level: 1 })
+    await setPlayerNumber(other, 3)
+    await updateCharacter(id, () => ({ checkmarks: 3 }))
+    fireEvent.click(await screen.findByRole('button', { name: /Baralho de modificadores.*20 cartas/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Escolher número' }))
+    expect(await screen.findByRole('button', { name: 'Jogador 3, usado por Outro' })).toBeDisabled()
+    await setPlayerNumber(id, 3)
+    expect((await db.characters.get(id))?.playerNumber).toBeUndefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Jogador 2' }))
+    await waitFor(async () => expect((await db.characters.get(id))?.playerNumber).toBe(2))
+    const deck = await screen.findByRole('dialog', { name: 'Baralho de modificadores' })
+    fireEvent.click(within(deck).getByRole('button', { name: 'Vantagens adicionais' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Marcar: Remova 2 cartas −1' }))
+    expect(await screen.findByText('Tire 2 cartas −1 do baralho do jogador 2.')).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Desmarcar: Remova 2 cartas −1' })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver o baralho' }))
+    expect(await screen.findByText('eram 5')).toBeInTheDocument()
+    expect(screen.getByText('Do baralho base: 18 de 20')).toBeInTheDocument()
+    await setPlayerNumber(id, undefined)
+    expect(await db.characters.get(id)).not.toHaveProperty('playerNumber')
   })
 
   it('chooses hand cards up to the hand size', async () => {

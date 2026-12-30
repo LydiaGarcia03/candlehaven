@@ -232,6 +232,22 @@ export async function addCharacterCard(characterId: string, cardId: string, db: 
   })
 }
 
+/** Chooses the base modifier deck, or frees it. A number another active character of the campaign has is refused. */
+export async function setPlayerNumber(id: string, playerNumber: number | undefined, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', db.characters, async () => {
+    const character = await db.characters.get(id)
+    if (!character) throw new Error(`Personagem ${id} não encontrado`)
+    const { playerNumber: _old, ...rest } = character
+    if (playerNumber === undefined) {
+      await db.characters.put({ ...rest, updatedAt: Date.now() })
+      return
+    }
+    const others = await campaignCharacters(character.campaignId, 'active', db)
+    if (others.some((o) => o.id !== id && o.playerNumber === playerNumber)) return
+    await db.characters.put({ ...rest, playerNumber, updatedAt: Date.now() })
+  })
+}
+
 export async function getCharacter(id: string, db: CandlehavenDb = defaultDb): Promise<CharacterRow | undefined> {
   return db.characters.get(id)
 }

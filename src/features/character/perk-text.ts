@@ -4,6 +4,7 @@
  * A custom perk is a label reference, written through the markup.
  */
 import { CONDITION_LABELS, ELEMENT_LABELS, MODIFIER_LABELS, TERM_LABELS } from '../../content/glossary.ts'
+import { perkCards } from '../../rules/modifier-deck.ts'
 import { renderMarkup } from '../../ui/markup.ts'
 
 interface ModifierEffect {
@@ -55,6 +56,26 @@ function cardText(card: PerkCard): string {
   if (effects.length > 0) parts.push(`com ${effects.join(' e ')}`)
   return parts.join(' ')
 }
+
+/** What a class card does besides its number: "Modificador adicional: Empurrar 1". */
+export function cardDetail({ attackModifier: m }: PerkCard): string {
+  const effects = (m.effects ?? []).map(effectText).filter(Boolean).join(' e ')
+  return [m.rolling ? 'Modificador adicional' : '', effects].filter(Boolean).join(': ')
+}
+
+/** What to do with the cards on the table after marking (`boxes` > 0) or unmarking (< 0) boxes of a perk. */
+export function deckChangeText(perk: PerkData, boxes: number, playerNumber: number | undefined): string | undefined {
+  const moved = perkCards(perk, Math.abs(boxes))
+  const [out, into] = boxes > 0 ? [moved.out, moved.into] : [moved.into, moved.out]
+  const deck = playerNumber ? `baralho do jogador ${playerNumber}` : 'baralho deste personagem'
+  const list = (cards: readonly PerkCard[]) => cards.map(cardText).join(' e ')
+  const steps = []
+  if (out.length > 0) steps.push(`Tire ${list(out as PerkCard[])} do ${deck}.`)
+  if (into.length > 0) steps.push(`Ponha ${list(into as PerkCard[])}${out.length > 0 ? '' : ` no ${deck}`}.`)
+  return steps.join(' ') || undefined
+}
+
+export const ignoresItemEffects = (perk: PerkData) => perk.custom?.includes('ignoreNegativeItem') === true
 
 export const SPECIAL_PERK = 'Vantagem especial: veja a folha do personagem'
 

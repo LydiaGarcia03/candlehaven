@@ -208,6 +208,11 @@ missão pessoal tracejada, com "Segure para ver".
 Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; a vantagem se
 marca depois). As velas das vantagens são as marcas de objetivo, 3 por vantagem. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
 
+**Baralho de modificadores** (na ficha, abaixo das vantagens): bloco com o número do jogador (1 a 4) num quadrado `ink`, o total de cartas e o
+que mudou. Tocar abre a lista: cartas da classe com seus efeitos, depois as do baralho base, com "eram 5" em `accent` onde mudou. Sai sozinho das
+vantagens marcadas; não se edita carta por carta. Ao marcar ou desmarcar uma vantagem, um bloco `ink` fixo no topo diz que cartas tirar e pôr no
+baralho da mesa. Número de outro personagem ativo da campanha fica desligado, com o nome de quem usa. É só acompanhamento: não entra no combate.
+
 **Loja** (de um personagem): ouro em destaque; um botão "Mostrar: todos os itens" que abre as opções por lugar do corpo; uma linha por item com nome, duas linhas do efeito e o preço com
 a moeda, em `ink` quando dá para comprar. Senão, "Já tem", "faltam N" ou "sem cópias". Tocar abre a carta completa, a conta do preço e
 "Comprar por N" ou "Vender por N". Depois, aviso com "Desfazer". Embaixo, sempre visível acima do menu, "Liberar item pelo número".

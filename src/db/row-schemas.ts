@@ -40,6 +40,7 @@ const character = z.looseObject({
   checkmarks: count.min(0),
   // A perk never marked may be a hole in the array, which JSON writes as null.
   perks: z.array(count.min(0).nullable().transform((n) => n ?? 0)),
+  playerNumber: count.min(1).max(4).optional(),
   items: z.array(z.string()),
   equipped: z.array(z.string()).optional(),
   cards: z.array(z.string()),

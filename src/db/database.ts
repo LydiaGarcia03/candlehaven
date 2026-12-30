@@ -145,6 +145,8 @@ export interface CharacterRow {
   checkmarks: number
   /** Marked boxes per perk, by the perk's index in the class's list. */
   perks: number[]
+  /** 1 to 4: the number printed on the base attack modifier deck this character uses. Absent until chosen. */
+  playerNumber?: number
   /** IDs of owned items. */
   items: string[]
   /** Items taken into the next scenario. Absent until chosen the first time. */

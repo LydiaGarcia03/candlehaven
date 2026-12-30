@@ -1,16 +1,19 @@
+import { useState } from 'react'
 import { updateCharacter } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
 import type { ClassView } from '../../reveal/index.ts'
 import { checkmarksToNextPerk, minCheckmarks, perksEarned, perksFromCheckmarks, CHECKMARKS_PER_PERK, MAX_CHECKMARK_PERKS } from '../../rules/campaign.ts'
 import { markedPerks, tapPerkBox } from '../../rules/character.ts'
+import { Button } from '../../ui/Button.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
-import { perkText, type PerkData } from './perk-text.ts'
+import { deckChangeText, perkText, type PerkData } from './perk-text.ts'
 
-/** Battle goal checkmarks and the perk boxes, each tap saved. */
-export function PerksSheet({ character: c, view, onClose }: { character: CharacterRow; view: ClassView; onClose: () => void }) {
+/** Battle goal checkmarks and the perk boxes, each tap saved. After a tap, says which cards to move in the deck on the table. */
+export function PerksSheet({ character: c, view, onDeck, onClose }: { character: CharacterRow; view: ClassView; onDeck: () => void; onClose: () => void }) {
   const following = useFollowing(c.campaignId)
+  const [change, setChange] = useState<string>()
   const fromLevel = c.level - 1
   const fromMarks = perksFromCheckmarks(c.checkmarks)
   const earned = perksEarned(c.level, c.checkmarks)
@@ -35,6 +38,12 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
       <p className="text-support text-ink-soft" role="status">
         Marcadas {marked} de {earned}: {fromLevel} pelo nível, {fromMarks} pelas marcas.
       </p>
+      {change && (
+        <div role="status" className="sticky top-0 z-10 rounded-base bg-ink px-4 py-3 text-on-accent">
+          <p className="text-body font-bold">No baralho da mesa</p>
+          <p className="text-support">{change}</p>
+        </div>
+      )}
       <ul className="border-t border-line">
         {view.perks.map((perk, index) => {
           const done = c.perks[index] ?? 0
@@ -59,7 +68,11 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
                       aria-pressed={on}
                       aria-label={`${on ? 'Desmarcar' : 'Marcar'}: ${text}${perk.count > 1 ? `, caixa ${box + 1}` : ''}`}
                       disabled={blocked}
-                      onClick={() => void updateCharacter(c.id, (row) => ({ perks: [...tapPerkBox(row.perks, index, box, perk.count, earned)] }))}
+                      onClick={() => {
+                        const boxes = (tapPerkBox(c.perks, index, box, perk.count, earned)[index] ?? 0) - done
+                        setChange(deckChangeText(perk as PerkData, boxes, c.playerNumber))
+                        void updateCharacter(c.id, (row) => ({ perks: [...tapPerkBox(row.perks, index, box, perk.count, earned)] }))
+                      }}
                       className={`flex size-11 items-center justify-center rounded-base border-2 font-bold disabled:opacity-40 ${
                         on ? 'border-accent bg-accent text-on-accent' : 'border-outline text-ink'
                       }`}
@@ -77,6 +90,9 @@ export function PerksSheet({ character: c, view, onClose }: { character: Charact
       {!following && marked >= earned && marked < view.perks.reduce((s, p) => s + p.count, 0) && (
         <p className="text-support text-ink-soft">Para marcar outra, suba de nível ou junte marcas de objetivo.</p>
       )}
+      <Button variant="secondary" onClick={onDeck}>
+        Ver o baralho
+      </Button>
     </Sheet>
   )
 }

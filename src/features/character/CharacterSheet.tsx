@@ -27,10 +27,11 @@ import { Stepper } from '../scenario/Stepper.tsx'
 import { classView, maxHp } from './content.ts'
 import { ItemsBlock } from './ItemsBlock.tsx'
 import { CardPickSheet, LevelUpSheet } from './LevelUp.tsx'
+import { ModifierDeckBlock, ModifierDeckSheet } from './ModifierDeck.tsx'
 import { PerksSheet } from './PerksSheet.tsx'
 import { PersonalQuestBlock } from './PersonalQuest.tsx'
 
-type Open = 'xp' | 'gold' | 'perks' | 'levelUp' | 'pickCard'
+type Open = 'xp' | 'gold' | 'perks' | 'deck' | 'levelUp' | 'pickCard'
 
 /** The character sheet (image 4), with "Subir para o nível N" in the highlight when the XP allows it. */
 export function CharacterSheet() {
@@ -122,6 +123,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
       </div>
 
       <PerksBlock character={c} toMark={toMark} onOpen={() => setOpen('perks')} />
+      <ModifierDeckBlock character={c} view={view} onOpen={() => setOpen('deck')} />
 
       {cardsToPick > 0 && !following && (
         <Panel className="flex flex-col gap-2">
@@ -159,7 +161,8 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
           <Stepper label="Ouro" value={c.gold} min={0} max={9999} onChange={(gold) => save(() => ({ gold }))} />
         </Sheet>
       )}
-      {open === 'perks' && <PerksSheet character={c} view={view} onClose={() => setOpen(undefined)} />}
+      {open === 'perks' && <PerksSheet character={c} view={view} onDeck={() => setOpen('deck')} onClose={() => setOpen(undefined)} />}
+      {open === 'deck' && <ModifierDeckSheet character={c} view={view} gate={gate} onPerks={() => setOpen('perks')} onClose={() => setOpen(undefined)} />}
       {open === 'levelUp' && <LevelUpSheet character={c} view={view} onClose={() => setOpen(undefined)} />}
       {open === 'pickCard' && <CardPickSheet character={c} view={view} onClose={() => setOpen(undefined)} />}
     </div>
