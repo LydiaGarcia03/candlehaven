@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import type { ShareRow } from '../db/database.ts'
 import { markShareEnded } from '../db/sync-store.ts'
-import type { ClaimStep, Invite, Member, ShareStatus } from './types.ts'
+import type { ClaimStep, EndingVote, Invite, Member, ShareStatus } from './types.ts'
 
 let watching = false
 const load = async () => {
@@ -48,6 +48,8 @@ export const removeMember = (share: ShareRow, member: Member) => attempt(({ remo
 export const leaveCampaign = (share: ShareRow) => attempt(({ remote, connection }) => remote.leaveCampaign(connection, share))
 export const stopSharing = (share: ShareRow) => attempt(({ remote, connection }) => remote.stopSharing(connection, share))
 export const claim = (share: ShareRow, entity: string, step: ClaimStep) => attempt(({ remote, connection }) => remote.claim(connection, share, entity, step))
+
+export const agreeToEnd = (share: ShareRow, vote: EndingVote | undefined) => attempt(({ remote, connection }) => remote.agreeToEnd(connection, share, vote))
 
 /** Runs `start` once Firebase is loaded, unless it was cancelled before. */
 function whenLoaded(start: (loaded: Loaded) => () => void, onError: () => void): () => void {

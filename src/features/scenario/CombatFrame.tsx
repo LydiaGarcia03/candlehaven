@@ -6,6 +6,7 @@ import { StickyFooter } from '../../ui/StickyFooter.tsx'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
+import { EndAgreement } from './EndAgreement.tsx'
 import { FightPlace } from './FightPlace.tsx'
 import { HappenedLine } from './Happened.tsx'
 import { RulesButton } from './RulesSheet.tsx'
@@ -74,7 +75,12 @@ export function CombatFrame({ title, children, footer }: { title?: string; child
         )}
         {children}
       </div>
-      {footer && <StickyFooter>{footer}</StickyFooter>}
+      {footer && (
+        <StickyFooter>
+          {shared && <EndAgreement />}
+          {footer}
+        </StickyFooter>
+      )}
       {sheet && <ScenarioSheet onClose={() => setSheet(false)} />}
     </div>
   )

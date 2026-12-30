@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, increment, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 /** Each rule: what it allows and what it denies. Made-up data only. */
@@ -159,6 +159,21 @@ describe('members', () => {
     await assertSucceeds(updateDoc(doc(as('viewer'), 'campaigns/c/members/viewer'), { name: 'Caio C.', seenAt: serverTimestamp() }))
     await assertFails(updateDoc(doc(as('viewer'), 'campaigns/c/members/viewer'), { role: 'player' }))
     await assertFails(updateDoc(doc(as('viewer'), 'campaigns/c/members/player'), { name: 'Outro' }))
+  })
+
+  it('agree to end a fight for themselves only, even when they just follow', async () => {
+    const ending = { fight: 'run:0', outcome: 'victory', by: 'player' }
+    const seenAt = serverTimestamp()
+    const mine = doc(as('viewer'), 'campaigns/c/members/viewer')
+    await assertSucceeds(updateDoc(mine, { ending, seenAt }))
+    await assertSucceeds(updateDoc(mine, { ending: deleteField(), seenAt }))
+    await assertFails(updateDoc(doc(as('viewer'), 'campaigns/c/members/player'), { ending, seenAt }))
+    await assertFails(updateDoc(doc(as('owner'), 'campaigns/c/members/player'), { ending, seenAt }))
+    await assertFails(updateDoc(mine, { ending: { ...ending, outcome: 'other' }, seenAt }))
+    await assertFails(updateDoc(mine, { ending: { ...ending, extra: 1 }, seenAt }))
+    await assertFails(updateDoc(mine, { ending: { fight: 'run:0' }, seenAt }))
+    await assertFails(updateDoc(mine, { ending: 'yes', seenAt }))
+    await assertFails(updateDoc(mine, { ending, role: 'player', seenAt }))
   })
 
   it('may come back with another invite, taking its role', async () => {

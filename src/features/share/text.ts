@@ -1,5 +1,6 @@
 import type { LiveStatus, ShareFailure } from '../../sync/client.ts'
 import type { Role, ShareStatus } from '../../sync/types.ts'
+import { HERE_MS } from './agreement.ts'
 
 export const FAILURE: Record<ShareFailure, string> = {
   offline: 'Sem resposta da internet. Confira a conexão e tente de novo.',
@@ -57,7 +58,7 @@ export function connectionNotice(live: LiveStatus, following: boolean): string |
 /** The app says "here" every 4 minutes while open. */
 export function seenLine(seenAt: number | undefined, now = Date.now()): string {
   if (seenAt === undefined) return 'Ainda não abriu'
-  if (now - seenAt < 5 * 60_000) return 'Aqui agora'
+  if (now - seenAt < HERE_MS) return 'Aqui agora'
   const sameDay = new Date(seenAt).toDateString() === new Date(now).toDateString()
   return sameDay ? `Visto às ${TIME.format(seenAt)}` : `Visto em ${DAY.format(seenAt)}`
 }

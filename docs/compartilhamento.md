@@ -30,7 +30,7 @@ Identidade: login anônimo do Firebase, sem e-mail nem senha.
 ```
 invites/{inviteId}                 campaignId, campaignName, role, revoked
 campaigns/{campaignId}             ownerUid, name, schemaVersion, sourceId
-campaigns/{campaignId}/members/{uid}     name, role, inviteId, joinedAt, seenAt
+campaigns/{campaignId}/members/{uid}     name, role, inviteId, joinedAt, seenAt, ending
 campaigns/{campaignId}/entities/{id}     type, data, deleted, updatedAt, updatedBy, acks
 campaigns/{campaignId}/events/{id}       kind, refs (IDs), createdAt, by   (reservado: hoje o app não usa)
 ```
@@ -81,6 +81,11 @@ Nunca coloque no repositório chave de conta de serviço.
 - **Desfazer** reverte só a última ação feita neste aparelho e envia a reversão como alteração nova (`src/sync/undo.ts`). O que outra pessoa
   mudou depois fica. Se a mesa já passou daquele turno, ou já lutou com o que a ação pôs em jogo, avisa que não deu.
 - Encerrar turno e começar rodada só valem se o combate ainda está onde a pessoa via: dois toques ao mesmo tempo não pulam um turno.
+- **Encerrar o cenário**: quem criou a campanha encerra direto. Quem joga junto pede, e o combate encerra quando todos com o app aberto (visto há menos
+  de 5 minutos) concordarem, inclusive quem só acompanha. Cada um grava só o próprio `ending` em `members` (combate, resultado e quem pediu); é a única
+  coisa que o `viewer` escreve. Quem encerra de fato é o aparelho de quem joga, ao ver o último concordar. Se alguém sai e os que ficaram já concordaram, pede um
+  toque. `endings`, no combate, conta quantas vezes ele encerrou: voltar ao combate zera a contagem. É combinado de tela: a regra de segurança não impede um
+  `player` de encerrar.
 - Quem joga junto vê no combate a vela da conexão e uma linha com a última mudança dos outros; tocar abre a lista.
 - Indicador sempre visível: vela verde acesa "Ao vivo", vela apagada nos outros casos, com o motivo.
 - Versões diferentes do app: se o `schemaVersion` da campanha for maior que o do aparelho, bloqueie a escrita e peça para atualizar.

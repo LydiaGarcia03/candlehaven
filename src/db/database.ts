@@ -34,6 +34,8 @@ export interface RunRow {
   createdAt: number
   updatedAt: number
   state: CombatState
+  /** Campaign fights: how many times it was ended, so agreeing to end it does not count again after going back. */
+  endings?: number
   /** Campaign fights, once ended: what the table chose before applying. */
   choices?: EndingChoices
   /** Campaign fights: what the ending changed. Absent until applied. */

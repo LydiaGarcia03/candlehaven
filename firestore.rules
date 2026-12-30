@@ -68,10 +68,20 @@ service cloud.firestore {
           return signedIn() && request.auth.uid == uid;
         }
         function validMember() {
-          return request.resource.data.keys().hasOnly(['name', 'role', 'inviteId', 'joinedAt', 'seenAt'])
+          return request.resource.data.keys().hasOnly(['name', 'role', 'inviteId', 'joinedAt', 'seenAt', 'ending'])
             && text(request.resource.data.name, 40)
+            && (!('ending' in request.resource.data) || validEnding(request.resource.data.ending))
             && request.resource.data.joinedAt is timestamp
             && (!('seenAt' in request.resource.data) || request.resource.data.seenAt == request.time);
+        }
+        // Agreeing to end a fight. Those who only follow agree too, and this is all they write.
+        function validEnding(ending) {
+          return ending is map
+            && ending.keys().hasOnly(['fight', 'outcome', 'by'])
+            && ending.keys().hasAll(['fight', 'outcome', 'by'])
+            && text(ending.fight, 80)
+            && ending.outcome in ['victory', 'defeat']
+            && text(ending.by, 128);
         }
         // With an invite of this campaign, still valid, and with the role it gives.
         function invited() {
@@ -89,8 +99,8 @@ service cloud.firestore {
           && ((request.resource.data.role == 'owner' && !('inviteId' in request.resource.data) && isOwner(campaignId))
             || (request.resource.data.role in ['player', 'viewer'] && invited()));
         allow update: if validMember() && (
-          // One's own name and last visit.
-          (ownRecord() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'seenAt'])
+          // One's own name, last visit and agreeing to end the fight.
+          (ownRecord() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'seenAt', 'ending'])
             && (!('seenAt' in resource.data) || 'seenAt' in request.resource.data))
           // Came back with another invite.
           || (ownRecord() && resource.data.role != 'owner' && request.resource.data.role in ['player', 'viewer'] && invited())

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { endScenario, heroes, heroTallies, openRoom, setMode, setObjectiveNote } from '../../rules/combat.ts'
+import { heroes, heroTallies, openRoom, setMode, setObjectiveNote } from '../../rules/combat.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
 import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
@@ -10,7 +10,9 @@ import { Panel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { AskHealth } from './AskHealth.tsx'
+import { joinNames } from '../campaign/event-text.ts'
 import { useCombat } from './combat-context.ts'
+import { OUTCOME_WORD, useEndAgreement } from './useEndAgreement.ts'
 import { monsterLabel, rankLabel, roomMonsters, scenarioRooms, type RoomInfo, type UnknownHealth } from './content.ts'
 import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
 
@@ -34,7 +36,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
     act(`Abrimos a porta: sala ${room.roomNumber}`, (s) => openRoom(s, room.id, prepared.monsters))
   }
 
-  if (ending) return <EndSheet onClose={() => setEnding(false)} />
+  if (ending) return <EndSheet onClose={onClose} onBack={() => setEnding(false)} />
 
   return (
     <>
@@ -149,21 +151,48 @@ function describeSpawns(room: RoomInfo, label: (id: string) => string): string {
 }
 
 /** Victory or defeat, with what each hero takes from the scenario. Undoable, so no confirmation. */
-function EndSheet({ onClose }: { onClose: () => void }) {
-  const { state, act } = useCombat()
+function EndSheet({ onClose, onBack }: { onClose: () => void; onBack: () => void }) {
+  const { state } = useCombat()
+  const { loading, shared, role, live, members, others, agreement, error, ask, end } = useEndAgreement()
   const [outcome, setOutcome] = useState<'victory' | 'defeat'>('victory')
+  const [busy, setBusy] = useState(false)
+  // Whoever created the campaign ends it alone. Someone who plays along needs those with the app open to agree.
+  const together = shared && role !== 'owner'
+  const connected = live && members !== undefined
+  const vote = together && (!connected || others.length > 0)
+  const owner = members?.find((m) => m.role === 'owner')?.name
+  const askTable = () => {
+    setBusy(true)
+    void ask(outcome).then((sent) => (sent ? onClose() : setBusy(false)))
+  }
   const results = scenarioResults(heroTallies(state), state.level, outcome === 'victory')
   const names = new Map(heroes(state).map((h) => [h.key, h.name]))
   return (
     <Sheet
       title="Encerrar cenário"
-      onClose={onClose}
+      onClose={onBack}
       footer={
-        <Button main onClick={() => act(outcome === 'victory' ? 'Vitória' : 'Derrota', (s) => endScenario(s, outcome))}>
-          {outcome === 'victory' ? 'Encerrar com vitória' : 'Encerrar com derrota'}
+        <Button main disabled={busy || loading || (vote && (!connected || agreement !== undefined))} onClick={() => (vote ? askTable() : end(outcome))}>
+          {vote ? 'Concordar em encerrar' : 'Encerrar'} com {OUTCOME_WORD[outcome]}
         </Button>
       }
     >
+      {vote && (
+        <p className="text-body" role="status">
+          {live && !connected
+            ? 'Vendo quem está com o app aberto…'
+            : !connected
+            ? `Sem conexão, só ${owner ?? 'quem criou a campanha'} pode encerrar.`
+            : agreement
+              ? 'Já há um pedido para encerrar. Concorde no botão que está embaixo do combate.'
+              : `O cenário encerra quando todos com o app aberto concordarem: você, ${joinNames(others.map((m) => m.name))}.${owner ? ` ${owner} também pode encerrar sem esperar.` : ''}`}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-body font-bold">
+          {error}
+        </p>
+      )}
       <Segmented
         label="Resultado"
         options={[

@@ -17,6 +17,17 @@ export interface Member {
   inviteId?: string
   /** When they last had the campaign open. */
   seenAt?: number
+  /** Agreed to end a fight. */
+  ending?: EndingVote
+}
+
+/** One person agreeing to end a fight, with the result asked for. */
+export interface EndingVote {
+  /** The fight and how many times it was ended before: going back to it starts the count again. */
+  fight: string
+  outcome: 'victory' | 'defeat'
+  /** The login of who asked. */
+  by: string
 }
 
 /** Applying something once at the table, or taking it back. */

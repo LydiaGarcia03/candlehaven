@@ -76,7 +76,8 @@ export async function act(
     if (joins && last.id !== undefined) await db.runHistory.delete(last.id)
     // −1 and +1 right after: nothing left to take back.
     if (!joins || (step.back ? step.back.length > 0 : JSON.stringify(before) !== JSON.stringify(next))) await db.runHistory.add(step)
-    await db.runs.put({ ...run, state: next, status: statusOf(next), updatedAt: now })
+    const ended = run.campaignId !== undefined && next.phase === 'ended' && run.state.phase !== 'ended'
+    await db.runs.put({ ...run, state: next, status: statusOf(next), ...(ended ? { endings: (run.endings ?? 0) + 1 } : {}), updatedAt: now })
     const ids = (await db.runHistory.where('runId').equals(runId).primaryKeys()).filter((k): k is number => k !== undefined)
     if (ids.length > UNDO_LIMIT) await db.runHistory.bulkDelete(ids.sort((a, b) => a - b).slice(0, ids.length - UNDO_LIMIT))
   })

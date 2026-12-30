@@ -235,6 +235,10 @@ Derrota é uma tela só, sem bônus, recompensas nem marcas. Enquanto não aplic
 **Acompanhando**: uma linha por turno (nome, iniciativa e condições; à direita a vida ou quantos monstros em jogo). Tocar abre os detalhes, sem
 botões de alterar. Enquanto a mesa escolhe as cartas, mostra só quem já escolheu. A navegação fica visível, porque não há botão fixo.
 
+**Concordar em encerrar**: em campanha compartilhada, depois que alguém que joga junto pede, um botão com contorno `ink` acima do botão fixo do combate: "Concordar em
+encerrar", o resultado e quem pediu, com a contagem "1/3" à direita. Quem concordou vê o botão cheio e quem falta; tocar de novo retira. Quem criou a campanha tem
+também "Encerrar agora, sem esperar". Para quem acompanha, fica acima do menu inferior.
+
 **Itens que leva**: painel com caixas de marcar, aberto pela ficha ou ao começar o combate. O que não cabe fica desligado e diz por quê.
 No combate, o painel do herói lista os itens levados.
 

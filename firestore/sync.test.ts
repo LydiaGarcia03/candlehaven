@@ -8,7 +8,7 @@ import { createDb } from '../src/db/database.ts'
 import { act, startRun, undo } from '../src/db/runs.ts'
 import { getShare } from '../src/db/sync-store.ts'
 import { changeHp, createCombat } from '../src/rules/combat.ts'
-import { claim, joinCampaign, leaveCampaign, readInvite, removeMember, shareCampaign, startSync, stopSharing, watchMembers, type Connection } from '../src/sync/remote.ts'
+import { agreeToEnd, claim, joinCampaign, leaveCampaign, readInvite, removeMember, shareCampaign, startSync, stopSharing, watchMembers, type Connection } from '../src/sync/remote.ts'
 import type { Member, ShareStatus } from '../src/sync/types.ts'
 import { entityId } from '../src/sync/wire.ts'
 
@@ -181,6 +181,20 @@ describe('sharing through the server', () => {
     const bia = device('bia')
     await enter(bia, invites.viewer)
     await expect(claim(bia, (await getShare(campaign, bia.db))!, entityId.run(run), 'apply')).rejects.toMatchObject({ code: 'permission-denied' })
+  })
+
+  it('whoever only follows can agree to end the fight, and everyone sees it', async () => {
+    const { ana, campaign, invites } = await shared()
+    const caio = device('caio')
+    await enter(caio, invites.viewer)
+    const share = (await getShare(campaign, caio.db))!
+    let members: Member[] = []
+    stops.push(watchMembers(ana, share.remoteId, (m) => (members = m)))
+    const vote = { fight: 'run:0', outcome: 'victory', by: 'ana' } as const
+    await agreeToEnd(caio, share, vote)
+    await until(async () => expect(members.find((m) => m.uid === 'caio')?.ending).toEqual(vote))
+    await agreeToEnd(caio, share, undefined)
+    await until(async () => expect(members.find((m) => m.uid === 'caio')).not.toHaveProperty('ending'))
   })
 
   it('sends on the next opening what was changed with the app closed, once', async () => {

@@ -26,7 +26,7 @@ import { SHARE_SCHEMA } from '../config/firebase.ts'
 import type { CandlehavenDb, OutboxRow, ShareRow } from '../db/database.ts'
 import { newId } from '../db/reveal-ids.ts'
 import { confirmBatch, endShare, joinShare, markShareEnded, nextBatch, receive, startShare, updateShare, type RemoteEntity } from '../db/sync-store.ts'
-import type { Claim, ClaimStep, Invite, InviteRole, Member, ShareStatus } from './types.ts'
+import type { Claim, ClaimStep, EndingVote, Invite, InviteRole, Member, ShareStatus } from './types.ts'
 
 export interface Connection {
   fs: Firestore
@@ -163,6 +163,7 @@ export function watchMembers({ fs }: Connection, remoteId: string, onChange: (me
               role: data.role,
               ...(typeof data.inviteId === 'string' ? { inviteId: data.inviteId } : {}),
               ...(data.seenAt ? { seenAt: at(data.seenAt) ?? 0 } : {}),
+              ...(data.ending ? { ending: data.ending as EndingVote } : {}),
               joinedAt: at(data.joinedAt) ?? 0,
             }
           })
@@ -171,6 +172,11 @@ export function watchMembers({ fs }: Connection, remoteId: string, onChange: (me
     // Removed, or no longer shared: startSync notices it too and says so.
     () => onChange([]),
   )
+}
+
+/** Agrees to end a fight, or takes it back. On one's own record: those who only follow may write nothing else. */
+export async function agreeToEnd({ fs, uid }: Connection, share: ShareRow, vote: EndingVote | undefined): Promise<void> {
+  await updateDoc(memberDoc(fs, share.remoteId, uid), { ending: vote ?? deleteField(), seenAt: serverTimestamp() })
 }
 
 // ------------------------------------------------------------------ once at the table

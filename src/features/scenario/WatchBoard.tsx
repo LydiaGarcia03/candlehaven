@@ -19,6 +19,7 @@ import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
 import { monsterLabel, rankLabel, statLines, statsFor } from './content.ts'
+import { EndAgreement } from './EndAgreement.tsx'
 import { FightPlace } from './FightPlace.tsx'
 import { useKeepScreenOn } from './device.ts'
 import { HappenedPanel } from './Happened.tsx'
@@ -109,6 +110,9 @@ function WatchFrame({ title, children }: { title: string; children: ReactNode })
       </header>
       <NotLive />
       {children}
+      <div className="sticky bottom-(--nav-height) z-10 mt-auto bg-ground py-2 empty:hidden">
+        <EndAgreement />
+      </div>
       {sheet && <ScenarioSheet onClose={() => setSheet(false)} />}
     </div>
   )
