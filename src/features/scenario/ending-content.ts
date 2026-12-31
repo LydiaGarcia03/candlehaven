@@ -65,13 +65,16 @@ export interface EndingView {
   ending: Ending
 }
 
-/** Everything about this ending, from the fight, the gate (which knows a victory reveals the rewards) and the choices. */
-export function endingView(run: RunRow, gate: Gate): EndingView {
+/**
+ * Everything about this ending, from the fight, the gate (which knows a victory reveals the rewards) and the choices.
+ * `casual`: the scenario's rewards do not count, and are not even shown.
+ */
+export function endingView(run: RunRow, gate: Gate, casual: boolean): EndingView {
   const { state } = run
   const victory = state.outcome === 'victory'
   const results = scenarioResults(heroTallies(state), state.level, victory)
   const won = gate.scenarioRewards(state.scenarioId)
-  const rewards = victory && !won.locked ? won.content : undefined
+  const rewards = victory && !casual && !won.locked ? won.content : undefined
   const chests = state.reveals.flatMap((r): EndingChest[] => {
     const chest = r.kind === 'chest' ? gate.chest(r.id) : undefined
     if (!chest || chest.locked) return []
@@ -100,8 +103,6 @@ export function endingPlan(run: RunRow, gate: Gate, view: EndingView, listedBefo
   ].map(supplyItem)
   const listed = new Set(listedBefore)
   const entering = [
-    // A one-off fight may be of a scenario the campaign did not have yet.
-    ...(run.campaignId === undefined ? [run.state.scenarioId] : []),
     ...(rewards ? [...rewards.unlocks, ...rewards.links] : []),
     ...ending.scenarios,
     ...chests.flatMap((c) => chestGains(c.rewards).scenarios),

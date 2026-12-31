@@ -52,6 +52,8 @@ export interface EndingApplied {
   at: number
   /** One-off fights: the campaign the table chose to apply it to. The fight itself stays out of the campaign. */
   campaignId?: string
+  /** Applied as casual mode: the scenario was not won by it, and no city visit came with it. */
+  casual?: true
   before: CharacterSnapshot[]
   after: CharacterSnapshot[]
   campaignBefore: CampaignSnapshot

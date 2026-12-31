@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routes } from '../../app/routes.tsx'
-import type { GameData } from '../../data/schema.ts'
+import type { BookData } from '../../data/schema.ts'
 import { createCampaign, createCharacter } from '../../db/campaigns.ts'
 import { db } from '../../db/database.ts'
 import type { Discoveries } from '../../reveal/index.ts'
@@ -11,7 +11,7 @@ import type { Discoveries } from '../../reveal/index.ts'
 vi.mock('../../reveal/index.ts', async (original) => {
   const real = await original<typeof import('../../reveal/index.ts')>()
   const { fakeData } = await import('../../reveal/fixture.ts')
-  const data: GameData = fakeData()
+  const data: BookData = fakeData()
   data.events = [
     {
       cardId: '01',

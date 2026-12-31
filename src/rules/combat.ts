@@ -497,8 +497,9 @@ export function setMode(state: CombatState, mode: CombatMode): CombatState {
   return { ...state, mode }
 }
 
+/** The goal as the table rewrote it for this fight. Empty: the one of the scenario book. */
 export function setObjectiveNote(state: CombatState, note: string): CombatState {
-  return { ...state, objectiveNote: note }
+  return note === state.objectiveNote ? state : { ...state, objectiveNote: note }
 }
 
 /** The end was a mistake: back to where the fight was. */

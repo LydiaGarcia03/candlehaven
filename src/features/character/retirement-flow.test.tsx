@@ -21,6 +21,27 @@ afterEach(async () => {
 
 const renderAt = (path: string) => render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
 
+it('records on the sheet the quest of who came without one, and takes it back', async () => {
+  const campaign = await createCampaign('Mesa')
+  const hero = await createCharacter(campaign, { player: 'Ana', name: 'Bruna', classId: 'starter', level: 1 })
+  renderAt(`/personagens/${hero}`)
+  const type = async (digits: string) => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Digitar o número da carta' }))
+    for (const d of digits) fireEvent.click(screen.getByRole('button', { name: d }))
+    fireEvent.click(screen.getByRole('button', { name: `Carta ${digits}` }))
+  }
+  await type('999')
+  expect(await screen.findByText(/^Não há carta de missão pessoal 999/)).toBeInTheDocument()
+  await type('500')
+  expect(await screen.findByText('Missão pessoal: carta 500.')).toBeInTheDocument()
+  expect((await db.characters.get(hero))?.personalQuest).toBe('500')
+  // The text stays behind the hold.
+  expect(document.body.textContent).not.toMatch(/Missão inventada/)
+  fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+  expect(await screen.findByRole('button', { name: 'Digitar o número da carta' })).toBeInTheDocument()
+  expect(await db.characters.get(hero)).not.toHaveProperty('personalQuest')
+})
+
 it('retires, opens the box and gives the next character of the same player one more perk', async () => {
   const campaign = await createCampaign('Mesa')
   const hero = await createCharacter(campaign, { player: 'Ana', name: 'Bruna', classId: 'starter', level: 1, personalQuest: '500' })
@@ -47,7 +68,7 @@ it('retires, opens the box and gives the next character of the same player one m
   fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
   fireEvent.click(screen.getByRole('button', { name: 'Seguir sem missão (baralho vazio)' }))
   fireEvent.click(screen.getByRole('button', { name: 'Criar Classe secreta C' }))
-  expect(await screen.findByText('1 vantagem para marcar')).toBeInTheDocument()
+  expect(await screen.findByText(/^1 vantagem adicional, que muda/)).toBeInTheDocument()
 })
 
 it('can be taken back, and without a quest there is no retiring', async () => {

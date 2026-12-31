@@ -10,7 +10,7 @@ export function FightPlace({ campaignId }: { campaignId: string | undefined }) {
   return (
     <span className="flex items-center gap-1.5 pt-0.5 text-support font-bold text-ink">
       <span className="shrink-0">{campaignId ? <FlagIcon /> : <SwordsIcon />}</span>
-      <span className="min-w-0 break-words">{campaignId ? name : 'Combate avulso'}</span>
+      <span className="min-w-0 break-words">{campaignId ? name : 'Combate avulso (modo casual)'}</span>
     </span>
   )
 }
@@ -22,7 +22,7 @@ export function PlaceBar({ campaignName }: { campaignName: string | undefined })
       <span className="shrink-0">{campaignName === undefined ? <SwordsIcon /> : <FlagIcon />}</span>
       <p className="min-w-0 flex-1">
         <span className="block text-strong font-bold break-words">{campaignName ?? 'Combate avulso'}</span>
-        <span className="block text-support text-ink-soft">{campaignName === undefined ? 'Vale só para esta partida' : 'Vale para a campanha'}</span>
+        <span className="block text-support text-ink-soft">{campaignName === undefined ? 'Modo casual: vale só para esta partida' : 'Vale para a campanha'}</span>
       </p>
       <Link to="/combate" className={buttonClasses({ variant: 'text' })}>
         Trocar

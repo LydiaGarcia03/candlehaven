@@ -1,10 +1,10 @@
-import type { GameData } from '../data/schema.ts'
+import type { BookData } from '../data/schema.ts'
 
 /**
  * Made-up game data for the gate tests. Nothing here comes from the real game:
  * names, numbers and texts are invented, so the tests never show real content.
  */
-export function fakeData(): GameData {
+export function fakeData(): BookData {
   const stat = (level: number) => ({ level, health: 3 + level, attack: 2, movement: 1 })
   return {
     classes: [
@@ -92,6 +92,7 @@ export function fakeData(): GameData {
         ],
       },
     ],
+    goals: { '1': 'Objetivo inicial inventado', '2': 'Objetivo secreto inventado' },
     labels: {
       'data.custom.gh-starter-perk': 'Privilégio inventado',
       'data.custom.gh-box-a-perk': 'Privilégio secreto da caixa A',

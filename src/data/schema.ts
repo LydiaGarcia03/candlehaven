@@ -286,3 +286,6 @@ export const gameDataSchema = z.object({
   labels: labelsSchema,
 })
 export type GameData = z.infer<typeof gameDataSchema>
+
+/** The generated data plus what was typed in from the scenario book: the goals, by scenario (src/data/goals.json). */
+export type BookData = GameData & { goals: Readonly<Record<string, string>> }

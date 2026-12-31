@@ -878,6 +878,21 @@ export const RULES: readonly Rule[] = [
 
   // ------------------------------------------------------------ campaign
   {
+    id: 'casual-mode',
+    topic: 'campaign',
+    title: 'Modo campanha e modo casual',
+    short: 'O que vale ao jogar um cenário de novo',
+    body: [
+      p('o grupo segue a história. Só joga cenário liberado e com os requisitos cumpridos. O que já venceu não se joga de novo assim.', 'Campanha'),
+      p('qualquer cenário já liberado, mesmo vencido. No app, é o “Combate avulso”.', 'Casual'),
+      p('XP, ouro, baús, objetivos de batalha e o que avança a missão pessoal.', 'No casual, vale'),
+      p('o texto e as recompensas do fim do cenário. Também não há evento de estrada nem visita nova à cidade.', 'No casual, não vale'),
+    ],
+    aliases: ['avulso', 'rejogar', 'repetir cenário', 'jogar de novo'],
+    seeAlso: ['scenario-end', 'battle-goals', 'retirement'],
+    page: 34,
+  },
+  {
     id: 'level-up',
     topic: 'campaign',
     title: 'Subir de nível',

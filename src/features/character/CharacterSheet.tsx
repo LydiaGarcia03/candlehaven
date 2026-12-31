@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { advanceToCampaignProsperity, getCampaign, getCharacter, updateCharacter } from '../../db/campaigns.ts'
+import { advanceToCampaignProsperity, getCampaign, getCharacter, setPersonalQuest, updateCharacter } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
 import {
   canLevelUp,
@@ -19,6 +19,7 @@ import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { Candle } from '../../ui/Candle.tsx'
+import { Notice } from '../../ui/Notice.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -27,10 +28,10 @@ import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
 import { classView, maxHp } from './content.ts'
 import { ItemsBlock } from './ItemsBlock.tsx'
-import { CardPickSheet, LevelUpSheet } from './LevelUp.tsx'
+import { CardPickSheet, LevelDebts, LevelUpSheet } from './LevelUp.tsx'
 import { ModifierDeckBlock, ModifierDeckSheet } from './ModifierDeck.tsx'
 import { PerksSheet } from './PerksSheet.tsx'
-import { PersonalQuestBlock } from './PersonalQuest.tsx'
+import { MissingQuestBlock, PersonalQuestBlock } from './PersonalQuest.tsx'
 
 type Open = 'xp' | 'gold' | 'perks' | 'deck' | 'levelUp' | 'pickCard'
 
@@ -55,6 +56,8 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
   const following = useFollowing(c.campaignId)
   const campaign = useLiveQuery(() => getCampaign(c.campaignId), [c.campaignId])
   const [open, setOpen] = useState<Open>()
+  /** The card just recorded here, while it can be taken back. */
+  const [newQuest, setNewQuest] = useState<string>()
   const back = useBack({ to: '/personagens', label: 'Personagens' })
   if (!gate || !campaign) return null
   const view = classView(gate, c.classId)
@@ -119,28 +122,31 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
         </Panel>
       )}
 
+      {!following && <LevelDebts level={c.level} cards={cardsToPick} perks={toMark} onCard={() => setOpen('pickCard')} onPerk={() => setOpen('perks')} />}
+
       <div className="grid grid-cols-3 gap-2">
         <Tile value={maxHp(view, c.level) ?? '–'} label="de vida" />
         <Tile value={view.handSize} label="cartas na mão" />
         <Tile value={c.gold} label="de ouro" onClick={following ? undefined : () => setOpen('gold')} />
       </div>
 
-      <PerksBlock character={c} toMark={toMark} onOpen={() => setOpen('perks')} />
+      <PerksBlock character={c} onOpen={() => setOpen('perks')} />
       <ModifierDeckBlock character={c} view={view} onOpen={() => setOpen('deck')} />
-
-      {cardsToPick > 0 && !following && (
-        <Panel className="flex flex-col gap-2">
-          <p className="text-body">
-            Falta escolher {cardsToPick} {cardsToPick === 1 ? 'carta' : 'cartas'} dos níveis que {c.name} já tem.
-          </p>
-          <Button variant="secondary" onClick={() => setOpen('pickCard')}>
-            Escolher carta
-          </Button>
-        </Panel>
-      )}
 
       <ItemsBlock character={c} />
 
+      {c.personalQuest === undefined && !following && (
+        <MissingQuestBlock
+          gate={gate}
+          onQuest={(questId) => {
+            setNewQuest(questId)
+            void setPersonalQuest(c.id, questId)
+          }}
+        />
+      )}
+      {c.personalQuest !== undefined && c.personalQuest === newQuest && !following && (
+        <Notice text={`Missão pessoal: carta ${newQuest}.`} onUndo={() => void setPersonalQuest(c.id, undefined)} />
+      )}
       {c.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={c.personalQuest} owner={c.player || c.name} retireTo={following ? undefined : `/personagens/${c.id}/aposentadoria`} />}
 
       {(!following || (c.hand && c.hand.length > 0)) && <Link to={`/personagens/${c.id}/cartas`} className={buttonClasses({ variant: 'secondary' })}>
@@ -166,7 +172,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
       )}
       {open === 'perks' && <PerksSheet character={c} view={view} onDeck={() => setOpen('deck')} onClose={() => setOpen(undefined)} />}
       {open === 'deck' && <ModifierDeckSheet character={c} view={view} gate={gate} onPerks={() => setOpen('perks')} onClose={() => setOpen(undefined)} />}
-      {open === 'levelUp' && <LevelUpSheet character={c} view={view} onClose={() => setOpen(undefined)} />}
+      {open === 'levelUp' && <LevelUpSheet character={c} view={view} onDone={() => setOpen('perks')} onClose={() => setOpen(undefined)} />}
       {open === 'pickCard' && <CardPickSheet character={c} view={view} onClose={() => setOpen(undefined)} />}
     </div>
   )
@@ -188,7 +194,7 @@ function Tile({ value, label, onClick }: { value: number | string; label: string
 }
 
 /** Battle goal checkmarks in candles: three to a perk. */
-function PerksBlock({ character: c, toMark, onOpen }: { character: CharacterRow; toMark: number; onOpen: () => void }) {
+function PerksBlock({ character: c, onOpen }: { character: CharacterRow; onOpen: () => void }) {
   const missing = checkmarksToNextPerk(c.checkmarks)
   const lit = missing === undefined ? CHECKMARKS_PER_PERK : CHECKMARKS_PER_PERK - missing
   const first = perksFromCheckmarks(c.checkmarks) === 0
@@ -201,11 +207,6 @@ function PerksBlock({ character: c, toMark, onOpen }: { character: CharacterRow;
       <span className="min-w-0 flex-1">
         <span className="block font-display text-name font-bold">Vantagens adicionais</span>
         <span className="block text-support text-ink-soft">{line}</span>
-        {toMark > 0 && (
-          <span className="mt-1 block text-support font-bold text-accent">
-            {toMark} {toMark === 1 ? 'vantagem para marcar' : 'vantagens para marcar'}
-          </span>
-        )}
       </span>
       <span className="flex shrink-0 items-end gap-1" role="img" aria-label={`${c.checkmarks} marcas de objetivo`}>
         {Array.from({ length: CHECKMARKS_PER_PERK }, (_, i) => (

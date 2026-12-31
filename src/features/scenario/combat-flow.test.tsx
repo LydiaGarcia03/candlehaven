@@ -24,6 +24,81 @@ async function typeOnPad(digits: string, confirm: RegExp) {
   fireEvent.click(within(pad).getByRole('button', { name: confirm }))
 }
 
+describe('the goal of the scenario', () => {
+  it('comes from the scenario book, and the table can change it and go back', async () => {
+    renderCombat()
+    fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate avulso' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Rodada 1/ }))
+    const sheet = await screen.findByRole('dialog', { name: /^1\. / })
+    expect(within(sheet).getByText('Matem todos os inimigos')).toBeInTheDocument()
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Modificar' }))
+    const field = within(sheet).getByRole('textbox', { name: 'Objetivo' })
+    expect(field).toHaveValue('Matem todos os inimigos')
+    fireEvent.change(field, { target: { value: 'Combinado da mesa' } })
+    // On a phone the button may not take the focus from the field: both ways save, once.
+    fireEvent.blur(field)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Pronto' }))
+    expect(await within(sheet).findByText('Combinado da mesa')).toBeInTheDocument()
+    expect(within(sheet).getByText('Vocês mudaram. No livro: Matem todos os inimigos.')).toBeInTheDocument()
+    expect(await db.runHistory.count()).toBe(1)
+
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Voltar ao do livro' }))
+    await waitFor(async () => expect((await currentRun())?.state.objectiveNote).toBe(''))
+    expect(await within(sheet).findByText('Matem todos os inimigos')).toBeInTheDocument()
+  })
+})
+
+describe('the rooms of the scenario', () => {
+  it('open in order, say what to open first and lead to the chest once its room is open', async () => {
+    const router = renderCombat()
+    fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate avulso' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Rodada 1/ }))
+    const sheet = await screen.findByRole('dialog', { name: /^1\. / })
+    const room = (n: number) => within(within(sheet).getByRole('region', { name: `Sala ${n}` }))
+
+    expect(room(1).getByRole('img', { name: 'Aberta' })).toBeInTheDocument()
+    expect(room(3).getByText('Abram a sala 2 primeiro')).toBeInTheDocument()
+    expect(room(3).queryByRole('button')).toBeNull()
+    // The chest is told apart from afar, but opens only from its own room.
+    expect(room(3).getByText('7')).toBeInTheDocument()
+    expect(room(3).getByText('fechado')).toBeInTheDocument()
+    expect(room(3).queryByRole('link')).toBeNull()
+
+    fireEvent.click(room(2).getByRole('button', { name: /^Abrimos a porta da sala 2/ }))
+    fireEvent.click(await room(3).findByRole('button', { name: /^Abrimos a porta da sala 3/ }))
+    fireEvent.click(await room(3).findByRole('link', { name: 'Abrir o baú 7' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/combate/bau/7'))
+    expect(await screen.findByRole('heading', { name: 'Baú 7' })).toBeInTheDocument()
+    expect((await currentRun())?.state.openedRooms).toEqual(['1:1', '1:2', '1:3'])
+  })
+})
+
+describe('a new hero above level 1', () => {
+  it('sees the cards and the perks its level allows', async () => {
+    renderCombat()
+    fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar nível' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar nível' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate avulso' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Carta da iniciativa/ }))
+    await typeOnPad('10', /Iniciativa 10/)
+    await typeOnPad('20', /Iniciativa 20/)
+    fireEvent.click(screen.getAllByRole('button', { name: /^Iniciativa de .+: –$/ })[0]!)
+    await typeOnPad('50', /Iniciativa 50/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Começar rodada' }))
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Ficha de Bruto' }))[0]!)
+    const sheet = await screen.findByRole('dialog', { name: 'Bruto' })
+    expect(within(sheet).getByText(/^2 à escolha, uma por nível acima do 1/)).toBeInTheDocument()
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Cartas da classe/ }))
+    const levels = within(await screen.findByRole('dialog')).getAllByRole('region').map((r) => r.getAttribute('aria-label'))
+    expect(levels).toEqual(['Nível 2', 'Nível 3'])
+  })
+})
+
 describe('an attack in "com cálculo"', () => {
   it('works out base, card and shield, and applies the damage', async () => {
     renderCombat()

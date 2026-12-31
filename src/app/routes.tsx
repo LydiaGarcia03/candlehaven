@@ -14,6 +14,10 @@ export const routes: RouteObject[] = [
           { index: true, element: <StartRedirect /> },
           { path: 'campanha', element: <CampaignList /> },
           {
+            path: 'campanha/nova',
+            lazy: async () => ({ Component: (await import('../features/campaign/NewCampaign.tsx')).NewCampaign }),
+          },
+          {
             path: 'campanha/:campaignId',
             lazy: async () => ({ Component: (await import('../features/campaign/CampaignHome.tsx')).CampaignHome }),
           },

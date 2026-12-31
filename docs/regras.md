@@ -159,6 +159,11 @@ só na vitória. Moedas não coletadas são perdidas.
 - Ouro e XP de recompensa são para cada personagem, a menos que ela diga que é do grupo. Item de recompensa: o grupo decide quem
   fica; se a pessoa já tem, ou não sobrou cópia, vale a venda na hora, como nos baús.
 - Perder prosperidade nunca baixa o nível: as marcas param no mínimo do nível atual (pesquisado: Dized).
+- **Modo campanha e modo casual** (manual, pág. 34). No modo campanha só se joga cenário liberado, com os requisitos cumpridos e ainda
+  não vencido. Qualquer outro caso é modo casual: valem XP, ouro, baús, objetivos de batalha e progresso da missão pessoal, mas não o texto
+  final do cenário nem as recompensas dele. No app, combate avulso é o modo casual. Se a mesa aplicar o avulso a uma campanha que
+  poderia jogar o cenário, ele vale por inteiro, como no modo campanha.
+- Visita nova à cidade só vem depois de cenário no modo campanha, vencido ou não (manual, pág. 42). Cenário no modo casual não abre visita.
 - Conquista global com tipo ("Tipo: nome"): só uma de cada tipo; a nova substitui a antiga. Sem tipo, pode se repetir, e há
   requisito que pede mais de uma (pesquisado: Dized). Vale a ordem das vitórias.
 
@@ -166,6 +171,7 @@ só na vitória. Moedas não coletadas são perdidas.
 - XP total por nível, do 2 ao 9: 45, 95, 150, 210, 275, 345, 420, 500. Só se sobe de nível na cidade.
 - Cada nível dá 1 carta, 1 vantagem adicional e mais PV máximo. O tamanho da mão não muda.
 - 3 marcas = 1 vantagem adicional, até 6 por esse caminho.
+- Só uma cópia de cada classe joga em um cenário (manual, pág. 6): o cadastro do grupo oferece cada classe a uma pessoa só.
 - Personagem novo pode começar em qualquer nível até a prosperidade, com ouro = 15 × (nível + 1).
 - Subir de nível (pesquisado: manual): só na cidade, ao atingir o XP total do nível. O XP não zera. A carta nova é da classe,
   de nível igual ou menor que o novo nível. Vantagem com várias caixas pode ser marcada várias vezes, uma caixa por vantagem.

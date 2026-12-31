@@ -1,12 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { createCampaign } from '../../db/campaigns.ts'
+import { Link } from 'react-router'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { HeroPanel } from '../../ui/Panel.tsx'
 import { RoundLink, Screen } from '../../ui/Screen.tsx'
-import { Sheet } from '../../ui/Sheet.tsx'
 import { PasteInvite } from '../share/PasteInvite.tsx'
 import { SettingsIcon } from './icons.tsx'
 import { campaignSummaries } from './summaries.ts'
@@ -14,7 +12,6 @@ import { campaignSummaries } from './summaries.ts'
 /** Every campaign on this device; the most recent one in the highlight. */
 export function CampaignList() {
   const campaigns = useLiveQuery(campaignSummaries)
-  const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState(false)
 
   const settings = (
@@ -47,14 +44,16 @@ export function CampaignList() {
               <ChevronIcon />
             </Link>
           ))}
-          <Button variant="secondary" onClick={() => setCreating(true)}>
+          <Link to="/campanha/nova" className={buttonClasses({ variant: 'secondary' })}>
             Nova campanha
-          </Button>
+          </Link>
         </>
       ) : (
         <>
-          <p className="text-body">Nenhuma campanha ainda. Dê um nome e crie a primeira.</p>
-          <NewCampaignForm />
+          <p className="text-body">Nenhuma campanha ainda. Cadastre o grupo e crie a primeira.</p>
+          <Link to="/campanha/nova" className={buttonClasses({ main: true })}>
+            Nova campanha
+          </Link>
         </>
       )}
       <Button variant="secondary" onClick={() => setJoining(true)}>
@@ -62,46 +61,7 @@ export function CampaignList() {
       </Button>
       <p className="text-support text-ink-soft">Para jogar um cenário fora da campanha, use a aba Combate.</p>
       {joining && <PasteInvite onClose={() => setJoining(false)} />}
-      {creating && (
-        <Sheet title="Nova campanha" onClose={() => setCreating(false)}>
-          <NewCampaignForm />
-        </Sheet>
-      )}
     </Screen>
-  )
-}
-
-/** Name and create. Empty name becomes "Nossa campanha". */
-function NewCampaignForm() {
-  const navigate = useNavigate()
-  const [name, setName] = useState('')
-  const [busy, setBusy] = useState(false)
-  const create = async () => {
-    setBusy(true)
-    const id = await createCampaign(name)
-    void navigate(`/campanha/${id}`)
-  }
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault()
-        void create()
-      }}
-    >
-      <label className="flex flex-col gap-1">
-        <span className="text-body">Nome da campanha</span>
-        <input
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Nossa campanha"
-          className="min-h-touch w-full rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink placeholder:text-ink-soft"
-        />
-      </label>
-      <Button type="submit" main disabled={busy}>
-        Criar campanha
-      </Button>
-    </form>
   )
 }
 

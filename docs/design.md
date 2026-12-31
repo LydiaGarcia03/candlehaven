@@ -173,16 +173,26 @@ No bloco do turno, ao lado do nome, o ícone de pessoa abre a ficha e ⋯ abre a
 botão de atacar. O título do grupo de monstros traz, por tipo em jogo, ataque, escudo e retaliação, em símbolos de 20 px com o número. Fora do turno, o ícone de pessoa fica no topo do menu do herói.
 
 **Combate sem partida em andamento**: "Onde vai ser?". A campanha mais recente em destaque com "Iniciar combate"; as outras em blocos `surface`;
-embaixo, "Combate avulso" com "Montar combate avulso". Campanha que a pessoa só acompanha não oferece começar. Sem campanha, o avulso é o destaque.
+embaixo, "Combate avulso", que diz ser o modo casual do manual, com "Montar combate avulso". Campanha que a pessoa só acompanha não oferece começar. Sem campanha, o avulso é o destaque.
 Ao montar, uma faixa com contorno diz onde vai ser e se vale para a campanha ou só para a partida, com "Trocar". Durante o combate, a bandeira com o
-nome da campanha, ou as espadas com "Combate avulso", fica abaixo do cenário. No avulso, "Usar personagem das campanhas" abre a lista por campanha:
+nome da campanha, ou as espadas com "Combate avulso (modo casual)", fica abaixo do cenário. No avulso, "Usar personagem das campanhas" abre a lista por campanha:
 o herói vai com nível, itens e cartas da ficha. Nada do combate volta para ela, a não ser que a mesa aplique no fim.
 
 **Ficha no combate**: painel alto por cima da luta, só para consultar. Três passos, cada um com o próprio voltar; ✕ fecha tudo.
 1. Ficha: nível, XP, vida, cartas na mão, ouro, itens levados, vantagens adicionais marcadas e missão pessoal, com "Segure para ver".
-2. Cartas da mão, por iniciativa: número, nome e o resumo das duas metades. Herói novo de combate avulso: as cartas de nível 1 e X da classe.
+2. Cartas da mão, por iniciativa: número, nome e o resumo das duas metades. Herói novo de combate avulso: as cartas de nível 1 e X da classe;
+   acima do nível 1, também as de cada nível até o dele, em grupos, e quantas levar. A ficha lista as vantagens adicionais que ele pode escolher.
 3. Uma carta por vez, como a impressa: metade de cima, iniciativa no meio, metade de baixo, borda na cor da classe. Deslizar passa para a próxima;
    os números embaixo pulam para a carta. As cartas só lembram: não se escolhe nem se gasta carta aqui.
+
+**Objetivo do cenário** (no painel da rodada): o texto do livro de cenários, com "Modificar" ao lado do título. Modificado, mostra o da mesa, o do
+livro em texto de apoio e "Voltar ao do livro". Sem o texto do livro, "Escrever". Quem só acompanha apenas lê.
+
+**Salas do cenário** (no mesmo painel): um bloco por sala, sempre inteiro, com porta, "Sala N" e os monstros. Aberta: fundo `line`. Dá para abrir agora:
+fundo `ground`, porta em `accent` e "Abrimos a porta" em `ink`. Atrás de outra: só contorno, sem botão, com o que falta: "Abram a sala 3 ou a 6 primeiro".
+"A porta fica na sala 2" só aparece quando as portas que dá para abrir estão em salas diferentes. O círculo no botão é a letra ou o número que o livro
+põe na porta; "Sala N" é do app. Baú: ícone, número e "fechado" ou "aberto", sem a palavra "Baú". Em sala fechada é só aviso, em `ink-soft`; em
+sala aberta, uma faixa `ground` com "Abrir", que leva à tela do baú, ou "Ver" depois de aberto.
 
 **Ícones**: ações secundárias podem ser só ícone de traço de 2 px num botão redondo de 48 px, sempre com `aria-label`: ✕ fecha painel,
 ⋯ abre mais opções, lixeira remove, ⌫ apaga a última carta. Ações que mudam o jogo continuam com texto.
@@ -204,18 +214,22 @@ Mesma tela para classe, envelope e recompensa de cenário, trocando desenho e te
 
 **Campanha**: cenário em andamento em destaque; personagens; prosperidade em velas; reputação em régua de −20 a +20; compartilhar.
 Engrenagem de configurações no topo, com ⋯ ao lado (renomear e apagar). Sem combate, o destaque mostra os cenários para jogar.
-Velas da prosperidade: uma por marca do nível atual; tocar acende até ela, tocar numa acesa apaga dali em diante.
+Prosperidade: nível no título e "4 de 6 marcas" à direita; régua de 1 a 9, uma barra por nível, com o atual em `accent`; uma vela por marca do nível, em linhas iguais de
+no máximo 6, para cada toque ter 48 px; embaixo, quantas faltam e o que o nível dá. Tocar acende até a vela, tocar numa acesa apaga dali em diante.
 
 **Campanhas**: a mais recente em destaque com "Abrir"; as outras em blocos `surface`; "Nova campanha" embaixo.
+**Nova campanha**: o cadastro do grupo em uma tela só. Nome do grupo; "Quantas pessoas?" de 1 a 4; um bloco `surface` com uma parte por pessoa: quem joga e
+personagem lado a lado, e a classe embaixo, em lista. Cada classe só aparece para uma pessoa. O botão diz quantos entram ("Criar com 3 personagens"). Quem
+ficou sem classe é citado acima dele e não entra. Tudo pode ficar em branco: sem nome de personagem, vale o da classe.
 
 **Cenários da campanha**: grupos "Para jogar", "Vencidos" e "Bloqueados", com número, nome e de onde veio. Bloqueado diz só
 "Falta cumprir um requisito". Embaixo, fixo, "Liberar cenário pelo número": teclado e `HoldToReveal`, com "Desfazer" depois.
 
 **Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; vantagens adicionais em velas; itens com "Ir à loja";
-missão pessoal tracejada, com "Segure para ver".
+missão pessoal tracejada, com "Segure para ver"; sem missão, o mesmo bloco pede o número da carta, com "Desfazer" depois.
 
 Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; a vantagem se
-marca depois). As velas das vantagens são as marcas de objetivo, 3 por vantagem. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
+marca depois). Subir de nível pede a carta e em seguida a vantagem. O que ficou para trás aparece em "Falta escolher", na ficha e nas cartas da mão. As velas das vantagens são as marcas de objetivo, 3 por vantagem. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
 
 **Baralho de modificadores** (na ficha, abaixo das vantagens): bloco com o número do jogador (1 a 4) num quadrado `ink`, o total de cartas e o
 que mudou. Tocar abre a lista: cartas da classe com seus efeitos, depois as do baralho base, com "eram 5" em `accent` onde mudou. Sai sozinho das
@@ -235,8 +249,8 @@ a moeda, em `ink` quando dá para comprar. Senão, "Já tem", "faltam N" ou "sem
 Derrota é uma tela só, sem bônus, recompensas nem marcas. Enquanto não aplicar, a campanha mostra "Aplicar à campanha" no destaque.
 
 **Fim do combate avulso**: o resultado, e o botão principal é "Novo combate": por padrão nada vai para a campanha. Se foram personagens de campanha, um `Panel`
-"Aplicar a uma campanha?" traz um botão por campanha, com quem recebe. Ele abre o fim da campanha acima, só com os personagens dela, com "Não aplicar" no topo e
-aviso se o cenário já foi vencido ou ainda não está nela. Depois, "Desfazer: não aplicar" devolve tudo.
+"Aplicar a uma campanha?" traz um botão por campanha, com quem recebe. Ele abre o fim da campanha acima, só com os personagens dela, com "Não aplicar" no topo. Se a campanha
+já venceu o cenário ou ainda não pode jogá-lo, vale o modo casual: uma tela só, que diz o motivo, sem as recompensas do cenário. Depois, "Desfazer: não aplicar" devolve tudo.
 
 **Backup** (em Configurações): data do último, "Exportar backup" e "Importar backup". A importação compara o arquivo com o aparelho antes de
 "Substituir por este arquivo" e deixa "Desfazer a importação".

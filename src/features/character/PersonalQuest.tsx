@@ -4,10 +4,59 @@ import type { Gate } from '../../reveal/index.ts'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { renderMarkup } from '../../ui/markup.ts'
+import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { usePress } from '../../ui/usePress.ts'
 
 const SEE_HOLD_MS = 800
+
+/** The number of the card kept. It only checks that the card exists: its text is for the owner, on the sheet. */
+export function QuestNumber({ gate, questId, onQuest }: { gate: Gate; questId?: string | undefined; onQuest: (questId: string) => void }) {
+  const [asking, setAsking] = useState(false)
+  const [error, setError] = useState<string>()
+  return (
+    <>
+      <p className="text-body">Comprem 2 cartas de missão pessoal. Fique com 1, devolva a outra e digite o número da que ficou.</p>
+      <Button variant="secondary" onClick={() => setAsking(true)}>
+        {questId ? `Carta ${questId}` : 'Digitar o número da carta'}
+      </Button>
+      {error && (
+        <p className="text-support" role="status">
+          {error}
+        </p>
+      )}
+      {asking && (
+        <NumberPad
+          title="Carta de missão pessoal"
+          maxDigits={3}
+          confirmLabel={(n) => `Carta ${n}`}
+          onClose={() => setAsking(false)}
+          onConfirm={(n) => {
+            setAsking(false)
+            const id = String(n)
+            if (gate.personalQuest(id).locked) {
+              setError(`Não há carta de missão pessoal ${id}. Confira o número no canto da carta.`)
+            } else {
+              setError(undefined)
+              onQuest(id)
+            }
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+/** Who came with the group, or found the deck empty, has no quest yet: it can be recorded at any time. */
+export function MissingQuestBlock({ gate, onQuest }: { gate: Gate; onQuest: (questId: string) => void }) {
+  return (
+    <section className="flex flex-col gap-3 rounded-base border-2 border-dashed border-outline p-4">
+      <h2 className="font-display text-name font-bold">Missão pessoal</h2>
+      <QuestNumber gate={gate} onQuest={onQuest} />
+      <p className="text-support text-ink-soft">Sem missão pessoal, o personagem não se aposenta.</p>
+    </section>
+  )
+}
 
 /**
  * Only the owner sees the personal quest: hold to see it. A tap (or the keyboard) asks first,

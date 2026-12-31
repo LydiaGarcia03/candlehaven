@@ -57,6 +57,8 @@ export type Revealed<T> = Locked | Unlocked<T>
 export interface ScenarioView {
   id: string
   name: string
+  /** What the scenario book asks for to win. Undefined for a page missing from the book we have. */
+  goal: string | undefined
   rooms: NonNullable<GameScenario['rooms']>
   sections: SectionView[]
   /** Monster IDs in the scenario and its sections. */

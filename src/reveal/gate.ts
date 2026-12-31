@@ -1,4 +1,4 @@
-import type { GameAction, GameData, GameEvent, GameScenario, GameSection } from '../data/schema.ts'
+import type { BookData, GameAction, GameEvent, GameScenario, GameSection } from '../data/schema.ts'
 import type {
   AchievementView,
   BattleGoalView,
@@ -29,7 +29,7 @@ import { retirementOpeningId, tableOpenings, type Opening, type OpeningFacts, ty
  *
  * Pure and synchronous: index.ts loads the real data; tests pass made-up data.
  */
-export function createGate(data: GameData, discoveries: Discoveries) {
+export function createGate(data: BookData, discoveries: Discoveries) {
   const lock = (id: string | number): Locked => ({ locked: true, id: String(id) })
   const open = <T>(id: string | number, content: T): Unlocked<T> => ({ locked: false, id: String(id), content })
 
@@ -171,6 +171,7 @@ export function createGate(data: GameData, discoveries: Discoveries) {
     return {
       id: s.id,
       name: label(`data.scenario.title.gh.${s.id}`, s.name),
+      goal: data.goals[s.id],
       rooms: s.rooms ?? [],
       sections: sections.map(sectionView),
       monsters: [...new Set([...monsterIdsOf(s), ...sections.flatMap((x) => [...monsterIdsOf(x)])])],

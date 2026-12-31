@@ -42,12 +42,13 @@ export function CombatSummary() {
         <h2 className="font-display text-hero-name font-bold">Resultado</h2>
         <ResultsList results={results} names={names} />
       </HeroPanel>
-      {campaigns?.length === 0 && <p className="text-body">Combate avulso: XP, ouro e recompensas não vão para as fichas nem para as campanhas.</p>}
+      {campaigns?.length === 0 && <p className="text-body">Combate avulso, no modo casual: XP, ouro e recompensas não vão para as fichas nem para as campanhas.</p>}
       {campaigns && campaigns.length > 0 && (
         <Panel className="flex flex-col gap-3">
           <h2 className="font-display text-name font-bold">Aplicar a uma campanha?</h2>
           <p className="text-body">
-            O combate foi avulso: se não aplicar, nada muda nas fichas nem na campanha. Se aplicar, o cenário passa a valer nela, com XP, ouro{victory ? ', baús e recompensas' : ' e baús'}.
+            O combate foi avulso, no modo casual: se não aplicar, nada muda nas fichas nem na campanha. Se aplicar, entram XP, ouro{victory ? ', marcas' : ''} e baús.
+            {victory && ' O cenário e as recompensas dele só entram se a campanha ainda pode jogá-lo.'}
           </p>
           {campaigns.map((c) => (
             <div key={c.id} className="flex flex-col gap-1">

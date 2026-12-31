@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { routes } from '../../app/routes.tsx'
 import { addCampaignReveal, createCampaign, createCharacter, updateCharacter } from '../../db/campaigns.ts'
 import { db } from '../../db/database.ts'
-import { act, currentRun } from '../../db/runs.ts'
-import { changeHeroTally, endScenario } from '../../rules/combat.ts'
+import { act, currentRun, startRun } from '../../db/runs.ts'
+import { changeHeroTally, createCombat, endScenario } from '../../rules/combat.ts'
 
 /** Starting content only: scenario 1, starting classes and an item of the starting prosperity. */
 afterEach(async () => {
@@ -46,7 +46,7 @@ describe('the combat tab without a fight', () => {
   it('without a campaign, offers the one-off fight and no borrowed characters', async () => {
     open('/combate')
     await tap('link', 'Montar combate avulso')
-    expect(await screen.findByText('Vale só para esta partida')).toBeInTheDocument()
+    expect(await screen.findByText('Modo casual: vale só para esta partida')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Usar personagem das campanhas' })).toBeNull()
   })
 
@@ -63,7 +63,7 @@ describe('the combat tab without a fight', () => {
     // Its class is taken: no second hero of it.
     expect(screen.queryByRole('button', { name: 'Bruto' })).toBeNull()
     await tap('button', 'Começar combate avulso')
-    expect(await screen.findByRole('button', { name: /^Rodada 1.*Combate avulso$/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^Rodada 1.*Combate avulso \(modo casual\)$/ })).toBeInTheDocument()
 
     const run = (await currentRun())!
     expect(run.campaignId).toBeUndefined()
@@ -91,6 +91,31 @@ describe('the combat tab without a fight', () => {
     expect(await screen.findByRole('button', { name: 'Aplicar a Mesa de sexta' })).toBeInTheDocument()
     expect((await db.characters.get(hero))!.xp).toBe(20)
     expect(await db.scenarioProgress.count()).toBe(0)
+  })
+
+  it('a scenario the campaign already won counts as casual: no rewards of it, no new visit to the city', async () => {
+    const { campaign, hero } = await campaignWithBrute()
+    await db.scenarioProgress.put({ campaignId: campaign, scenarioId: '1', notes: '', status: 'completed', wonAt: 1 })
+    const heroes = [{ characterId: hero, classId: 'brute', name: 'Bruna', level: 1, maxHp: 10 }]
+    const run = await startRun(createCombat({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes }))
+    await act(run, 'XP', (s) => changeHeroTally(s, 'hero-1', 'xp', 5))
+    await act(run, 'Fim', (s) => endScenario(s, 'victory'))
+    const before = await db.campaigns.get(campaign)
+    open('/combate')
+    await tap('button', 'Aplicar a Mesa de sexta')
+    expect(await screen.findByText(/^Este cenário já foi vencido nesta campanha\. No modo casual, valem só/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver recompensas' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: '1 marca' }))
+    await waitFor(() => expect(screen.getByRole('radio', { name: '1 marca' })).toBeChecked())
+    await tap('button', 'Aplicar à campanha')
+    expect(await screen.findByText(/no modo casual, sem as recompensas dele$/)).toBeInTheDocument()
+
+    // 5 of XP and the bonus of level 1.
+    expect(await db.characters.get(hero)).toMatchObject({ xp: 31, checkmarks: 1, gold: 30 })
+    const after = await db.campaigns.get(campaign)
+    expect(after).toEqual({ ...before, updatedAt: after?.updatedAt })
+    expect(await db.scenarioProgress.toArray()).toHaveLength(1)
+    expect(await db.reveals.count()).toBe(0)
   })
 
   it('without campaign characters there is nothing to apply', async () => {

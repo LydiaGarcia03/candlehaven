@@ -1,12 +1,12 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /** Stroke icons, 2 px, the same style as the bottom navigation. Always decorative: the button carries the name. */
-function Icon({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+function Icon({ children, fill = false, size = 24 }: { children: ReactNode; fill?: boolean; size?: number }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      width="24"
-      height="24"
+      width={size}
+      height={size}
       aria-hidden="true"
       fill={fill ? 'currentColor' : 'none'}
       stroke={fill ? 'none' : 'currentColor'}
@@ -86,6 +86,20 @@ export const TrashIcon = () => (
 export const BackIcon = () => (
   <Icon>
     <path d="M20 12H5M11 6l-6 6 6 6" />
+  </Icon>
+)
+
+/** A room's door. */
+export const DoorIcon = ({ open = false }: { open?: boolean }) => (
+  <Icon size={28}>
+    <path d={`M5 21V8a7 7 0 0 1 14 0v13M3 21h18${open ? 'M11 21V5l-6 3' : 'M15 13v2'}`} />
+  </Icon>
+)
+
+/** A chest, next to its number. */
+export const ChestIcon = ({ open = false }: { open?: boolean }) => (
+  <Icon size={28}>
+    <path d={open ? 'M4 12h16v7H4zM5 12 4 7a2 2 0 0 1 1.6-2.2L17 3l2 5' : 'M4 11V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v2M4 11h16v8H4zM12 10v4'} />
   </Icon>
 )
 

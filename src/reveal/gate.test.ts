@@ -61,6 +61,14 @@ describe('scenario', () => {
     expect(content(gateWith({ reveals: [{ kind: 'scenario', id: '3' }] }).scenario('3')).name).toBe('Terceiro cenário inventado')
   })
 
+  it('says its goal once on the list, and nothing when the book we have misses the page', () => {
+    expect(content(gateWith().scenario('1')).goal).toBe('Objetivo inicial inventado')
+    expect(JSON.stringify(gateWith().scenario('2'))).not.toContain('Objetivo')
+    const later = gateWith({ reveals: [{ kind: 'scenario', id: '3' }], completedScenarios: ['1'] })
+    expect(content(later.scenario('2')).goal).toBe('Objetivo secreto inventado')
+    expect(content(later.scenario('3')).goal).toBeUndefined()
+  })
+
   it('says only whether a number is in the book, locked or not', () => {
     const gate = gateWith()
     expect(gate.scenarioExists('2')).toBe(true)

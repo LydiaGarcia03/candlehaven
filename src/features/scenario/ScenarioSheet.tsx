@@ -1,10 +1,8 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
-import { heroes, heroTallies, openRoom, setMode, setObjectiveNote } from '../../rules/combat.ts'
+import { heroes, heroTallies, openRoom, setMode } from '../../rules/combat.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
 import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
-import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { renderMarkup } from '../../ui/markup.ts'
 import { Panel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
@@ -12,8 +10,10 @@ import { Sheet } from '../../ui/Sheet.tsx'
 import { AskHealth } from './AskHealth.tsx'
 import { joinNames } from '../campaign/event-text.ts'
 import { useCombat } from './combat-context.ts'
+import { Goal } from './Goal.tsx'
+import { Rooms } from './Rooms.tsx'
 import { OUTCOME_WORD, useEndAgreement } from './useEndAgreement.ts'
-import { monsterLabel, rankLabel, roomMonsters, scenarioRooms, type RoomInfo, type UnknownHealth } from './content.ts'
+import { monsterLabel, roomMonsters, scenarioRooms, type RoomInfo, type UnknownHealth } from './content.ts'
 import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
 
 /** Tapping "Rodada 3": way back to the campaign, rooms and doors, chests, objective, mode and the end. */
@@ -43,20 +43,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
       <Sheet title={`${view.id}. ${view.name}`} onClose={onClose}>
         <BackLink to="/campanha" label="Voltar à campanha" />
 
-        <Panel inset className="flex flex-col gap-2">
-          <h3 className="text-strong font-bold">Objetivo</h3>
-          <p className="text-support text-ink-soft">Veja o objetivo no livro de cenários.{following ? '' : ' Anote aqui, se quiser.'}</p>
-          {following ? state.objectiveNote && <p className="text-body whitespace-pre-line">{state.objectiveNote}</p> : <textarea
-            defaultValue={state.objectiveNote}
-            onBlur={(event) => {
-              const note = event.target.value
-              if (note !== state.objectiveNote) act('Anotação do objetivo', (s) => setObjectiveNote(s, note))
-            }}
-            rows={2}
-            aria-label="Anotação do objetivo"
-            className="rounded-base border-2 border-outline bg-sunken p-3 text-body text-ink"
-          />}
-        </Panel>
+        <Goal book={view.goal} />
 
         {view.ruleTexts.length > 0 && (
           <Panel inset className="flex flex-col gap-2">
@@ -70,34 +57,7 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
         )}
 
         <h3 className="text-strong font-bold">Salas</h3>
-        {rooms.map((room) => {
-          const opened = state.openedRooms.includes(room.id)
-          return (
-            <Panel key={room.id} inset className="flex flex-col gap-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <h4 className="font-display text-name font-medium">Sala {room.roomNumber}</h4>
-                {room.section && <span className="text-small text-ink-soft">{room.section}</span>}
-              </div>
-              <p className="text-support">{describeSpawns(room, (id) => monsterLabel(gate, id))}</p>
-              {room.chests.map((chest) => following && gate.chest(chest).locked ? (
-                <p key={chest} className="text-support text-ink-soft">
-                  Baú {chest}, fechado
-                </p>
-              ) : (
-                <Link key={chest} to={`/combate/bau/${chest}`} className={`${buttonClasses({ variant: 'secondary' })}`}>
-                  Baú {chest}, {gate.chest(chest).locked ? 'fechado' : 'aberto'}
-                </Link>
-              ))}
-              {opened ? (
-                <p className="text-strong font-bold">Porta aberta</p>
-              ) : following ? (
-                <p className="text-support text-ink-soft">Porta fechada</p>
-              ) : (
-                <Button tone="ink" onClick={() => open(room)}>Abrimos a porta</Button>
-              )}
-            </Panel>
-          )
-        })}
+        <Rooms rooms={rooms} onOpen={(room) => open(room)} />
 
         {!following && <>
         <h3 className="text-strong font-bold">Modo do combate</h3>
@@ -128,26 +88,6 @@ export function ScenarioSheet({ onClose }: { onClose: () => void }) {
       )}
     </>
   )
-}
-
-/** "2 normais e 1 elite de Guarda Bandido", per monster type. */
-function describeSpawns(room: RoomInfo, label: (id: string) => string): string {
-  if (room.spawns.length === 0) return 'Sem monstros para este número de heróis.'
-  const byMonster = new Map<string, Record<string, number>>()
-  for (const s of room.spawns) {
-    const counts = byMonster.get(s.monsterId) ?? {}
-    counts[s.rank] = (counts[s.rank] ?? 0) + 1
-    byMonster.set(s.monsterId, counts)
-  }
-  return [...byMonster.entries()]
-    .map(([id, counts]) => {
-      const parts = Object.entries(counts).map(([rank, n]) => {
-        const word = rankLabel(rank as 'normal').toLowerCase()
-        return `${n} ${n > 1 ? (rank === 'normal' ? 'normais' : `${word}s`) : word}`
-      })
-      return `${label(id)}: ${parts.join(' e ')}`
-    })
-    .join('. ')
 }
 
 /** Victory or defeat, with what each hero takes from the scenario. Undoable, so no confirmation. */

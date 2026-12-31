@@ -14,7 +14,7 @@
       {
         "patterns": [
           {
-            "group": ["**/data/gh/*", "**/data/gh"],
+            "group": ["**/data/gh/*", "**/data/gh", "**/data/goals*"],
             "message": "Só src/reveal/ pode ler os dados do jogo. Peça o conteúdo ao gate de src/reveal/."
           }
         ]

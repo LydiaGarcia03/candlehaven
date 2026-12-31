@@ -15,10 +15,10 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('src/reveal/ is the only door to the game data', () => {
-  it('no file outside src/reveal/ mentions src/data/gh/, dynamic imports included', () => {
+  it('no file outside src/reveal/ mentions src/data/gh/ nor the goals, dynamic imports included', () => {
     const offenders = sourceFiles(src)
       .filter((file) => !file.startsWith(path.join(src, 'reveal')) && !file.startsWith(path.join(src, 'data')))
-      .filter((file) => /data\/gh/.test(fs.readFileSync(file, 'utf8')))
+      .filter((file) => /data\/(gh|goals)/.test(fs.readFileSync(file, 'utf8')))
       .map((file) => path.relative(root, file))
     expect(offenders).toEqual([])
   })

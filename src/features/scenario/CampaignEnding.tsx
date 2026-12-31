@@ -7,14 +7,14 @@ import { db } from '../../db/database.ts'
 import { archiveRun, reopenRun } from '../../db/runs.ts'
 import type { Gate } from '../../reveal/index.ts'
 import { prosperityLevel } from '../../rules/campaign.ts'
-import { chestNeedsOwner, goldShares, NOBODY, rewardCopies } from '../../rules/ending.ts'
+import { chestNeedsOwner, goldShares, isCasual, NOBODY, rewardCopies } from '../../rules/ending.ts'
 import { BackButton } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { StickyFooter } from '../../ui/StickyFooter.tsx'
 import { characterChanges } from '../campaign/changes.ts'
-import { useCampaignGate } from '../campaign/content.ts'
+import { useCampaignScenarios } from '../campaign/content.ts'
 import { entityId } from '../../sync/wire.ts'
 import { useFollowing } from '../share/following.ts'
 import { useOnce } from '../share/useOnce.ts'
@@ -26,20 +26,25 @@ import { Stepper } from './Stepper.tsx'
 /**
  * The end of a campaign fight. Victory: what each hero earned and their battle goals, then the rewards and the
  * choices left. Defeat: one screen. Then what changed in the campaign, which can be taken back.
- * `oneOff`: a one-off fight the table is about to apply to this campaign.
+ * `oneOff`: a one-off fight the table is about to apply to this campaign. If the campaign could not play the scenario,
+ * or already won it, it is casual mode: a single screen, without the scenario's rewards.
  */
 export function CampaignEnding({ run, campaignId, gate, oneOff }: { run: RunRow; campaignId: string; gate: Gate; oneOff?: { campaignName: string; onBack: () => void } }) {
-  const campaignGate = useCampaignGate(campaignId)
+  const scenarios = useCampaignScenarios(campaignId)
   const [step, setStep] = useState<'results' | 'rewards'>('results')
   const once = useOnce(run.campaignId)
-  if (!campaignGate) return null
+  if (!scenarios) return null
+  const campaignGate = scenarios.gate
   if (run.applied) return <Applied run={run} applied={run.applied} campaignId={campaignId} gate={campaignGate} />
 
-  const view = endingView(run, gate)
+  const { scenarioId } = run.state
+  const situation = scenarios.rows.find((r) => r.id === scenarioId)?.situation
+  const casual = isCasual(oneOff !== undefined, situation)
+  const view = endingView(run, gate, casual)
   const victory = run.state.outcome === 'victory'
   const apply = () => {
     const listed = campaignGate.listScenarios().map((s) => s.id)
-    void once.run(entityId.run(run.id), 'apply', () => applyEnding(run.id, { ...endingPlan(run, gate, view, listed), ...(oneOff ? { into: campaignId } : {}) }))
+    void once.run(entityId.run(run.id), 'apply', () => applyEnding(run.id, { ...endingPlan(run, gate, view, listed), casual, ...(oneOff ? { into: campaignId } : {}) }))
   }
   const { missing } = view.ending
   const applyButton = (
@@ -55,32 +60,29 @@ export function CampaignEnding({ run, campaignId, gate, oneOff }: { run: RunRow;
     </>
   )
   const reopen = oneOff ? <BackButton label="Não aplicar" onClick={oneOff.onBack} /> : <BackButton label="Voltar ao combate" onClick={() => void reopenRun(run.id)} />
-  const { scenarioId } = run.state
-  const warning = !oneOff
-    ? undefined
-    : !campaignGate.scenarioRewards(scenarioId).locked
-      ? 'Este cenário já foi vencido nesta campanha. Aplicar soma tudo de novo.'
-      : campaignGate.scenario(scenarioId).locked
-        ? 'Este cenário ainda não está nesta campanha. Aplicar também o libera nela.'
-        : undefined
+  const why = situation === 'won' ? 'Este cenário já foi vencido nesta campanha.' : situation === 'blocked' ? 'Nesta campanha, falta cumprir um requisito para jogar este cenário.' : 'Este cenário ainda não está liberado nesta campanha.'
+  const warning = casual ? `${why} No modo casual, valem só XP, ouro${victory ? ', marcas' : ''} e baús.` : undefined
   const heading = (
     <HeroPanel>
       <h1 className="font-display text-title font-bold">{victory ? 'Vitória' : 'Derrota'}</h1>
       <p className="text-support font-bold">
-        Cenário {scenarioId}, nível {run.state.level}.{oneOff ? ` Vai para ${oneOff.campaignName}.` : victory ? '' : ' Dá para tentar de novo.'}
+        Cenário {scenarioId}, nível {run.state.level}.{oneOff ? ` Vai para ${oneOff.campaignName}.` : victory || casual ? '' : ' Dá para tentar de novo.'}
       </p>
       {warning && <p className="pt-1 text-support">{warning}</p>}
     </HeroPanel>
   )
 
-  if (!victory) {
+  if (!victory || casual) {
     return (
       <Frame footer={applyButton}>
         {reopen}
         {heading}
         <Results run={run} view={view} />
         <Chests run={run} view={view} gate={gate} />
-        <p className="text-support text-ink-soft">Na derrota não há XP bônus, recompensas nem marcas de objetivo.</p>
+        {!victory && <p className="text-support text-ink-soft">Na derrota não há XP bônus, recompensas nem marcas de objetivo.</p>}
+        {casual && situation === undefined && (
+          <p className="text-support text-ink-soft">Se vocês já liberaram este cenário, registrem em Cenários da campanha antes de aplicar: aí ele vale por inteiro.</p>
+        )}
       </Frame>
     )
   }
@@ -344,7 +346,7 @@ function Applied({ run, applied, campaignId, gate }: { run: RunRow; applied: End
       <HeroPanel>
         <h1 className="font-display text-hero-name font-bold">Campanha atualizada</h1>
         <p className="text-support font-bold">
-          Cenário {run.state.scenarioId} {victory ? 'vencido' : 'perdido, e continua disponível'}
+          Cenário {run.state.scenarioId} {applied.casual ? 'no modo casual, sem as recompensas dele' : victory ? 'vencido' : 'perdido, e continua disponível'}
         </p>
       </HeroPanel>
       {once.error && (

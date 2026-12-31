@@ -140,7 +140,8 @@ function main() {
   const scenarioIds = new Set(scenarios.map((s) => s.id))
   if (scenarioIds.size !== scenarios.length) fail('cenários com ID repetido')
 
-  // Sections belong to a scenario directly (parent) or through another section (parentSections).
+  // Sections belong to a scenario directly (parent) or through another section (parentSections). The parent of a
+  // solo section is the number of a solo scenario, not of the campaign scenario with the same number.
   const sectionKey = (s) => (s.group ? `${s.group}-${s.index}` : s.index)
   const sectionByIndex = new Map(sectionSources.map((s) => [s.index, s]))
   const scenarioOfSection = (s, seen = new Set()) => {
@@ -152,6 +153,7 @@ function main() {
     return parent ? scenarioOfSection(parent, seen) : undefined
   }
   const sections = sectionSources
+    .filter((s) => !s.group)
     .map((s) => ({ ...s, id: sectionKey(s), scenarioId: scenarioOfSection(s) }))
     .filter((s) => s.scenarioId && scenarioIds.has(s.scenarioId))
     .sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))

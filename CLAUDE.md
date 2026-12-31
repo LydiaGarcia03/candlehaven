@@ -44,7 +44,8 @@ ele mostra o conteúdo e oferece aplicar a recompensa.
 - Revelar não tem volta para quem leu: use "segure para revelar", nunca um toque simples. Permita desfazer o registro.
 - Busca, contadores, mensagens de erro e telas vazias também não vazam nada ("faltam 3 classes", "item bloqueado: X").
 - Efeitos em cadeia são automáticos: vencer um cenário libera os seguintes; subir a prosperidade libera itens.
-- Em cenário avulso, as revelações valem só para aquela partida e não alteram a campanha.
+- Em combate avulso (o "modo casual" do manual), as revelações valem só para aquela partida e não alteram a campanha, a não ser que a mesa
+  aplique no fim. Cenário já vencido dá de novo só XP, ouro, marcas e baús, nunca as recompensas dele.
 - **No chat vale a mesma regra.** Eu também jogo: explique mecânicas à vontade, mas não cite nomes ou conteúdo
   ainda não descobertos em mensagens, planos, commits ou resumos. Use números ou IDs ("baú 67", "cenário 12").
 - Não imprima arquivos de `src/data/gh/` no terminal. Para inspecionar, mostre chaves, tipos e contagens.
@@ -62,7 +63,8 @@ Fonte: repositório `Lurkars/gloomhavensecretariat`, pasta `data/gh/`, commit
 - Textos em `label/`, `label/spoiler/` e `label/events/`: use `pt_BR.json` e, se faltar a chave, `en.json`.
   O glossário de `docs/regras.md` vence essa tradução. Os textos têm marcações como `%game.damage:1%`; crie um componente que as interprete.
 - O script valida tudo com Zod e falha se uma referência não existir (baú, item, monstro ou cenário).
-- O objetivo do cenário não está nos dados. Mostre "veja o objetivo no livro de cenários", com campo para eu anotar.
+- O objetivo do cenário não está no Secretariat: vem do livro de cenários em português, em `src/data/goals.json`, e a mesa pode modificá-lo
+  durante o combate. Falta o do cenário 81, que a mesa escreve.
 - Copie dados e imagens, não o código do Secretariat (que é em Angular).
 
 ## Licença e créditos
@@ -129,7 +131,7 @@ No banco ficam só o progresso e IDs. O conteúdo vem sempre de `src/data/gh/`.
 - **Character**: campanha, jogador, nome, classe, nível, XP, ouro, vantagens adicionais (perks) e marcas, itens, cartas escolhidas,
   missão pessoal, anotações, situação (`active` | `retired`). PV e tamanho da mão vêm da classe e do nível.
 - **ScenarioProgress**: ID do cenário, situação (`available` | `completed` | `blocked`), anotações.
-- **ScenarioRun**: combate em andamento. `campaignId` é opcional, para jogar cenário avulso. Guarda nível, nº de jogadores,
+- **ScenarioRun**: combate em andamento. `campaignId` é opcional, para o combate avulso (modo casual). Guarda nível, nº de jogadores,
   salas abertas, rodada, elementos, participantes e histórico para desfazer.
 - **Combatant** (dentro do run): herói, monstro ou invocação; ID do conteúdo, PV, condições, iniciativa, número da
   miniatura, normal ou elite, XP e moedas da partida.

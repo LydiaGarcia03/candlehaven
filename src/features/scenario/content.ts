@@ -82,6 +82,10 @@ export interface RoomInfo {
   /** The section's name, for rooms that come from a section of the book. */
   section: string | undefined
   initial: boolean
+  /** The rooms its doors lead to. */
+  leadsTo: number[]
+  /** The letter or number the scenario book prints on its door, when it has one. */
+  mark: string | undefined
   spawns: ReturnType<typeof roomSpawns>
   chests: number[]
 }
@@ -94,6 +98,8 @@ export function scenarioRooms(scenario: ScenarioView, characterCount: number): R
       roomNumber: r.roomNumber,
       section,
       initial: r.initial === true && section === undefined,
+      leadsTo: r.rooms ?? [],
+      mark: r.marker === undefined ? undefined : String(r.marker),
       spawns: roomSpawns(r.monster, characterCount),
       chests: (r.treasures ?? []).filter((t): t is number => typeof t === 'number'),
     }))

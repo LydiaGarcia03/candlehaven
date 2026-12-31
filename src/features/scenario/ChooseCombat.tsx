@@ -21,7 +21,7 @@ export function ChooseCombat() {
   const oneOff: ReactNode = (
     <>
       <h2 className={latest ? 'font-display text-name font-bold' : 'font-display text-hero-name font-bold'}>Combate avulso</h2>
-      <p className="text-support">Um cenário fora das campanhas, com heróis novos ou já criados. {COUNTS_FOR_ONE_OFF}</p>
+      <p className="text-support">É o modo casual do manual: um cenário fora da campanha, mesmo um já vencido, com heróis novos ou já criados. {COUNTS_FOR_ONE_OFF}</p>
       <Link to="/combate/avulso" className={`${buttonClasses(latest ? { variant: 'secondary' } : { tone: 'ground' })} mt-2`}>
         Montar combate avulso
       </Link>

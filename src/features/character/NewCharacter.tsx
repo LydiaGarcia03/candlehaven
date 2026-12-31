@@ -6,11 +6,11 @@ import { prosperityLevel, startingGold, xpForLevel } from '../../rules/campaign.
 import { retirementsBefore } from '../../rules/character.ts'
 import { Button } from '../../ui/Button.tsx'
 import { CloseIcon, IconButton } from '../../ui/icons.tsx'
-import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Panel } from '../../ui/Panel.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
 import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
+import { QuestNumber } from './PersonalQuest.tsx'
 
 type Step = 1 | 2 | 3
 
@@ -32,8 +32,6 @@ export function NewCharacter() {
   const [retiredBefore, setRetiredBefore] = useState<number>()
   const [level, setLevel] = useState(1)
   const [quest, setQuest] = useState<string | null>()
-  const [askingQuest, setAskingQuest] = useState(false)
-  const [questError, setQuestError] = useState<string>()
   const [busy, setBusy] = useState(false)
 
   if (campaign === null || following) return <Navigate to="/personagens" replace />
@@ -202,15 +200,7 @@ export function NewCharacter() {
 
       {step === 3 && (
         <div className="flex flex-col gap-3 rounded-base border-2 border-dashed border-outline p-4">
-          <p className="text-body">Comprem 2 cartas de missão pessoal. Fique com 1, devolva a outra e digite o número da que ficou.</p>
-          <Button variant="secondary" onClick={() => setAskingQuest(true)}>
-            {quest ? `Carta ${quest}` : 'Digitar o número da carta'}
-          </Button>
-          {questError && (
-            <p className="text-support" role="status">
-              {questError}
-            </p>
-          )}
+          <QuestNumber gate={gate} questId={quest ?? undefined} onQuest={setQuest} />
           <Button variant="text" className="self-start" onClick={() => setQuest(null)} aria-pressed={quest === null}>
             {quest === null ? 'Sem missão pessoal (escolhido)' : 'Seguir sem missão (baralho vazio)'}
           </Button>
@@ -226,25 +216,6 @@ export function NewCharacter() {
           </Button>
         )}
       </div>
-
-      {askingQuest && (
-        <NumberPad
-          title="Carta de missão pessoal"
-          maxDigits={3}
-          confirmLabel={(n) => `Carta ${n}`}
-          onClose={() => setAskingQuest(false)}
-          onConfirm={(n) => {
-            setAskingQuest(false)
-            const id = String(n)
-            if (gate.personalQuest(id).locked) {
-              setQuestError(`Não há carta de missão pessoal ${id}. Confira o número no canto da carta.`)
-            } else {
-              setQuestError(undefined)
-              setQuest(id)
-            }
-          }}
-        />
-      )}
     </div>
   )
 }

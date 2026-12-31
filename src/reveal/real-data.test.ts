@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { roomAccess } from '../rules/rooms.ts'
 import { loadGameData, NO_DISCOVERIES, openGate, type Revealed } from './index.ts'
 
 /**
@@ -56,6 +57,26 @@ describe('real data, new campaign', async () => {
     expect(shop.every((i) => !i.locked && i.content.unlockProsperity === 1)).toBe(true)
   })
 
+  it('knows the goal of every scenario but 81, whose page the book we have misses', () => {
+    expect(data.scenarios.filter((s) => !data.goals[s.id]).map((s) => s.id)).toEqual(['81'])
+    expect(Object.keys(data.goals).filter((id) => !data.scenarios.some((s) => s.id === id))).toEqual([])
+  })
+
+  it('keeps the sections of the solo scenarios, which are another book, out of the campaign', () => {
+    expect(data.sections.filter((s) => s.group).map((s) => s.id)).toEqual([])
+  })
+
+  it('every room of a scenario can be reached by opening doors, one after the other', () => {
+    const stuck = data.scenarios.filter(({ rooms = [] }) => {
+      const opened = new Set(rooms.filter((r) => r.initial).map((r) => r.roomNumber))
+      for (let next: number | undefined; ; opened.add(next)) {
+        next = [...roomAccess(rooms, opened)].find(([, a]) => a.state === 'ready' && a.from.length > 0)?.[0]
+        if (next === undefined) return opened.size !== rooms.length
+      }
+    })
+    expect(stuck.map((s) => s.id)).toEqual([])
+  })
+
   it('every locked result is exactly { locked: true, id }', () => {
     const malformed = results
       .filter((r) => r.locked)
@@ -92,6 +113,8 @@ describe('real data, new campaign', async () => {
     const lockedMonsters = data.monsters.filter((m) => gate.monster(m.name).locked)
 
     expect(lockedLeaks(lockedScenarios.map((s) => [s.id, label(`data.scenario.title.gh.${s.id}`)]))).toEqual([])
+    // A goal worded like the one of scenario 1 gives nothing away.
+    expect(lockedLeaks(lockedScenarios.filter((s) => data.goals[s.id] !== data.goals['1']).map((s) => [s.id, data.goals[s.id]]))).toEqual([])
     expect(lockedLeaks(lockedClasses.map((c) => [c.name, label(`data.character.gh.${c.name}`)]))).toEqual([])
     expect(
       lockedLeaks(lockedClasses.flatMap((c) => c.abilities.map((a): [string, string | undefined] => [`${c.name}/${a.cardId}`, label(`data.ability.${a.name}`)]))),

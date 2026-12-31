@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baseCards, cardChoices, cardPool, markedPerks, pendingCards, tapPerkBox, toggleHandCard } from './character.ts'
+import { baseCards, cardChoices, cardPool, classesLeft, markedPerks, pendingCards, tapPerkBox, toggleHandCard } from './character.ts'
 
 // Made-up cards: no game content.
 const cards = [
@@ -9,6 +9,12 @@ const cards = [
   { cardId: 4, level: 2 },
   { cardId: 5, level: 3 },
 ]
+
+it('offers each class to one seat only', () => {
+  expect(classesLeft(['a', 'b', 'c'], ['a', '', 'c'], 1)).toEqual(['b'])
+  expect(classesLeft(['a', 'b', 'c'], ['a', '', 'c'], 0)).toEqual(['a', 'b'])
+  expect(classesLeft(['a', 'b'], ['', ''], 0)).toEqual(['a', 'b'])
+})
 
 describe('perk boxes', () => {
   it('marks up to the tapped box and unmarks from it', () => {

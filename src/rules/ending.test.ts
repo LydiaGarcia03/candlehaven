@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { addProsperity } from './campaign.ts'
 import { applyChest, createCombat, heroes, heroTallies } from './combat.ts'
-import { buildEnding, fightOf, goldShares, NO_CHOICES, NOBODY, rewardCopies, type EndingInput } from './ending.ts'
+import { buildEnding, fightOf, goldShares, isCasual, NO_CHOICES, NOBODY, rewardCopies, type EndingInput } from './ending.ts'
 import { scenarioResults } from './scenario-end.ts'
 
 // Made-up rewards: no game content. Level 1: 2 gold per coin, 6 bonus XP.
@@ -88,6 +88,22 @@ describe('the end of a scenario', () => {
     const e = buildEnding(input({ chests: [chest] }))
     expect(hero(e, 'b')?.gold).toBe(15)
     expect(e.chests[0]?.gains.gold).toBe(0)
+  })
+})
+
+describe('casual mode (rulebook, p. 34)', () => {
+  it('a scenario already won is always casual, wherever it was played', () => {
+    expect(isCasual(false, 'won')).toBe(true)
+    expect(isCasual(true, 'won')).toBe(true)
+  })
+
+  it('a one-off fight counts in full only if the campaign could play the scenario', () => {
+    expect(isCasual(true, 'open')).toBe(false)
+    expect(isCasual(true, 'blocked')).toBe(true)
+    expect(isCasual(true, undefined)).toBe(true)
+    // A campaign fight was started from the list: it counts, even if a requirement was lost since.
+    expect(isCasual(false, 'open')).toBe(false)
+    expect(isCasual(false, 'blocked')).toBe(false)
   })
 })
 

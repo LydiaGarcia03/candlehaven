@@ -49,6 +49,26 @@ describe('a new character', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: /^Subir com / }))
     await waitFor(async () => expect((await db.characters.get(id))?.level).toBe(2))
     expect((await db.characters.get(id))?.cards).toHaveLength(1)
+    // Then the perk, which changes the modifier deck, and nothing is left to choose.
+    const perks = await screen.findByRole('dialog', { name: 'Vantagens adicionais' })
+    expect(await screen.findByRole('heading', { name: 'Falta escolher' })).toBeInTheDocument()
+    fireEvent.click(within(perks).getAllByRole('button', { name: /^Marcar: / })[0]!)
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Falta escolher' })).toBeNull())
+  })
+
+  it('says on the sheet and on the hand what a level already reached still owes', async () => {
+    const campaign = await createCampaign('Mesa')
+    const id = await createCharacter(campaign, { player: 'Ana', name: 'Bruna', classId: 'brute', level: 1 })
+    await updateCharacter(id, () => ({ level: 3 }))
+    renderAt(`/personagens/${id}/cartas`)
+    expect(await screen.findByText('2 cartas de habilidade, de nível 3 ou menor.')).toBeInTheDocument()
+    const before = (await screen.findAllByRole('checkbox')).length
+    fireEvent.click(screen.getByRole('button', { name: 'Escolher carta' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Carta nova' })
+    fireEvent.click(within(sheet).getAllByRole('radio')[0]!)
+    fireEvent.click(within(sheet).getByRole('button', { name: /^Ficar com / }))
+    expect(await screen.findByText('1 carta de habilidade, de nível 3 ou menor.')).toBeInTheDocument()
+    expect(screen.getAllByRole('checkbox')).toHaveLength(before + 1)
   })
 
   it('marks a perk only when one is earned', async () => {

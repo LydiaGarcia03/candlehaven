@@ -22,6 +22,11 @@ export function tapPerkBox(perks: readonly number[], index: number, box: number,
   return result
 }
 
+/** The classes this seat can still take: a scenario has room for only one copy of each class. `chosen` has one class per seat, or ''. */
+export function classesLeft(classIds: readonly string[], chosen: readonly string[], seat: number): string[] {
+  return classIds.filter((id) => !chosen.some((other, i) => i !== seat && other === id))
+}
+
 /**
  * How many characters this player retired before the next one: each gives one more perk. Counts those the campaign
  * recorded, or what the last ones already carried, whichever is more (a campaign may be older than the app).
@@ -41,6 +46,11 @@ const isBase = (card: CardRef) => card.level === 'X' || Number(card.level) === 1
 /** The level 1 and X cards every character of the class has. */
 export function baseCards<T extends CardRef>(cards: readonly T[]): T[] {
   return cards.filter(isBase)
+}
+
+/** Every card a character of this level could have: the base cards and those up to its level. */
+export function cardsUpTo<T extends CardRef>(cards: readonly T[], level: number): T[] {
+  return cards.filter((c) => isBase(c) || Number(c.level) <= level)
 }
 
 /** Cards a level up may add: above level 1, up to the character's level, not yet in the pool. */

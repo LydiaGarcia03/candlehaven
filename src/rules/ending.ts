@@ -4,6 +4,7 @@
  */
 import { chestGains, type ChestGains, type Reward } from './chest-rewards.ts'
 import { heroes as heroesOf, type CombatState } from './combat.ts'
+import type { ScenarioSituation } from './scenario-availability.ts'
 import type { HeroResult } from './scenario-end.ts'
 
 /** What only the table knows. Stored with the fight, so closing the app loses nothing. Heroes by their key. */
@@ -22,6 +23,15 @@ export interface EndingChoices {
 
 export const NO_CHOICES: EndingChoices = { marks: {}, loot: {}, chests: {} }
 export const NOBODY = 'nobody'
+
+/**
+ * Whether an ending reaches the campaign as casual mode (rulebook, p. 34): XP, gold, battle goals and chests count, the
+ * scenario's own rewards do not. A scenario already won is never played in campaign mode again; and a one-off fight only
+ * counts as campaign mode if the campaign could have played it: on its list, with the requirements met.
+ */
+export function isCasual(oneOff: boolean, situation: ScenarioSituation | undefined): boolean {
+  return situation === 'won' || (oneOff && situation !== 'open')
+}
 
 /**
  * A one-off fight as one campaign sees it: only its characters take part in the ending. A chest applied to someone else

@@ -5,10 +5,9 @@ import { campaignCharacters, campaignCounts, deleteCampaign, getCampaign, openCa
 import { campaignEvents } from '../../db/events.ts'
 import { getShare } from '../../db/sync-store.ts'
 import { useLiveStatus } from '../../sync/client.ts'
-import { MAX_REPUTATION, MIN_REPUTATION, nextLevelXp, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
+import { nextLevelXp } from '../../rules/campaign.ts'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
-import { Candle } from '../../ui/Candle.tsx'
 import { IconButton, MoreIcon } from '../../ui/icons.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { RoundLink, Screen } from '../../ui/Screen.tsx'
@@ -21,6 +20,7 @@ import { useFollowing } from '../share/following.ts'
 import { allWell, STATUS, statusLabel } from '../share/text.ts'
 import { eventSituation } from './event-text.ts'
 import { LinkBlock } from './LinkBlock.tsx'
+import { Prosperity, Reputation } from './Tracks.tsx'
 import { campaignSubtitle } from './text.ts'
 import { useOpenings } from './useOpenings.ts'
 import { donorsLine, usePendingRun, useVisit } from './useVisit.ts'
@@ -210,87 +210,6 @@ function ShareBlock({ campaignId }: { campaignId: string }) {
   if (share === undefined) return null
   const line = !share ? 'Só neste aparelho' : share.ended ? 'Cópia parada' : mine ? statusLabel(live) : STATUS.connecting
   return <LinkBlock to={`/campanha/${campaignId}/compartilhar`} title={share && !share.ended ? 'Compartilhada' : 'Compartilhar'} line={line} live={mine && allWell(live)} />
-}
-
-/**
- * Prosperity in candles: one per mark of the current level. Tapping an unlit candle lights it and the ones before;
- * tapping a lit one puts it and the ones after out.
- */
-function Prosperity({ marks, onChange }: { marks: number; onChange: ((marks: number) => void) | undefined }) {
-  const { level, from, to } = prosperityRange(marks)
-  const slots = to === undefined ? 0 : to - from
-  const lit = marks - from
-  const small = slots > 6
-  return (
-    <Panel className={`flex gap-3 ${small || (lit === 0 && marks > 0) ? 'flex-col' : 'items-center justify-between'}`}>
-      <div className="min-w-0">
-        <h2 className="font-display text-name font-bold">Prosperidade {level}</h2>
-        <p className="text-support text-ink-soft">
-          {to === undefined
-            ? 'Nível máximo'
-            : `Faltam ${to - marks} ${to - marks === 1 ? 'marca' : 'marcas'} para o nível ${level + 1}`}
-        </p>
-      </div>
-      {slots > 0 && (
-        <div className="flex shrink-0 flex-wrap gap-1" role="group" aria-label={`Marcas de prosperidade: ${lit} de ${slots}`}>
-          {Array.from({ length: slots }, (_, i) => {
-            const on = i < lit
-            if (!onChange) {
-              return (
-                <span key={i} className="flex min-w-10 items-end justify-center">
-                  <Candle state={on ? 'strong' : 'inert'} size={small ? 'connection' : 'mark'} />
-                </span>
-              )
-            }
-            return (
-              <button
-                key={i}
-                type="button"
-                aria-label={on ? `Apagar a marca ${i + 1}` : `Marcar ${i + 1}`}
-                aria-pressed={on}
-                onClick={() => onChange(from + (on ? i : i + 1))}
-                className="flex min-h-touch min-w-10 items-end justify-center"
-              >
-                <Candle state={on ? 'strong' : 'inert'} size={small ? 'connection' : 'mark'} />
-              </button>
-            )
-          })}
-        </div>
-      )}
-      {onChange && lit === 0 && marks > 0 && (
-        <Button variant="text" className="self-start" onClick={() => onChange(marks - 1)}>
-          Tirar uma marca (volta ao nível {level - 1})
-        </Button>
-      )}
-    </Panel>
-  )
-}
-
-/** Reputation on a ruler from −20 to +20, with what it does to the shop prices. */
-function Reputation({ value, onChange }: { value: number; onChange: ((value: number) => void) | undefined }) {
-  const change = reputationPriceChange(value)
-  const prices = change === 0 ? 'Preços normais na loja' : change < 0 ? `Itens ${-change} de ouro mais baratos` : `Itens ${change} de ouro mais caros`
-  const shown = value > 0 ? `+${value}` : String(value)
-  return (
-    <Panel className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-name font-bold">Reputação</h2>
-        <span className="text-strong font-bold text-accent tabular-nums">{shown}</span>
-      </div>
-      {onChange && <input
-        type="range"
-        min={MIN_REPUTATION}
-        max={MAX_REPUTATION}
-        step={1}
-        value={value}
-        aria-label="Reputação"
-        aria-valuetext={shown}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="min-h-touch w-full accent-accent"
-      />}
-      <p className="text-support text-ink-soft">{prices}</p>
-    </Panel>
-  )
 }
 
 /** Rename, and delete with a confirmation: it removes everything of the campaign. */

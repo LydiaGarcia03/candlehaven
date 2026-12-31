@@ -21,6 +21,8 @@ export async function chooseEnding(runId: string, change: (choices: EndingChoice
 export interface EndingPlan {
   /** One-off fights: the campaign to apply it to. */
   into?: string
+  /** Casual mode (rulebook, p. 34): neither wins the scenario nor starts a visit to the city. The rewards are left out of the plan. */
+  casual?: boolean
   characters: { characterId: string; gains: ChestGains }[]
   chests: { id: string; characterId: string | undefined; gains: ChestGains }[]
   designs: string[]
@@ -35,7 +37,10 @@ export interface EndingPlan {
 
 const scope = (db: CandlehavenDb) => [db.campaigns, db.characters, db.reveals, db.scenarioProgress, db.runs]
 
-/** Applies an ended fight to its campaign once. Undefined if it is not ended, was already applied, or is a one-off without `into`. */
+/**
+ * Applies an ended fight to its campaign once. Undefined if it is not ended, was already applied, is a one-off without
+ * `into`, or if the scenario was won meanwhile and the plan still has its rewards.
+ */
 export async function applyEnding(runId: string, plan: EndingPlan, db: CandlehavenDb = defaultDb): Promise<EndingApplied | undefined> {
   return db.transaction('rw', scope(db), async () => {
     const run = await db.runs.get(runId)
@@ -45,14 +50,13 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
     if (!run || !campaign || run.state.phase !== 'ended' || run.applied) return undefined
     const campaignId = campaign.id
     const { scenarioId } = run.state
+    const progress = await db.scenarioProgress.get([campaignId, scenarioId])
+    if (progress?.status === 'completed' && !plan.casual) return undefined
     const now = Date.now()
     const revealIds = async () => (await db.reveals.where('campaignId').equals(campaignId).toArray()).map((r) => r.syncId)
     const before = (await charactersOf(db, campaignId)).map(snapshot)
     const revealsBefore = new Set(await revealIds())
 
-    if (oneOff && plan.newScenarios.includes(scenarioId)) {
-      await db.reveals.add(newReveal({ campaignId, kind: 'scenario', contentId: scenarioId, at: now, origin: 'number' }))
-    }
     const chests: string[] = []
     for (const chest of plan.chests) {
       const known = await db.reveals.where('[campaignId+kind+contentId]').equals([campaignId, 'chest', chest.id]).first()
@@ -77,16 +81,16 @@ export async function applyEnding(runId: string, plan: EndingPlan, db: Candlehav
 
     const reputation = clampReputation(campaign.reputation + plan.reputation)
     const prosperityMarks = addProsperity(campaign.prosperityMarks, plan.prosperity)
-    await db.campaigns.put({ ...campaign, reputation, prosperityMarks, visit: { id: run.id, scenarioId }, updatedAt: now })
+    await db.campaigns.put({ ...campaign, reputation, prosperityMarks, ...(plan.casual ? {} : { visit: { id: run.id, scenarioId } }), updatedAt: now })
 
-    const progress = await db.scenarioProgress.get([campaignId, scenarioId])
-    if (run.state.outcome === 'victory' && progress?.status !== 'completed') {
+    if (run.state.outcome === 'victory' && !plan.casual) {
       await db.scenarioProgress.put({ campaignId, scenarioId, notes: progress?.notes ?? '', status: 'completed', wonAt: now })
     }
 
     const applied: EndingApplied = {
       at: now,
       ...(oneOff ? { campaignId } : {}),
+      ...(plan.casual ? { casual: true as const } : {}),
       before,
       after: (await charactersOf(db, campaignId)).map(snapshot),
       campaignBefore: { reputation: campaign.reputation, prosperityMarks: campaign.prosperityMarks },
@@ -137,7 +141,9 @@ export async function undoEnding(runId: string, db: CandlehavenDb = defaultDb): 
       const { applied: _taken, ...opened } = row
       await db.reveals.put(opened)
     }
-    if (applied.progressBefore) await db.scenarioProgress.put(applied.progressBefore)
+    if (applied.casual) {
+      // It never touched the scenario, which may have been won since.
+    } else if (applied.progressBefore) await db.scenarioProgress.put(applied.progressBefore)
     else await db.scenarioProgress.delete([campaign.id, run.state.scenarioId])
     await db.runs.put({ ...ended, updatedAt: now })
     return true

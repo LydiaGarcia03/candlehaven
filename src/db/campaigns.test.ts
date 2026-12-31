@@ -7,12 +7,14 @@ import {
   campaignCharacters,
   campaignDiscoveries,
   createCampaign,
+  createCampaignWithGroup,
   createCharacter,
   deleteCampaign,
   getCharacter,
   levelUpCharacter,
   listCampaigns,
   removeCampaignReveal,
+  setPersonalQuest,
   setScenarioStatus,
   updateCampaign,
   updateCharacter,
@@ -38,6 +40,28 @@ describe('campaigns in the database', () => {
     const [campaign] = await listCampaigns(db)
     expect(campaign).toMatchObject({ id, name: 'Mesa de sexta', reputation: 0, prosperityMarks: 0, donations: 0 })
     expect(await campaignDiscoveries(id, db)).toEqual({ reveals: [], completedScenarios: [], prosperity: 1 })
+  })
+
+  it('creates the campaign with the group, in the order of the table', async () => {
+    const db = freshDb()
+    const id = await createCampaignWithGroup(
+      '',
+      [
+        { player: ' Ana ', name: 'Bruna', classId: 'brute' },
+        { player: '', name: 'Faísca', classId: 'tinkerer' },
+      ],
+      db,
+    )
+    expect(await db.campaigns.get(id)).toMatchObject({ name: 'Nossa campanha' })
+    const group = await campaignCharacters(id, 'active', db)
+    expect(group.map((c) => [c.player, c.name, c.classId, c.level, c.xp, c.gold])).toEqual([
+      ['Ana', 'Bruna', 'brute', 1, 0, 30],
+      ['', 'Faísca', 'tinkerer', 1, 0, 30],
+    ])
+    await setPersonalQuest(group[0]!.id, '500', db)
+    expect(await getCharacter(group[0]!.id, db)).toMatchObject({ personalQuest: '500' })
+    await setPersonalQuest(group[0]!.id, undefined, db)
+    expect(await getCharacter(group[0]!.id, db)).not.toHaveProperty('personalQuest')
   })
 
   it('keeps reputation within −20 and +20 and marks not below 0', async () => {

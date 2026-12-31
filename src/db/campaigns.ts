@@ -29,10 +29,19 @@ async function requestPersistentStorage(): Promise<void> {
 
 /** Creates a campaign at prosperity 1 and reputation 0. The first campaign asks for persistent storage. */
 export async function createCampaign(name: string, db: CandlehavenDb = defaultDb): Promise<string> {
+  return createCampaignWithGroup(name, [], db)
+}
+
+/** The same, already with the characters of who is going to play, at level 1 and in this order: all of it or nothing. */
+export async function createCampaignWithGroup(name: string, group: readonly Pick<NewCharacter, 'player' | 'name' | 'classId'>[], db: CandlehavenDb = defaultDb): Promise<string> {
   const first = (await db.campaigns.count()) === 0
   const id = newId()
   const now = Date.now()
-  await db.campaigns.add({ id, name: name.trim() || 'Nossa campanha', reputation: 0, prosperityMarks: 0, donations: 0, notes: '', createdAt: now, updatedAt: now })
+  await db.transaction('rw', db.campaigns, db.characters, async () => {
+    await db.campaigns.add({ id, name: name.trim() || 'Nossa campanha', reputation: 0, prosperityMarks: 0, donations: 0, notes: '', createdAt: now, updatedAt: now })
+    // The list follows the creation time: one tick apart keeps the order of the table.
+    await db.characters.bulkAdd(group.map((member, i) => characterRow(id, member, 1, now + i)))
+  })
   if (first) await requestPersistentStorage()
   return id
 }
@@ -130,6 +139,27 @@ export interface NewCharacter {
   retiredBefore?: number
 }
 
+function characterRow(campaignId: string, { player, name, classId }: Pick<NewCharacter, 'player' | 'name' | 'classId'>, level: number, at: number): CharacterRow {
+  return {
+    id: newId(),
+    campaignId,
+    player: player.trim(),
+    name: name.trim(),
+    classId,
+    level,
+    xp: xpForLevel(level),
+    gold: startingGold(level),
+    checkmarks: 0,
+    perks: [],
+    items: [],
+    cards: [],
+    notes: '',
+    status: 'active',
+    createdAt: at,
+    updatedAt: at,
+  }
+}
+
 /**
  * Creates a character at a level up to the prosperity, with that level's minimum XP and 15 × (level + 1) gold
  * (docs/regras.md, "Evolução"). Cards and perks of the levels above 1 are chosen on the sheet.
@@ -139,31 +169,13 @@ export async function createCharacter(campaignId: string, input: NewCharacter, d
     const campaign = await db.campaigns.get(campaignId)
     if (!campaign) throw new Error(`Campanha ${campaignId} não encontrada`)
     const level = Math.min(Math.max(1, Math.trunc(input.level)), maxStartingLevel(campaign.prosperityMarks))
-    const id = newId()
     const now = Date.now()
-    const row: CharacterRow = {
-      id,
-      campaignId,
-      player: input.player.trim(),
-      name: input.name.trim(),
-      classId: input.classId,
-      level,
-      xp: xpForLevel(level),
-      gold: startingGold(level),
-      checkmarks: 0,
-      perks: [],
-      items: [],
-      cards: [],
-      notes: '',
-      status: 'active',
-      createdAt: now,
-      updatedAt: now,
-    }
+    const row = characterRow(campaignId, input, level, now)
     if (input.personalQuest !== undefined) row.personalQuest = input.personalQuest
     if (input.retiredBefore) row.retiredBefore = input.retiredBefore
     await db.characters.add(row)
     await db.campaigns.update(campaignId, { updatedAt: now })
-    return id
+    return row.id
   })
 }
 
@@ -262,6 +274,16 @@ export async function setPlayerNumber(id: string, playerNumber: number | undefin
     const others = await campaignCharacters(character.campaignId, 'active', db)
     if (others.some((o) => o.id !== id && o.playerNumber === playerNumber)) return
     await db.characters.put({ ...rest, playerNumber, updatedAt: Date.now() })
+  })
+}
+
+/** Records the number of the personal quest card kept, or takes it back. */
+export async function setPersonalQuest(id: string, questId: string | undefined, db: CandlehavenDb = defaultDb): Promise<void> {
+  await db.transaction('rw', db.characters, async () => {
+    const character = await db.characters.get(id)
+    if (!character) throw new Error(`Personagem ${id} não encontrado`)
+    const { personalQuest: _old, ...rest } = character
+    await db.characters.put({ ...rest, ...(questId === undefined ? {} : { personalQuest: questId }), updatedAt: Date.now() })
   })
 }
 

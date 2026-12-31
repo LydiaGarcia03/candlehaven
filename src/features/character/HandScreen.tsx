@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { getCharacter, updateCharacter } from '../../db/campaigns.ts'
-import { cardPool, toggleHandCard } from '../../rules/character.ts'
+import { cardPool, pendingCards, toggleHandCard } from '../../rules/character.ts'
 import { Screen } from '../../ui/Screen.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
@@ -10,6 +10,7 @@ import { useFollowing } from '../share/following.ts'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { CardCarousel, CardLineText } from './AbilityCard.tsx'
 import { byInitiative, classView } from './content.ts'
+import { CardPickSheet, LevelDebts } from './LevelUp.tsx'
 
 type Filter = 'all' | 'in' | 'out'
 
@@ -21,6 +22,7 @@ export function HandScreen() {
   const following = useFollowing(character?.campaignId)
   const [filter, setFilter] = useState<Filter>()
   const [card, setCard] = useState<number>()
+  const [picking, setPicking] = useState(false)
   if (!character || !gate) return null
   const view = classView(gate, character.classId)
   if (!view) return null
@@ -40,6 +42,7 @@ export function HandScreen() {
       subtitle={`${character.name} · nível ${character.level}`}
       back={{ to: `/personagens/${character.id}`, label: 'Voltar à ficha' }}
     >
+      {!following && <LevelDebts level={character.level} cards={pendingCards(character.level, character.cards)} perks={0} onCard={() => setPicking(true)} />}
       <Segmented
         label="Mostrar"
         options={[
@@ -88,6 +91,7 @@ export function HandScreen() {
         </span>
         {!following && <span className="text-support text-ink-soft">Salva a cada toque</span>}
       </div>
+      {picking && <CardPickSheet character={character} view={view} onClose={() => setPicking(false)} />}
       {card !== undefined && (
         <Sheet tall title="Cartas" onClose={() => setCard(undefined)}>
           <CardCarousel cards={shown} view={view} start={card} />
