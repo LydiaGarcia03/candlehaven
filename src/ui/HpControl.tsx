@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { MinusIcon, PlusIcon } from './icons.tsx'
 import { usePress } from './usePress.ts'
 
 export interface HpControlProps {
@@ -96,21 +97,5 @@ function PressButton({
     <button type="button" className={className} aria-label={label} disabled={disabled} {...press}>
       {children}
     </button>
-  )
-}
-
-function MinusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M6 12h12" />
-    </svg>
-  )
-}
-
-function PlusIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-      <path d="M6 12h12M12 6v12" />
-    </svg>
   )
 }

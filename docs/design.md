@@ -22,7 +22,7 @@ A mesa é escura e o app é a luz de velas sobre ela. A vela é o único enfeite
 | Uso | Inteira, acesa | Pela metade, acesa | Toco apagado |
 |---|---|---|---|
 | Elemento | Forte | Enfraquecendo | Inerte |
-| Marca de prosperidade ou de vantagem adicional | Conquistada | não se aplica | Falta conquistar |
+| Marca de objetivo (vantagem adicional) | Conquistada | não se aplica | Falta conquistar |
 | Conexão | Ao vivo (chama verde) | não se aplica | Sem internet |
 
 Só um bloco por tela usa a cor de destaque como fundo: a figura do turno, o cenário em andamento, a ficha aberta.
@@ -212,15 +212,19 @@ uma linha por tipo de monstro, com uma caixa.
 O baú abre junto com o botão: enquanto segura, treme, a tampa sobe e sai luz; soltar antes fecha. Depois, fica aberto e menor.
 Mesma tela para classe, envelope e recompensa de cenário, trocando desenho e texto.
 
-**Campanha**: cenário em andamento em destaque; personagens; prosperidade em velas; reputação em régua de −20 a +20; compartilhar.
+**Campanha**: cenário em andamento em destaque; personagens; prosperidade; reputação; compartilhar.
 Engrenagem de configurações no topo, com ⋯ ao lado (renomear e apagar). Sem combate, o destaque mostra os cenários para jogar.
-Prosperidade: nível no título e "4 de 6 marcas" à direita; régua de 1 a 9, uma barra por nível, com o atual em `accent`; uma vela por marca do nível, em linhas iguais de
-no máximo 6, para cada toque ter 48 px; embaixo, quantas faltam e o que o nível dá. Tocar acende até a vela, tocar numa acesa apaga dali em diante.
+Prosperidade e reputação têm o mesmo desenho (`Tracks.tsx`): nome, valor em `accent` e lápis na primeira linha; uma régua de barras com a atual em `accent`; embaixo, o que
+aquilo dá. São só para ler: o lápis mostra − e + de 60 px com o número no meio, e "Pronto" esconde de novo. Nada muda ao arrastar ou rolar a tela.
+Prosperidade: nível no título, "4 de 6 marcas" à direita, régua de 1 a 9, sem velas. Reputação: régua com a diferença no preço da loja, de +5 a −5, e a frase diz com quanto
+o preço cai. A régua não marca os números que abrem envelope.
 
 **Campanhas**: a mais recente em destaque com "Abrir"; as outras em blocos `surface`; "Nova campanha" embaixo.
-**Nova campanha**: o cadastro do grupo em uma tela só. Nome do grupo; "Quantas pessoas?" de 1 a 4; um bloco `surface` com uma parte por pessoa: quem joga e
-personagem lado a lado, e a classe embaixo, em lista. Cada classe só aparece para uma pessoa. O botão diz quantos entram ("Criar com 3 personagens"). Quem
-ficou sem classe é citado acima dele e não entra. Tudo pode ficar em branco: sem nome de personagem, vale o da classe.
+**Nova campanha**: nome do grupo e a lista de quem joga, até 4. Cada linha tem o símbolo da classe, a pessoa, o personagem com a classe e um lápis; tocar abre o painel
+"Pessoa N": quem joga, nome do personagem, as classes em botões com símbolo (a que já é de outra pessoa fica apagada), "Pronto" e "Tirar do grupo". "Adicionar pessoa" abre o
+painel vazio, e quem sair dele em branco não fica na lista. O botão diz quantos entram ("Criar com 3 personagens"). Quem ficou sem classe é citado acima dele e não entra. Tudo
+pode ficar em branco: sem nome de personagem, vale o da classe.
+**Campos de texto e escolhas**: um campo por linha, na largura toda, para caber nome comprido. Nunca a lista nativa do celular (`<select>`) nem controle de arrastar.
 
 **Cenários da campanha**: grupos "Para jogar", "Vencidos" e "Bloqueados", com número, nome e de onde veio. Bloqueado diz só
 "Falta cumprir um requisito". Embaixo, fixo, "Liberar cenário pelo número": teclado e `HoldToReveal`, com "Desfazer" depois.
@@ -289,7 +293,7 @@ O total diz que o que ele libera só aparece quando acontecer. "Acertar o total"
 **Antes do próximo cenário** (ao montar o combate): evento de estrada em destaque, com "Pular". Cenário repetido ou vinculado ao anterior: só uma frase dizendo
 que não há evento. Ler a carta volta para cá, com o mesmo cenário. As doações entram em "Vale neste cenário".
 
-**Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador e nível (até a prosperidade), e o
+**Novo personagem**: três passos com barra de progresso: classe (só as reveladas), nome, jogador (um por linha) e nível (até a prosperidade), e o
 número da carta de missão pessoal, sem mostrar o texto. O jogador se escolhe em botões com os nomes da campanha, mais "Outra pessoa"; "Já aposentou"
 já vem contado e pode ser corrigido.
 

@@ -17,6 +17,7 @@ import {
   perksFromCheckmarks,
   prosperityLevel,
   prosperityRange,
+  nextCheaperReputation,
   reputationPriceChange,
   sellPrice,
   startingGold,
@@ -82,6 +83,7 @@ describe('gold and prices', () => {
   it('changes prices with the reputation, discount when positive', () => {
     expect([0, 2, 3, 6, 7, 10, 11, 14, 15, 18, 19, 20].map(reputationPriceChange)).toEqual([0, 0, -1, -1, -2, -2, -3, -3, -4, -4, -5, -5])
     expect([-2, -3, -7, -11, -15, -19, -20].map(reputationPriceChange)).toEqual([0, 1, 2, 3, 4, 5, 5])
+    expect([-20, -3, -2, 0, 3, 18, 19, 20].map(nextCheaperReputation)).toEqual([-18, -2, 3, 3, 7, 19, undefined, undefined])
     expect(buyPrice(20, 7)).toBe(18)
     expect(buyPrice(20, -7)).toBe(22)
     expect(buyPrice(2, 20)).toBe(0)

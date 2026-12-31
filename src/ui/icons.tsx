@@ -55,6 +55,18 @@ export const PencilIcon = () => (
   </Icon>
 )
 
+export const MinusIcon = () => (
+  <Icon>
+    <path d="M6 12h12" />
+  </Icon>
+)
+
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M6 12h12M12 6v12" />
+  </Icon>
+)
+
 /** A campaign, as in the bottom navigation. */
 export const FlagIcon = () => (
   <Icon>

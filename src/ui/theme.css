@@ -102,14 +102,18 @@
 }
 
 /* The widest condition name ("Imobilizar") at the `small` size, in each font: the narrowest its tile may be. */
+/* The same for the widest starting class ("Engenhoqueiro"), in bold: below it, the classes go one per line. */
 :root {
   --tile-name: 4.25em;
+  --class-name: 6.3em;
 }
 :root[data-font='classic'] {
   --tile-name: 4.5em;
+  --class-name: 6.55em;
 }
 :root[data-font='legible'] {
   --tile-name: 4.9em;
+  --class-name: 7.1em;
 }
 
 /* "Fonte" setting: changes display and body together. */

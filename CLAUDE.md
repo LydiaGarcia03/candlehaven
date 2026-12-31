@@ -141,7 +141,7 @@ No banco ficam só o progresso e IDs. O conteúdo vem sempre de `src/data/gh/`.
 
 A direção está aprovada e detalhada em `docs/design.md`: cores, tipografia, componentes e cada tela. O essencial:
 
-- A vela é a linguagem do app: inteira é forte, pela metade é enfraquecendo, toco apagado é inerte. Marcas também são velas.
+- A vela é a linguagem do app: inteira é forte, pela metade é enfraquecendo, toco apagado é inerte. Marcas de objetivo também são velas.
 - Cores, fontes e tamanhos saem das variáveis de `src/ui/theme.css`, nunca fixos em componente.
 - Só um bloco por tela usa a cor de destaque como fundo. Sem sombras, gradientes ou emojis.
 - Tela sem desenho: proponha com os componentes existentes e espere meu ok.

@@ -112,12 +112,12 @@ export function CampaignHome() {
 
       <Prosperity
         marks={campaign.prosperityMarks}
-        onChange={following ? undefined : (marks) => void updateCampaign(campaignId, () => ({ prosperityMarks: marks }))}
+        onStep={following ? undefined : (step) => void updateCampaign(campaignId, (c) => ({ prosperityMarks: c.prosperityMarks + step }))}
       />
 
       <Reputation
         value={campaign.reputation}
-        onChange={following ? undefined : (reputation) => void updateCampaign(campaignId, () => ({ reputation }))}
+        onStep={following ? undefined : (step) => void updateCampaign(campaignId, (c) => ({ reputation: c.reputation + step }))}
       />
 
       {run && <ScenariosBlock campaignId={campaignId} />}

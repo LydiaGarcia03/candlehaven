@@ -114,6 +114,14 @@ export function reputationPriceChange(reputation: number): number {
   return reputation > 0 ? -steps : steps
 }
 
+/** The next reputation at which the shop gets cheaper, or undefined at the best price. */
+export function nextCheaperReputation(reputation: number): number | undefined {
+  for (let next = clampReputation(reputation) + 1; next <= MAX_REPUTATION; next++) {
+    if (reputationPriceChange(next) < reputationPriceChange(reputation)) return next
+  }
+  return undefined
+}
+
 /** What an item costs in the shop with this reputation. Never below 0. */
 export function buyPrice(cost: number, reputation: number): number {
   return Math.max(0, cost + reputationPriceChange(reputation))

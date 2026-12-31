@@ -130,49 +130,47 @@ export function NewCharacter() {
 
       {step === 2 && chosen && (
         <Panel className="flex flex-col gap-3">
-          <div className={players.length === 0 ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-3'}>
+          <label className="flex min-w-0 flex-col gap-1">
+            <span className="text-support">Nome</span>
+            <input
+              value={name}
+              placeholder={chosen.label}
+              onChange={(event) => setName(event.target.value)}
+              className="min-h-touch w-full min-w-0 rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink placeholder:text-ink-soft"
+            />
+          </label>
+          {players.length > 0 && (
+            <div role="radiogroup" aria-label="Quem vai jogar" className="flex flex-col gap-1">
+              <span className="text-support">Quem vai jogar?</span>
+              <div className="flex flex-wrap gap-2">
+                {[...players, undefined].map((p) => {
+                  const on = p === undefined ? someoneElse : !someoneElse && player === p
+                  return (
+                    <button
+                      key={p ?? ''}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => choosePlayer(p ?? '', p === undefined)}
+                      className={`min-h-touch max-w-full rounded-base border-2 px-4 text-body font-bold break-words ${on ? 'border-ink bg-ink text-on-accent' : 'border-outline text-ink'}`}
+                    >
+                      {p ?? 'Outra pessoa'}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+          {(players.length === 0 || someoneElse) && (
             <label className="flex min-w-0 flex-col gap-1">
-              <span className="text-support">Nome</span>
+              <span className="text-support">Jogador</span>
               <input
-                value={name}
-                placeholder={chosen.label}
-                onChange={(event) => setName(event.target.value)}
-                className="min-h-touch w-full min-w-0 rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink placeholder:text-ink-soft"
+                value={player}
+                onChange={(event) => choosePlayer(event.target.value, someoneElse)}
+                className="min-h-touch w-full min-w-0 rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
               />
             </label>
-            {players.length > 0 && (
-              <div role="radiogroup" aria-label="Quem vai jogar" className="flex flex-col gap-1">
-                <span className="text-support">Quem vai jogar?</span>
-                <div className="flex flex-wrap gap-2">
-                  {[...players, undefined].map((p) => {
-                    const on = p === undefined ? someoneElse : !someoneElse && player === p
-                    return (
-                      <button
-                        key={p ?? ''}
-                        type="button"
-                        role="radio"
-                        aria-checked={on}
-                        onClick={() => choosePlayer(p ?? '', p === undefined)}
-                        className={`min-h-touch max-w-full rounded-base border-2 px-4 text-body font-bold break-words ${on ? 'border-ink bg-ink text-on-accent' : 'border-outline text-ink'}`}
-                      >
-                        {p ?? 'Outra pessoa'}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-            {(players.length === 0 || someoneElse) && (
-              <label className="flex min-w-0 flex-col gap-1">
-                <span className="text-support">Jogador</span>
-                <input
-                  value={player}
-                  onChange={(event) => choosePlayer(event.target.value, someoneElse)}
-                  className="min-h-touch w-full min-w-0 rounded-base border-2 border-outline bg-sunken px-3 text-body text-ink"
-                />
-              </label>
-            )}
-          </div>
+          )}
           {player.trim() && (
             <Stepper
               label="Já aposentou"

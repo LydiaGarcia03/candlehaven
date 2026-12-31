@@ -1,109 +1,173 @@
-import { MAX_CHARACTER_LEVEL, MAX_REPUTATION, MIN_REPUTATION, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
-import { Button } from '../../ui/Button.tsx'
-import { Candle } from '../../ui/Candle.tsx'
+import { useState, type ReactNode } from 'react'
+import { MAX_CHARACTER_LEVEL, MAX_REPUTATION, MIN_REPUTATION, nextCheaperReputation, prosperityRange, reputationPriceChange } from '../../rules/campaign.ts'
+import { MinusIcon, PencilIcon, PlusIcon } from '../../ui/icons.tsx'
 import { Panel } from '../../ui/Panel.tsx'
 
-/** So that every candle keeps a 48 px touch target on a 360 px screen. */
-const CANDLES_PER_ROW = 6
+/** Changes the track by one, always from what is saved. Undefined for whoever only follows: no pencil. */
+type OnStep = ((step: -1 | 1) => void) | undefined
 
-/**
- * Prosperity: the level on a strip from 1 to 9 and, below, the marks of this level in candles, always in even rows.
- * Tapping an unlit candle lights it and the ones before; tapping a lit one puts it and the ones after out.
- */
-export function Prosperity({ marks, onChange }: { marks: number; onChange: ((marks: number) => void) | undefined }) {
+const LEVELS = Array.from({ length: MAX_CHARACTER_LEVEL }, (_, i) => i + 1)
+/** Price changes from the dearest shop to the cheapest one: +5 to −5. */
+const PRICES = Array.from({ length: reputationPriceChange(MIN_REPUTATION) - reputationPriceChange(MAX_REPUTATION) + 1 }, (_, i) => reputationPriceChange(MIN_REPUTATION) - i)
+
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
+
+/** Prosperity: the level on a strip from 1 to 9 and how many marks it has. */
+export function Prosperity({ marks, onStep }: { marks: number; onStep: OnStep }) {
   const { level, from, to } = prosperityRange(marks)
-  const slots = to === undefined ? 0 : to - from
+  const slots = to === undefined ? undefined : to - from
   const lit = marks - from
-  const rows = Math.ceil(slots / CANDLES_PER_ROW)
-  const left = slots - lit
+  const left = slots === undefined ? 0 : slots - lit
   return (
-    <Panel className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <h2 className="font-display text-name font-bold">Prosperidade {level}</h2>
-        <span className="text-strong font-bold text-accent tabular-nums">{to === undefined ? 'Nível máximo' : `${lit} de ${slots} marcas`}</span>
-      </div>
-      <ol className="grid grid-cols-9 gap-1" aria-label={`Nível ${level} de ${MAX_CHARACTER_LEVEL}`}>
-        {Array.from({ length: MAX_CHARACTER_LEVEL }, (_, i) => i + 1).map((n) => (
-          <li
-            key={n}
-            {...(n === level ? { 'aria-current': 'step' as const } : {})}
-            // A bar per level, not a box: boxes with an outline are buttons in this app.
-            className={`border-t-4 pt-0.5 text-center text-small tabular-nums ${
-              n === level ? 'border-accent font-bold text-accent' : n < level ? 'border-ink font-bold text-ink' : 'border-line text-ink-soft'
-            }`}
-          >
-            {n}
-          </li>
-        ))}
-      </ol>
-      {slots > 0 && (
-        <div
-          className="grid"
-          style={{ gridTemplateColumns: `repeat(${Math.ceil(slots / rows)}, minmax(0, 1fr))` }}
-          role="group"
-          aria-label={`Marcas de prosperidade: ${lit} de ${slots}`}
-        >
-          {Array.from({ length: slots }, (_, i) => {
-            const on = i < lit
-            const candle = <Candle state={on ? 'strong' : 'inert'} size={rows > 1 ? 'connection' : 'mark'} />
-            if (!onChange) {
-              return (
-                <span key={i} className="flex items-end justify-center pt-1">
-                  {candle}
-                </span>
-              )
-            }
-            return (
-              <button
-                key={i}
-                type="button"
-                aria-label={on ? `Apagar a marca ${i + 1}` : `Marcar ${i + 1}`}
-                aria-pressed={on}
-                onClick={() => onChange(from + (on ? i : i + 1))}
-                className="flex min-h-touch items-end justify-center pt-1"
-              >
-                {candle}
-              </button>
-            )
-          })}
+    <Track
+      title={`Prosperidade ${level}`}
+      change="Mudar a prosperidade"
+      unit="marca de prosperidade"
+      value={slots === undefined ? 'Nível máximo' : `${lit} de ${slots} marcas`}
+      big={
+        slots === undefined ? (
+          <span className="text-name">Nível máximo</span>
+        ) : (
+          <>
+            <span className="text-hp">{lit}</span>
+            <span className="text-strong">
+              <span aria-hidden="true"> / {slots}</span>
+              <span className="sr-only"> de {slots}</span>
+            </span>
+          </>
+        )
+      }
+      onStep={onStep}
+      canLose={marks > 0}
+      canGain={slots !== undefined}
+      strip={
+        <Strip label={`Nível ${level} de ${MAX_CHARACTER_LEVEL}`} steps={LEVELS.map((n) => ({ label: String(n), look: n === level ? 'now' : n < level ? 'done' : 'ahead' }))} />
+      }
+    >
+      {(editing) => (
+        <>
+          <p className="text-support text-ink-soft">
+            {slots !== undefined && `Falta${left === 1 ? '' : 'm'} ${left} ${left === 1 ? 'marca' : 'marcas'} para o nível ${level + 1}. `}A loja tem os itens até o nível {level}, e personagens novos podem
+            começar {level === 1 ? 'no nível 1' : `em qualquer nível até o ${level}`}.
+          </p>
+          {editing && lit === 0 && level > 1 && <p className="text-support">Tirar mais uma marca volta ao nível {level - 1}. No jogo, a cidade nunca perde nível: use só para corrigir.</p>}
+        </>
+      )}
+    </Track>
+  )
+}
+
+/** Reputation, from −20 to +20: the strip shows where it puts the shop prices. */
+export function Reputation({ value, onStep }: { value: number; onStep: OnStep }) {
+  const change = reputationPriceChange(value)
+  const next = nextCheaperReputation(value)
+  return (
+    <Track
+      title="Reputação"
+      change="Mudar a reputação"
+      unit="de reputação"
+      value={signed(value)}
+      big={<span className="text-hp">{signed(value)}</span>}
+      onStep={onStep}
+      canLose={value > MIN_REPUTATION}
+      canGain={value < MAX_REPUTATION}
+      strip={
+        <div className="flex flex-col gap-1">
+          <Strip label="Diferença no preço de cada item, em ouro" steps={PRICES.map((p) => ({ label: signed(p), look: p === change ? 'now' : 'ahead' }))} />
+          <p className="text-small text-ink-soft" aria-hidden="true">
+            Diferença no preço de cada item, em ouro
+          </p>
+        </div>
+      }
+    >
+      {() => (
+        <div className="text-support">
+          <p>{prices(change)}</p>
+          <p className="text-ink-soft">{next === undefined ? 'É o melhor preço.' : `Com ${signed(next)}: ${prices(reputationPriceChange(next)).toLowerCase()}`}</p>
         </div>
       )}
-      <p className="text-support text-ink-soft">
-        {to !== undefined && `Falta${left === 1 ? '' : 'm'} ${left} ${left === 1 ? 'marca' : 'marcas'} para o nível ${level + 1}. `}A loja tem os itens até o nível {level}, e personagens novos podem começar{' '}
-        {level === 1 ? 'no nível 1' : `em qualquer nível até o ${level}`}.
-      </p>
-      {onChange && lit === 0 && marks > 0 && (
-        <Button variant="text" className="self-start" onClick={() => onChange(marks - 1)}>
-          Tirar uma marca (volta ao nível {level - 1})
-        </Button>
+    </Track>
+  )
+}
+
+const prices = (change: number) => (change === 0 ? 'Preços normais na loja' : `Itens ${Math.abs(change)} de ouro mais ${change < 0 ? 'baratos' : 'caros'}`)
+
+interface TrackProps {
+  title: string
+  /** The pencil's name: "Mudar a reputação". */
+  change: string
+  /** What − and + move, after the number: "Tirar 1 de reputação". */
+  unit: string
+  value: string
+  /** The value between − and +. */
+  big: ReactNode
+  strip: ReactNode
+  onStep: OnStep
+  canLose: boolean
+  canGain: boolean
+  children: (editing: boolean) => ReactNode
+}
+
+/**
+ * A value of the campaign that changes little. It is only for reading until the pencil shows − and +, and "Pronto" hides
+ * them again: nothing here changes while the page scrolls under the finger.
+ */
+function Track({ title, change, unit, value, big, strip, onStep, canLose, canGain, children }: TrackProps) {
+  const [open, setOpen] = useState(false)
+  const editing = open && onStep !== undefined
+  const round = 'flex size-hp-button shrink-0 items-center justify-center rounded-full bg-ground text-ink disabled:opacity-40'
+  return (
+    <Panel className="flex flex-col gap-3">
+      <div className="flex items-center">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+          <h2 className="font-display text-name font-bold">{title}</h2>
+          {!editing && <span className="text-strong font-bold text-accent tabular-nums">{value}</span>}
+        </div>
+        {onStep && (
+          <button
+            type="button"
+            onClick={() => setOpen(!editing)}
+            {...(editing ? {} : { 'aria-label': change })}
+            className={`-my-2.5 flex min-h-touch min-w-touch shrink-0 items-center justify-center text-strong font-bold ${editing ? 'pl-3 text-accent' : '-mr-3 text-ink'}`}
+          >
+            {editing ? 'Pronto' : <PencilIcon />}
+          </button>
+        )}
+      </div>
+      {strip}
+      {editing && (
+        <div className="flex items-center justify-between gap-2" role="group" aria-label={title}>
+          <button type="button" className={round} aria-label={`Tirar 1 ${unit}`} disabled={!canLose} onClick={() => onStep(-1)}>
+            <MinusIcon />
+          </button>
+          <p className="text-center font-display font-bold tabular-nums" aria-live="polite">
+            {big}
+          </p>
+          <button type="button" className={round} aria-label={`Dar 1 ${unit}`} disabled={!canGain} onClick={() => onStep(1)}>
+            <PlusIcon />
+          </button>
+        </div>
       )}
+      {children(editing)}
     </Panel>
   )
 }
 
-/** Reputation on a ruler from −20 to +20, with what it does to the shop prices. */
-export function Reputation({ value, onChange }: { value: number; onChange: ((value: number) => void) | undefined }) {
-  const change = reputationPriceChange(value)
-  const prices = change === 0 ? 'Preços normais na loja' : change < 0 ? `Itens ${-change} de ouro mais baratos` : `Itens ${change} de ouro mais caros`
-  const shown = value > 0 ? `+${value}` : String(value)
+const LOOKS = {
+  now: 'border-accent font-bold text-accent',
+  done: 'border-ink font-bold text-ink',
+  ahead: 'border-line text-ink-soft',
+} as const
+
+/** A bar per step, not a box: boxes with an outline are buttons in this app. */
+function Strip({ label, steps }: { label: string; steps: readonly { label: string; look: keyof typeof LOOKS }[] }) {
   return (
-    <Panel className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-name font-bold">Reputação</h2>
-        <span className="text-strong font-bold text-accent tabular-nums">{shown}</span>
-      </div>
-      {onChange && <input
-        type="range"
-        min={MIN_REPUTATION}
-        max={MAX_REPUTATION}
-        step={1}
-        value={value}
-        aria-label="Reputação"
-        aria-valuetext={shown}
-        onChange={(event) => onChange(Number(event.target.value))}
-        className="min-h-touch w-full accent-accent"
-      />}
-      <p className="text-support text-ink-soft">{prices}</p>
-    </Panel>
+    <ol className="grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={label}>
+      {steps.map((s) => (
+        <li key={s.label} {...(s.look === 'now' ? { 'aria-current': 'step' as const } : {})} className={`border-t-4 pt-0.5 text-center text-small tabular-nums ${LOOKS[s.look]}`}>
+          {s.label}
+        </li>
+      ))}
+    </ol>
   )
 }

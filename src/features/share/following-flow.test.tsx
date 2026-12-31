@@ -48,7 +48,7 @@ const open = (path: string) => {
 
 /** Everything that would change the campaign or the fight. */
 const CHANGES =
-  /Liberar|Novo personagem|Começar|Mais da campanha|Marcar|Apagar a marca|Subir para|Ir ao nível|Mudar XP|Comprar|Vender|Levar ao|Escolher|Aplicar|Desfazer|Encerrar|Tirar 1|Dar 1|Atacar|Abrimos|Exausto|Invocar|Anotação/
+  /Liberar|Novo personagem|Começar|Mais da campanha|Subir para|Ir ao nível|Mudar|Comprar|Vender|Levar ao|Escolher|Aplicar|Desfazer|Encerrar|Tirar 1|Dar 1|Atacar|Abrimos|Exausto|Invocar|Anotação/
 function changesOnScreen(): string[] {
   const named = [...screen.queryAllByRole('button'), ...screen.queryAllByRole('link')].map((e) => e.getAttribute('aria-label') ?? e.textContent ?? '')
   const fields = [...screen.queryAllByRole('slider'), ...screen.queryAllByRole('textbox')].map((e) => e.outerHTML)
@@ -134,7 +134,7 @@ describe('whoever only follows', () => {
     await vi.waitFor(async () => expect(await getShare(campaign)).toBeUndefined())
     cleanup()
     open(`/campanha/${campaign}`)
-    expect(await screen.findByRole('slider', { name: 'Reputação' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Mudar a reputação' })).toBeInTheDocument()
   })
 })
 
@@ -157,5 +157,5 @@ it('whoever plays along sees the connection and what the others did, and keeps t
 it('whoever plays along keeps every control', async () => {
   const { campaign } = await followed('player')
   open(`/campanha/${campaign}`)
-  expect(await screen.findByRole('slider', { name: 'Reputação' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Mudar a reputação' })).toBeInTheDocument()
 })

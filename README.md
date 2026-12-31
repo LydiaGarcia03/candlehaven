@@ -21,7 +21,7 @@ while the board, the miniatures and the surprises stay on the table.
 
 <br>
 
-<img src="docs/app/capa.png" alt="Three Candlehaven screens: the campaign, with the scenario in progress, the characters and prosperity shown as candles; a fight, with the active character's health, the enemies and six candles for the elements; and a locked chest with a hold-to-open button" width="900">
+<img src="docs/app/capa.png" alt="Three Candlehaven screens: the campaign, with the scenario in progress, the characters, prosperity and reputation; a fight, with the active character's health, the enemies and six candles for the elements; and a locked chest with a hold-to-open button" width="900">
 
 <sub>Screens of the app, with made-up progress. The interface is in Brazilian Portuguese.</sub>
 
@@ -54,7 +54,7 @@ Health, conditions, turn order, experience and coins, always one tap away. Pick 
 A chest shows only its number until someone opens it at the table. The same goes for scenarios, classes, items, events and envelopes: hold to reveal, and the reward goes straight into the campaign.
 
 ### 🕯️ Candles that mean something
-A strong element is a tall lit candle, a fading one burns halfway down, and an inert one is a stub. Progress towards the next level of prosperity is a row of candles waiting to be lit.
+A strong element is a tall lit candle, a fading one burns halfway down, and an inert one is a stub. Battle goal checkmarks are candles too, waiting to be lit until they earn a perk.
 
 </td>
 <td width="50%" valign="top">

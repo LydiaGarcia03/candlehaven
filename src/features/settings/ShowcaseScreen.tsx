@@ -110,7 +110,7 @@ export function ShowcaseScreen() {
 
       <Panel className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-name font-medium">Prosperidade 1</h2>
+          <h2 className="font-display text-name font-medium">Objetivos</h2>
           <p className="text-support text-ink-soft">Marcas como velas</p>
         </div>
         <div className="flex gap-1">
