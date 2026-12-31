@@ -852,6 +852,7 @@ export const RULES: readonly Rule[] = [
     short: 'Joguem o resto da rodada',
     body: [
       p('Quando a condição de vitória ou derrota acontece, a rodada continua até o fim. Só então o cenário acaba.'),
+      p('inimigo atrás de porta fechada também conta, a não ser que o objetivo fale em inimigos revelados. Baú fechado não conta.', 'Matem todos os inimigos'),
       p('cada um guarda o XP e o ouro que pegou.', 'Sempre'),
       p('XP bônus, recompensas e marcas do objetivo de batalha.', 'Só na vitória'),
       p('cartas e itens voltam, a vida volta ao máximo, e Bênção e Maldição saem dos baralhos.', 'Depois'),

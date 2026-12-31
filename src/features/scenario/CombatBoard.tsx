@@ -6,6 +6,7 @@ import {
   currentTurn,
   damage,
   endTurn,
+  goalStanding,
   hasFighters,
   isDefeated,
   roundOrder,
@@ -32,20 +33,22 @@ import { usePress } from '../../ui/usePress.ts'
 import { CombatFrame } from './CombatFrame.tsx'
 import { useCombat } from './combat-context.ts'
 import { ConditionSheet } from './ConditionSheet.tsx'
-import { figureName, groupStats, monsterLabel, rankLabel } from './content.ts'
+import { figureName, groupStats, monsterLabel, rankLabel, scenarioGoal } from './content.ts'
 import { useHpBuzz, useKeepScreenOn } from './device.ts'
 import { AttackSheet, type LastAttack } from './AttackSheet.tsx'
 import { FigureSheet } from './FigureSheet.tsx'
+import { GoalNotice } from './GoalNotice.tsx'
 import { HeroSheet } from './HeroSheet.tsx'
 import { RulesSheet } from './RulesSheet.tsx'
 import { StatMark } from './StatMark.tsx'
 import { useTapHp } from './tap-hp.ts'
+import { OUTCOME_WORD } from './useEndAgreement.ts'
 
 type Open = { kind: 'figure'; key: string } | { kind: 'character'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
 
 /** The fight: the turn in the candle-colored block, the others in order, elements and "Encerrar turno". */
 export function CombatBoard() {
-  const { state, act, gate } = useCombat()
+  const { state, act, gate, monsterContext } = useCombat()
   const [open, setOpen] = useState<Open>()
   const [rule, setRule] = useState<ConditionId>()
   const [lastAttack, setLastAttack] = useState<LastAttack>()
@@ -56,8 +59,15 @@ export function CombatBoard() {
   const waiting = order.filter((t) => t.id !== turn?.id && !state.acted.includes(t.id))
   const done = order.filter((t) => t.id !== turn?.id && state.acted.includes(t.id))
   const lastTurn = !waiting.some(hasFighters)
-  const lost = endTurn(state).phase === 'ended'
+  const goal = scenarioGoal(gate, state.scenarioId, monsterContext.characterCount)
+  const outcome = endTurn(state, goal).outcome
   const turnName = turn ? (turn.kind === 'hero' ? turn.hero.name : monsterLabel(gate, turn.id)) : ''
+  /** Someone else may have just ended this same turn: then this tap changes nothing. */
+  const passTurn = (withGoal?: typeof goal) =>
+    act(
+      (_, after) => (after.phase === 'ended' ? (after.outcome === 'victory' ? 'Vitória' : 'Derrota') : lastTurn ? `Fim da rodada ${state.round}` : `Fim do turno de ${turnName}`),
+      (s) => (s.round === state.round && currentTurn(s)?.id === turn?.id ? endTurn(s, withGoal) : s),
+    )
 
   const figure = open ? state.figures.find((f) => f.key === open.key) : undefined
   const hero = figure?.kind === 'hero' ? figure : undefined
@@ -80,19 +90,16 @@ export function CombatBoard() {
               />
             ))}
           </div>
-          {/* Someone else may have just ended this same turn: then this tap changes nothing. */}
-          <Button
-            main
-            tone="ink"
-            onClick={() =>
-              act(
-                (_, after) => (after.phase === 'ended' ? 'Derrota' : lastTurn ? `Fim da rodada ${state.round}` : `Fim do turno de ${turnName}`),
-                (s) => (s.round === state.round && currentTurn(s)?.id === turn?.id ? endTurn(s) : s),
-              )
-            }
-          >
-            {lost ? 'Encerrar com derrota' : lastTurn ? 'Encerrar rodada' : `Encerrar turno de ${turnName}`}
+          <GoalNotice standing={goalStanding(state, goal)} last={outcome === 'victory'} />
+          <Button main tone="ink" onClick={() => passTurn(goal)}>
+            {outcome ? `Encerrar com ${OUTCOME_WORD[outcome]}` : lastTurn ? 'Encerrar rodada' : `Encerrar turno de ${turnName}`}
           </Button>
+          {/* Monsters summoned by monsters are only on the table: the app cannot tell they are still there. */}
+          {outcome === 'victory' && (
+            <Button variant="text" onClick={() => passTurn()}>
+              Ainda há monstro: encerrar só a rodada
+            </Button>
+          )}
         </>
       }
     >

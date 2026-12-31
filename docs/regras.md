@@ -153,6 +153,12 @@ se as duas forem adicionais, siga comprando e some tudo. Com desvantagem, ignore
 **Fim do cenário**: cumprida a condição de vitória ou derrota, joga-se o resto da rodada antes de encerrar (manual, pág. 33).
 Com todos os heróis fora (exaustos ou com 0 de vida) e monstros em jogo, o app encerra com derrota ao passar o turno do último deles: no resto da
 rodada só agiriam monstros sem alvo. Sem monstros em jogo, o objetivo pode ter sido cumprido: quem decide é a mesa.
+Quando o objetivo só pede para matar inimigos e não sobra nenhum em jogo, o app avisa, e o último turno da rodada encerra com vitória:
+- "Matem todos os inimigos": conta também quem está atrás de porta fechada, então todas as salas precisam estar abertas. O manual não diz
+  isso com todas as letras: é dedução nossa, porque outros objetivos falam em "inimigos revelados".
+- "Matem o chefe e todos os inimigos revelados": porta fechada não segura a vitória, mas a sala do chefe precisa ter sido aberta.
+- Baú fechado não segura a vitória, a não ser que o objetivo peça. Objetivo que pede mais alguma coisa, que a mesa mudou ou que falta no app:
+  quem decide é a mesa. Monstro invocado por outro monstro fica só na mesa: por isso dá para encerrar só a rodada.
 XP e ouro obtidos ficam, mesmo na derrota. XP bônus, recompensas e marcas de objetivo de batalha,
 só na vitória. Moedas não coletadas são perdidas.
 - Herói exausto também recebe tudo se o grupo vencer: XP, ouro, recompensas e objetivo de batalha (pesquisado: Dized).

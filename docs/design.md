@@ -166,6 +166,9 @@ Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-
 3. Os próximos na ordem de iniciativa, em `Panel`. Quem já jogou vai para o fim, mais apagado.
 4. Seis velas dos elementos.
 5. "Encerrar turno do Bruto". No último turno, vira "Encerrar rodada". Com todos os heróis fora, "Encerrar com derrota".
+   Sem inimigos em jogo, quando o objetivo é só matá-los, um aviso acima do botão: "Sem inimigos, mas ainda há salas fechadas" ou
+   "Objetivo cumprido: joguem o resto da rodada". Cumprido, o último turno vira "Encerrar com vitória", com "Ainda há monstro: encerrar só
+   a rodada" abaixo, em texto. Fica no rodapé, e não no topo, para a lista não descer sob o dedo.
 
 A lista rola; velas e botão ficam fixos embaixo, separados da lista por uma linha `line`. Antes de cada rodada, uma tela pede a iniciativa de cada figura.
 Heróis que não estão no turno encolhem para uma linha com nome, iniciativa e vida; tocar no nome abre o painel do herói.

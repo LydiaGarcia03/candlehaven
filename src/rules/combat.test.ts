@@ -7,6 +7,7 @@ import {
   createCombat,
   currentTurn,
   endTurn,
+  goalStanding,
   missingInitiatives,
   monsters,
   openRoom,
@@ -22,6 +23,7 @@ import {
   setExhausted,
   setHeroInitiative,
   setMonsterInitiative,
+  setObjectiveNote,
   startTurns,
   type CombatState,
 } from './combat.ts'
@@ -220,6 +222,49 @@ describe('a fight', () => {
       expect(currentTurn(left)).toBeUndefined()
       expect(endTurn(left)).toMatchObject({ phase: 'initiative', round: 2 })
       expect(endTurn(setExhausted(left, 'hero-1', true))).toMatchObject({ phase: 'ended', outcome: 'defeat' })
+    })
+  })
+
+  describe('with no enemy left', () => {
+    const turns = () => startTurns(withInitiatives(fight()))
+    const clear = (state: CombatState) => monsters(state).reduce((s, m) => damage(s, m.key, 99), state)
+    const goal = (text: string, ...rooms: string[]) => ({ text, rooms: rooms.map((id) => ({ id, boss: id === '1:2' })) })
+    const all = goal('Matem todos os inimigos', '1:1')
+
+    it('the rest of the round is played, and its last turn ends in victory and reopens on that turn', () => {
+      let state = turns()
+      expect(goalStanding(state, all)).toBeUndefined()
+      state = clear(state)
+      expect(goalStanding(state, all)).toBe('met')
+      state = endTurn(state, all)
+      expect(state).toMatchObject({ phase: 'turns', activeTurn: 'hero-2' })
+      const won = endTurn(state, all)
+      expect(won).toMatchObject({ phase: 'ended', outcome: 'victory', round: 1 })
+      expect(reopenScenario(won)).toEqual(state)
+      // The table says there is still someone on the map: only the round ends.
+      expect(endTurn(state)).toMatchObject({ phase: 'initiative', round: 2 })
+    })
+
+    it('a closed room still counts, unless the goal is about the revealed ones', () => {
+      const state = endTurn(clear(turns()))
+      const closed = goal('Matem todos os inimigos', '1:1', '1:3')
+      expect(goalStanding(state, closed)).toBe('roomsLeft')
+      expect(endTurn(state, closed)).toMatchObject({ phase: 'initiative', round: 2 })
+      expect(goalStanding(openRoom(state, '1:3', []), closed)).toBe('met')
+      expect(goalStanding(state, goal('Matem todos os inimigos revelados', '1:1', '1:3'))).toBe('met')
+      // The boss it names has to have come into play.
+      const boss = goal('Matem o Chefe Inventado e todos os inimigos revelados', '1:1', '1:2', '1:3')
+      expect(goalStanding(state, boss)).toBe('roomsLeft')
+      expect(goalStanding(openRoom(state, '1:2', []), boss)).toBe('met')
+    })
+
+    it('decides nothing for another goal, one the table rewrote, an unknown one, or with every hero out', () => {
+      const state = clear(turns())
+      expect(goalStanding(state, goal('Matem todos os inimigos e abram o baú', '1:1'))).toBeUndefined()
+      expect(goalStanding(setObjectiveNote(state, 'Matem todos os inimigos'), all)).toBeUndefined()
+      expect(goalStanding(state, { text: undefined, rooms: all.rooms })).toBeUndefined()
+      expect(goalStanding(state, { ...all, rooms: [] })).toBeUndefined()
+      expect(goalStanding(damage(setExhausted(state, 'hero-1', true), 'hero-2', 99), all)).toBeUndefined()
     })
   })
 

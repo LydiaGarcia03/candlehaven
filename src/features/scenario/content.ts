@@ -6,7 +6,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { campaignDiscoveries } from '../../db/campaigns.ts'
 import { openGate, type Discoveries, type Gate, type RevealKind, type RevealRef, type ScenarioView } from '../../reveal/index.ts'
-import { isDefeated, type CombatState, type Figure, type MonsterFigure, type NewMonster } from '../../rules/combat.ts'
+import { isDefeated, type CombatState, type Figure, type MonsterFigure, type NewMonster, type ScenarioGoal } from '../../rules/combat.ts'
 import { monsterStats, roomSpawns, type MonsterRank, type MonsterStats } from '../../rules/monsters.ts'
 import { levelEffects } from '../../rules/scenario-level.ts'
 import { CONDITION_LABELS, MONSTER_EFFECT_LABELS, TERM_LABELS, type ConditionId } from '../../content/glossary.ts'
@@ -107,6 +107,14 @@ export function scenarioRooms(scenario: ScenarioView, characterCount: number): R
     ...fromPlace(scenario.id, undefined, scenario.rooms),
     ...scenario.sections.flatMap((s) => fromPlace(s.id, `Seção ${s.id}`, s.rooms)),
   ]
+}
+
+/** What the rules need to tell whether the goal was met. */
+export function scenarioGoal(gate: Gate, scenarioId: string, characterCount: number): ScenarioGoal {
+  const scenario = gate.scenario(scenarioId)
+  if (scenario.locked) return { text: undefined, rooms: [] }
+  const rooms = scenarioRooms(scenario.content, characterCount)
+  return { text: scenario.content.goal, rooms: rooms.map((r) => ({ id: r.id, boss: r.spawns.some((s) => s.rank === 'boss') })) }
 }
 
 export interface MonsterContext {

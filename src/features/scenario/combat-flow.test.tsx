@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { routes } from '../../app/routes.tsx'
 import { db } from '../../db/database.ts'
 import { act, currentRun } from '../../db/runs.ts'
-import { damage } from '../../rules/combat.ts'
+import { damage, monsters, openRoom, type CombatState } from '../../rules/combat.ts'
 
 /** Uses only starting content: scenario 1 and a starting class. */
 function renderCombat() {
@@ -193,6 +193,44 @@ describe('the last hero falls', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Exausto' })).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar com derrota' }))
     expect(await screen.findByRole('heading', { name: 'Derrota' })).toBeInTheDocument()
+  })
+})
+
+describe('the last enemy falls', () => {
+  const clear = (state: CombatState) => monsters(state).reduce((s, m) => damage(s, m.key, 99), state)
+
+  it('reminds of the closed rooms, then the last turn of the round ends in victory', async () => {
+    renderCombat()
+    fireEvent.click(await screen.findByRole('button', { name: 'Bruto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tecelã Arcana' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Começar combate avulso' }))
+    fireEvent.click((await screen.findAllByRole('button', { name: /Carta da iniciativa/ }))[0]!)
+    await typeOnPad('10', /Iniciativa 10/)
+    await typeOnPad('20', /Iniciativa 20/)
+    fireEvent.click(screen.getByRole('button', { name: 'Descanso longo de Tecelã Arcana' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /^Iniciativa de .+: –$/ })[0]!)
+    await typeOnPad('50', /Iniciativa 50/)
+    fireEvent.click(await screen.findByRole('button', { name: 'Começar rodada' }))
+    await screen.findByRole('button', { name: 'Encerrar turno de Bruto' })
+    expect(screen.queryByText(/Sem inimigos|Objetivo cumprido/)).toBeNull()
+
+    const run = await currentRun()
+    await act(run!.id, 'Monstros caem', clear)
+    expect(await screen.findByText('Sem inimigos, mas ainda há salas fechadas.')).toBeInTheDocument()
+
+    await act(run!.id, 'Salas', (s) => openRoom(openRoom(s, '1:2', []), '1:3', []))
+    expect(await screen.findByText('Objetivo cumprido: joguem o resto da rodada.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar turno de Bruto' }))
+    expect(await screen.findByText('Objetivo cumprido: este é o último turno.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar com vitória' }))
+    expect(await screen.findByRole('heading', { name: 'Vitória' })).toBeInTheDocument()
+
+    // A monster summoned by another is only on the table: the round ends and the fight goes on.
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer o encerramento' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Ainda há monstro: encerrar só a rodada' }))
+    expect(await screen.findByRole('heading', { name: 'Rodada 2' })).toBeInTheDocument()
+    // Every room is open: there is no door to suggest.
+    expect(screen.getByText('Nenhum monstro em jogo.')).toBeInTheDocument()
   })
 })
 

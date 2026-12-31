@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { CONDITION_EFFECTS } from '../../content/conditions.ts'
 import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import { getShare } from '../../db/sync-store.ts'
-import { currentTurn, heroes, heroTallies, isDefeated, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
+import { currentTurn, endTurn, goalStanding, heroes, heroTallies, isDefeated, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
 import { ELEMENTS } from '../../rules/elements.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
 import { Button } from '../../ui/Button.tsx'
@@ -18,10 +18,11 @@ import { itemText, itemViews, usageText } from '../character/items.ts'
 import { ConnectionCandle } from '../share/ConnectionCandle.tsx'
 import { ConnectionNotice } from '../share/ConnectionNotice.tsx'
 import { useCombat } from './combat-context.ts'
-import { monsterLabel, rankLabel, statsFor } from './content.ts'
+import { monsterLabel, rankLabel, scenarioGoal, statsFor } from './content.ts'
 import { EndAgreement } from './EndAgreement.tsx'
 import { FightPlace } from './FightPlace.tsx'
 import { useKeepScreenOn } from './device.ts'
+import { GoalNotice } from './GoalNotice.tsx'
 import { HappenedPanel } from './Happened.tsx'
 import { HeroSheet } from './HeroSheet.tsx'
 import { MonsterStatsStrip } from './MonsterStatsStrip.tsx'
@@ -30,7 +31,7 @@ import { ResultsList, ScenarioSheet } from './ScenarioSheet.tsx'
 
 /** The fight for whoever only follows it (image 9): everything the table sees, nothing that changes it. */
 export function WatchBoard() {
-  const { state, gate } = useCombat()
+  const { state, gate, monsterContext } = useCombat()
   const [open, setOpen] = useState<string>()
   const [rule, setRule] = useState<ConditionId>()
   const [character, setCharacter] = useState<string>()
@@ -58,6 +59,7 @@ export function WatchBoard() {
   const exhausted = heroes(state).filter((h) => h.exhausted)
   const opened = order.find((t) => t.id === open)
   const sheetHero = heroes(state).find((h) => h.key === character)
+  const goal = scenarioGoal(gate, state.scenarioId, monsterContext.characterCount)
 
   return (
     <WatchFrame title={`Rodada ${state.round}`}>
@@ -65,6 +67,7 @@ export function WatchBoard() {
       {shown.map((t) => (
         <TurnRow key={t.id} turn={t} current={t.id === current?.id} acted={t.id !== current?.id && acted(t)} onOpen={() => setOpen(t.id)} />
       ))}
+      {state.phase === 'turns' && <GoalNotice standing={goalStanding(state, goal)} last={endTurn(state, goal).outcome === 'victory'} />}
       {exhausted.length > 0 && <p className="text-support text-ink-soft">Fora do cenário, exaustos: {exhausted.map((h) => h.name).join(', ')}</p>}
       <div className="grid grid-cols-[repeat(6,auto)] gap-0.5">
         {ELEMENTS.map((element) => (

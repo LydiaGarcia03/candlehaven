@@ -15,20 +15,21 @@ import { Chip } from '../../ui/Chip.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { CombatFrame } from './CombatFrame.tsx'
 import { useCombat } from './combat-context.ts'
-import { monsterLabel } from './content.ts'
+import { monsterLabel, scenarioGoal } from './content.ts'
 import { useKeepScreenOn } from './device.ts'
 
 type Asking = { kind: 'hero'; key: string; card: 1 | 2 } | { kind: 'monster'; id: string }
 
 /** Before each round: the initiative of each hero (two cards or a long rest) and of each monster type. */
 export function InitiativeStep() {
-  const { state, gate, act } = useCombat()
+  const { state, gate, act, monsterContext } = useCombat()
   const [asking, setAsking] = useState<Asking>()
   useKeepScreenOn(true)
 
   const activeHeroes = heroes(state).filter((h) => !h.exhausted)
   const monsterTypes = roundOrder(state).filter((t) => t.kind === 'monster')
   const missing = missingInitiatives(state).length
+  const closedRooms = scenarioGoal(gate, state.scenarioId, monsterContext.characterCount).rooms.some((r) => !state.openedRooms.includes(r.id))
 
   const setCard = (hero: HeroFigure, card: 1 | 2, value: number) =>
     act(`${hero.name}: ${card === 1 ? 'iniciativa' : 'outra carta'} ${value}`, (s) => setHeroCard(s, hero.key, card, value))
@@ -95,7 +96,9 @@ export function InitiativeStep() {
             })}
           </ul>
         ) : (
-          <p className="text-support text-ink-soft">Nenhum monstro em jogo. Abra uma porta pelo painel do cenário, tocando em "Rodada {state.round}".</p>
+          <p className="text-support text-ink-soft">
+            Nenhum monstro em jogo.{closedRooms && ` Abra uma porta pelo painel do cenário, tocando em "Rodada ${state.round}".`}
+          </p>
         )}
       </section>
 

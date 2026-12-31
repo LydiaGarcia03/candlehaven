@@ -85,7 +85,8 @@ Nunca coloque no repositório chave de conta de serviço.
   de 5 minutos) concordarem, inclusive quem só acompanha. Cada um grava só o próprio `ending` em `members` (combate, resultado e quem pediu); é a única
   coisa que o `viewer` escreve. Quem encerra de fato é o aparelho de quem joga, ao ver o último concordar. Se alguém sai e os que ficaram já concordaram, pede um
   toque. `endings`, no combate, conta quantas vezes ele encerrou: voltar ao combate zera a contagem. É combinado de tela: a regra de segurança não impede um
-  `player` de encerrar. Exceção: com todos os heróis fora, passar o turno encerra com derrota sem pedir a ninguém, porque é a regra do jogo.
+  `player` de encerrar. Exceção: com todos os heróis fora, passar o turno encerra com derrota sem pedir a ninguém, porque é a regra do jogo. O mesmo vale para o
+  último turno da rodada em que o objetivo de matar os inimigos foi cumprido: encerra com vitória.
 - Quem joga junto vê no combate a vela da conexão e uma linha com a última mudança dos outros; tocar abre a lista.
 - Indicador sempre visível: vela verde acesa "Ao vivo", vela apagada nos outros casos, com o motivo.
 - Versões diferentes do app: se o `schemaVersion` da campanha for maior que o do aparelho, bloqueie a escrita e peça para atualizar.

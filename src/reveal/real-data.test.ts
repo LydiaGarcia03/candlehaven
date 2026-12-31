@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { killGoal } from '../rules/goal.ts'
 import { roomAccess } from '../rules/rooms.ts'
 import { loadGameData, NO_DISCOVERIES, openGate, type Revealed } from './index.ts'
 
@@ -60,6 +61,12 @@ describe('real data, new campaign', async () => {
   it('knows the goal of every scenario but 81, whose page the book we have misses', () => {
     expect(data.scenarios.filter((s) => !data.goals[s.id]).map((s) => s.id)).toEqual(['81'])
     expect(Object.keys(data.goals).filter((id) => !data.scenarios.some((s) => s.id === id))).toEqual([])
+  })
+
+  it('the app can tell 19 goals were met: 18 with every room open, 1 once its boss came into play', () => {
+    const ids = (kind: string) => data.scenarios.filter((s) => killGoal(data.goals[s.id]) === kind)
+    expect(ids('all')).toHaveLength(18)
+    expect(ids('revealed').map((s) => s.rooms?.filter((r) => r.monster?.some((m) => m.type === 'boss')).length)).toEqual([1])
   })
 
   it('keeps the sections of the solo scenarios, which are another book, out of the campaign', () => {

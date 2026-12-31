@@ -6,6 +6,7 @@
 import type { ConditionId } from '../content/glossary.ts'
 import { applyCondition, endTurn as endConditionTurn, heal, removeCondition, type ActiveCondition } from './conditions.ts'
 import { INERT_BOARD, waneAll, type ElementBoard, type ElementId, type ElementState } from './elements.ts'
+import { killGoal } from './goal.ts'
 import { LONG_REST_INITIATIVE, standeeOrder, turnOrder, type HeroTurn, type MonsterTurn } from './initiative.ts'
 import type { MonsterRank } from './monsters.ts'
 import type { Difficulty } from './scenario-level.ts'
@@ -221,18 +222,38 @@ export function currentTurn(state: CombatState): CombatTurn | undefined {
   return order.find((t) => t.id === state.activeTurn) ?? order.find((t) => !state.acted.includes(t.id) && hasFighters(t))
 }
 
+/** Every hero is out: exhausted, or at 0. */
+const partyIsOut = (state: CombatState) => heroes(state).every((h) => h.exhausted || h.hp <= 0)
+const monstersLeft = (state: CombatState) => monsters(state).some((m) => !isDefeated(m))
+
 /**
- * Every hero is out (exhausted, or at 0), with no turn of theirs still to come this round, and monsters are left: the scenario
+ * Every hero is out, with no turn of theirs still to come this round, and monsters are left: the scenario
  * is lost (docs/regras.md, "Fim do cenário"). With no monster left the objective may have been met: the table decides.
  */
 function isLost(state: CombatState): boolean {
-  const party = heroes(state)
   return (
-    party.length > 0 &&
-    party.every((h) => h.exhausted || h.hp <= 0) &&
-    monsters(state).some((m) => !isDefeated(m)) &&
+    heroes(state).length > 0 &&
+    partyIsOut(state) &&
+    monstersLeft(state) &&
     !roundOrder(state).some((t) => t.kind === 'hero' && !state.acted.includes(t.id))
   )
+}
+
+/** The goal as the scenario book words it, and every room of the scenario, with the ones a boss starts in. */
+export interface ScenarioGoal {
+  text: string | undefined
+  rooms: readonly { id: string; boss: boolean }[]
+}
+
+/**
+ * Where a goal that only asks to defeat enemies stands once none is left in play: `met`, or `roomsLeft` when a closed room still
+ * counts. Undefined while an enemy stands, for any other goal, for one the table rewrote and with every hero out: the table decides.
+ */
+export function goalStanding(state: CombatState, goal: ScenarioGoal): 'met' | 'roomsLeft' | undefined {
+  const kind = state.objectiveNote ? undefined : killGoal(goal.text)
+  if (!kind || goal.rooms.length === 0 || monstersLeft(state) || partyIsOut(state)) return undefined
+  const counted = kind === 'all' ? goal.rooms : goal.rooms.filter((r) => r.boss)
+  return counted.every((r) => state.openedRooms.includes(r.id)) ? 'met' : 'roomsLeft'
 }
 
 /** Everyone whose initiative is still missing for the round. */
@@ -356,9 +377,10 @@ export function startTurns(state: CombatState): CombatState {
 /**
  * Ends the current turn: the defeated leave and the expiring conditions of whoever acted count down. After the last turn comes the
  * cleanup: elements wane, the round advances and initiatives are asked again. With every hero out it ends the scenario in defeat,
- * keeping the fight as it was, so that reopening goes back to this turn.
+ * and at the end of the round in which the `goal` was met, in victory. Both keep the fight as it was, so that reopening goes back
+ * to this turn. Without the `goal` only the round ends.
  */
-export function endTurn(state: CombatState): CombatState {
+export function endTurn(state: CombatState, goal?: ScenarioGoal): CombatState {
   if (state.phase !== 'turns') return state
   // None when the last one to act left in the middle of their turn: only the round is left to end.
   const turn = currentTurn(state)
@@ -373,9 +395,11 @@ export function endTurn(state: CombatState): CombatState {
     activeTurn: undefined,
     figures: state.figures.map((f) => (keys.includes(f.key) ? { ...f, conditions: endConditionTurn(f.conditions) } : f)),
   })
-  if (isLost(afterTurn)) return endScenario(turn ? { ...state, activeTurn: turn.id } : state, 'defeat')
+  const end = (outcome: 'victory' | 'defeat') => endScenario(turn ? { ...state, activeTurn: turn.id } : state, outcome)
+  if (isLost(afterTurn)) return end('defeat')
   const next = currentTurn(afterTurn)
-  return next ? { ...afterTurn, activeTurn: next.id } : endRound(afterTurn)
+  if (next) return { ...afterTurn, activeTurn: next.id }
+  return goal && goalStanding(afterTurn, goal) === 'met' ? end('victory') : endRound(afterTurn)
 }
 
 function endRound(state: CombatState): CombatState {
