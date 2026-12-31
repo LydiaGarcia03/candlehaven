@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addMonsters, addReveal, addSummon, changeHeroTally, changeHp, createCombat, damage, endScenario, endTurn, openRoom, setCondition, setElement, setExhausted, setHeroInitiative, setMonsterInitiative, startTurns } from './combat.ts'
+import { addMonsters, addReveal, addSummon, changeHeroTally, changeHp, createCombat, damage, endScenario, endTurn, openRoom, setCondition, setElement, setExhausted, setHeroInitiative, setMonsterInitiative, startTurns, summonMonster } from './combat.ts'
 import { happenings } from './happenings.ts'
 
 /** Made-up monster. */
@@ -40,6 +40,7 @@ describe('happenings', () => {
       { type: 'coins', who: bruto, amount: 1 },
     ])
     expect(happenings(fight, setExhausted(fight, 'hero-1', true))).toEqual([{ type: 'exhausted', who: bruto }])
+    expect(happenings(fight, summonMonster(fight, { ...goblin, rank: 'elite' }, 4))).toEqual([{ type: 'arrived', who: { kind: 'monster', monsterId: 'goblin', rank: 'elite', standee: 4 } }])
     expect(happenings(fight, addSummon(fight, 'hero-1', { name: 'Lobo', maxHp: 3 }))).toEqual([{ type: 'summoned', name: 'Lobo', by: 'Bruto' }])
   })
 

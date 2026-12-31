@@ -6,7 +6,7 @@ import { addCampaignReveal, createCampaign, createCharacter, updateCampaign, upd
 import { db } from '../../db/database.ts'
 import { startRun } from '../../db/runs.ts'
 import { getShare, markShareEnded, receive, startShare } from '../../db/sync-store.ts'
-import { addMonsters, createCombat, damage, endScenario, setHeroInitiative, setMonsterInitiative, startTurns, type CombatState } from '../../rules/combat.ts'
+import { addMonsters, createCombat, damage, endScenario, setHeroInitiative, setMonsterInitiative, startTurns, summonMonster, type CombatState } from '../../rules/combat.ts'
 import { encode, entityId } from '../../sync/wire.ts'
 
 vi.mock('../../sync/client.ts', async (original) => ({
@@ -92,7 +92,8 @@ describe('whoever only follows', () => {
     const { campaign, hero } = await followed()
     const run = await startRun(fight(hero), campaign)
     const row = (await db.runs.get(run))!
-    const state = damage(row.state, 'hero-1', 2)
+    const bones = { monsterId: 'living-bones', rank: 'normal' as const, adjustment: '', maxHp: 5, standees: 10 }
+    const state = summonMonster(damage(row.state, 'hero-1', 2), bones, 4)
     const data = encode('run', { ...row, state })!
     await receive(campaign, [{ id: entityId.run(run), type: 'run', data, deleted: false, acks: {}, at: new Date(2026, 0, 2, 16, 41).getTime(), by: 'ana' }])
 
@@ -101,6 +102,8 @@ describe('whoever only follows', () => {
     const happened = (await screen.findByText('Bruto sofreu 2 de dano', { exact: false })).closest('li')!
     expect(happened).toHaveTextContent('16:41')
     expect(await within(happened).findByText('Ana:')).toBeInTheDocument()
+    expect(screen.getByText('Entrou em jogo: Ossos Vivos 4', { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Ossos Vivos/ })).toHaveTextContent('Age na rodada 2')
     expect(screen.getByRole('navigation')).toBeInTheDocument()
     expect(changesOnScreen()).toEqual([])
 

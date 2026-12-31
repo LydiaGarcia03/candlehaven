@@ -1,4 +1,4 @@
-import type { BookData, GameAction, GameEvent, GameScenario, GameSection } from '../data/schema.ts'
+import type { BookData, GameAction, GameEvent, GameMonster, GameScenario, GameSection } from '../data/schema.ts'
 import type {
   AchievementView,
   BattleGoalView,
@@ -20,6 +20,7 @@ import type {
   Unlocked,
 } from './types.ts'
 import type { EventCondition, EventEffect } from '../rules/events.ts'
+import { summonedIds } from '../rules/monsters.ts'
 import { retirementOpeningId, tableOpenings, type Opening, type OpeningFacts, type OpeningTarget, type Retired } from '../rules/openings.ts'
 
 /**
@@ -153,6 +154,12 @@ export function createGate(data: BookData, discoveries: Discoveries) {
     for (const m of monsterIdsOf(scenario)) availableMonsters.add(m)
     for (const section of sectionsOf(id)) for (const m of monsterIdsOf(section)) availableMonsters.add(m)
   }
+  const abilityDeckOf = (m: GameMonster) => data.monsterDecks.find((d) => d.name === m.deckName)
+  // Whoever they summon comes with them, even when the scenario does not list it. The set grows as it is walked.
+  for (const id of availableMonsters) {
+    const m = data.monsters.find((x) => x.name === id)
+    for (const summoned of m ? summonedIds({ ...m, abilityDeck: abilityDeckOf(m) }) : []) availableMonsters.add(summoned)
+  }
 
   // -------------------------------------------------------------- views
   const sectionView = (s: GameSection): SectionView => ({
@@ -196,7 +203,7 @@ export function createGate(data: BookData, discoveries: Discoveries) {
     return {
       ...m,
       label: label(`data.monster.${m.name}`, m.name),
-      abilityDeck: data.monsterDecks.find((d) => d.name === m.deckName),
+      abilityDeck: abilityDeckOf(m),
       texts: cardTexts((m.stats ?? []).flatMap((s) => s.actions ?? [])),
     }
   }

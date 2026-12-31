@@ -142,7 +142,11 @@ se as duas forem adicionais, siga comprando e some tudo. Com desvantagem, ignore
   carta, foca como corpo a corpo. Figura Invisível conta como obstáculo.
 - Movimento: o mínimo para atacar o foco e o máximo de outros alvos. À distância, perder a Desvantagem vem antes de atingir mais alvos.
 - Armadilha e terreno perigoso são obstáculos, a não ser que sejam o único caminho.
-- Curam a si ou ao aliado que perdeu mais vida. Monstro invocado não age na rodada em que entra nem deixa moeda.
+- Curam a si ou ao aliado que perdeu mais vida.
+- Monstro invocado (pág. 31) entra vizinho a quem o invocou, o mais perto possível de um inimigo, e se comporta como os outros do tipo. Não age na
+  rodada em que entra nem deixa moeda. Sem hexágono livre ou sem miniatura, a invocação falha. Carta de monstro comum invoca um; chefe pode invocar dois.
+- Monstro trazido por regra do cenário (pág. 34) não é invocado: já age na rodada em que aparece, como numa sala recém-aberta. Se aparecer no fim da
+  rodada, age na seguinte. Também não deixa moeda.
 - Só saqueiam moedas, e só com a ação; elas se perdem. Bônus da carta valem do turno do monstro até o fim da rodada.
 - Opções iguais: os jogadores decidem. Chefe não é normal nem elite.
 
@@ -158,7 +162,7 @@ Quando o objetivo só pede para matar inimigos e não sobra nenhum em jogo, o ap
   isso com todas as letras: é dedução nossa, porque outros objetivos falam em "inimigos revelados".
 - "Matem o chefe e todos os inimigos revelados": porta fechada não segura a vitória, mas a sala do chefe precisa ter sido aberta.
 - Baú fechado não segura a vitória, a não ser que o objetivo peça. Objetivo que pede mais alguma coisa, que a mesa mudou ou que falta no app:
-  quem decide é a mesa. Monstro invocado por outro monstro fica só na mesa: por isso dá para encerrar só a rodada.
+  quem decide é a mesa. Monstro trazido por regra do cenário fica só na mesa: por isso dá para encerrar só a rodada.
 XP e ouro obtidos ficam, mesmo na derrota. XP bônus, recompensas e marcas de objetivo de batalha,
 só na vitória. Moedas não coletadas são perdidas.
 - Herói exausto também recebe tudo se o grupo vencer: XP, ouro, recompensas e objetivo de batalha (pesquisado: Dized).

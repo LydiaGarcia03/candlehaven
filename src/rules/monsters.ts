@@ -90,6 +90,46 @@ export function roomSpawns(monsters: readonly RoomMonsterSource[] | undefined, c
   })
 }
 
+/** What can summon in a monster's data: its ability cards and, for a boss, its special actions. */
+export interface SummonerSource {
+  baseStat?: { special?: unknown } | undefined
+  abilityDeck?: { abilities: readonly { actions: readonly GameAction[] }[] } | undefined
+}
+
+/** A monster entry of a summon action. `health` "H": the health the summoner has at that moment. */
+type SummonedSource = RoomMonsterSource & { health?: number | string }
+
+function summonedEntries({ baseStat, abilityDeck }: SummonerSource): SummonedSource[] {
+  const inActions = (actions: readonly GameAction[]): SummonedSource[] =>
+    actions.flatMap((a) => [
+      ...(a.type === 'summon' && Array.isArray(a.valueObject) ? (a.valueObject as { monster?: SummonedSource }[]).flatMap((v) => (v.monster ? [v.monster] : [])) : []),
+      ...inActions(a.subActions ?? []),
+    ])
+  const special = Array.isArray(baseStat?.special) ? (baseStat.special as GameAction[][]) : []
+  return [...special, ...(abilityDeck?.abilities ?? []).map((card) => card.actions)].flatMap(inActions)
+}
+
+/** The IDs of every monster this one can summon, for any number of characters. */
+export const summonedIds = (summoner: SummonerSource): string[] => [...new Set(summonedEntries(summoner).map((m) => m.name.split(':')[0] ?? ''))]
+
+export interface MonsterSummon {
+  monsterId: string
+  /** Normal or elite, as the card says. The table can choose the other. */
+  rank: MonsterRank
+  /** It enters with the health its summoner has at that moment, up to its own maximum. */
+  sharesHealth: boolean
+}
+
+/** What a monster can summon with this many characters, once per type. Empty for the ones that do not summon. */
+export function monsterSummons(summoner: SummonerSource, characterCount: number): MonsterSummon[] {
+  const found = new Map<string, MonsterSummon>()
+  for (const entry of summonedEntries(summoner)) {
+    const [spawn] = roomSpawns([entry], characterCount)
+    if (spawn && !found.has(spawn.monsterId)) found.set(spawn.monsterId, { monsterId: spawn.monsterId, rank: spawn.rank, sharesHealth: entry.health === 'H' })
+  }
+  return [...found.values()]
+}
+
 /**
  * Standee numbers for new monsters of one type: the lowest numbers not in use, up to the number of standees
  * in the box (`count`). Returns fewer numbers than asked when the standees run out. The table can change

@@ -147,6 +147,19 @@ describe('with fake timers', () => {
       expect(screen.getByRole('group', { name: /Veneno, Ferimento, Atordoar, Confundir, Maldição, Desarmar$/ })).toBeInTheDocument()
     })
 
+    it('says that a summoned one does not act yet, next to its conditions, and that it drops no coin', () => {
+      const { rerender } = render(foe({ summoned: 'now' }))
+      expect(screen.getByRole('group', { name: 'Elite 2, 7 de vida, não age nesta rodada' })).toBeInTheDocument()
+      expect(screen.getByText('Não age ainda')).toBeInTheDocument()
+      rerender(foe({ summoned: 'now', conditions: ['poison', 'wound', 'stun'] }))
+      expect(screen.getByText(/^Não age/)).toHaveTextContent('Não age+2')
+      rerender(foe({ summoned: 'before', hp: 0 }))
+      expect(screen.getByRole('group', { name: 'Elite 2, derrotado, sem moeda' })).toBeInTheDocument()
+      expect(screen.getByText('Sem moeda')).toBeInTheDocument()
+      rerender(foe({ summoned: 'before' }))
+      expect(screen.getByRole('group', { name: 'Elite 2, 7 de vida' })).toBeInTheDocument()
+    })
+
     it('lifting the finger after a hold does not click what opened under it', () => {
       const under = vi.fn()
       render(
@@ -296,6 +309,14 @@ describe('Segmented', () => {
     expect(onChange).toHaveBeenCalledWith('large')
     fireEvent.click(screen.getByRole('radio', { name: 'Menor' }))
     expect(onChange).toHaveBeenLastCalledWith('small')
+  })
+
+  it('the arrows jump over what cannot be chosen', () => {
+    const onChange = vi.fn()
+    render(<Segmented label="Miniatura" value="1" onChange={onChange} options={['1', '2', '3'].map((value) => ({ value, label: value, disabled: value === '2' }))} />)
+    expect(screen.getByRole('radio', { name: '2' })).toBeDisabled()
+    fireEvent.keyDown(screen.getByRole('radio', { name: '1' }), { key: 'ArrowRight' })
+    expect(onChange).toHaveBeenLastCalledWith('3')
   })
 })
 

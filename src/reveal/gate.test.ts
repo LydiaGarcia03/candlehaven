@@ -146,6 +146,17 @@ describe('monster and boss', () => {
     expect(content(gateWith().monster('goblin')).abilityDeck?.abilities).toHaveLength(1)
   })
 
+  it('come with whoever they summon, even off the list of the scenario, and only then', () => {
+    const data = fakeData()
+    const summon = (name: string) => [{ initiative: 40, actions: [{ type: 'summon', value: 'monsterStandee', valueObject: [{ monster: { name, type: 'normal' } }] }] }]
+    data.monsterDecks[1]!.abilities = summon('wraith')
+    data.monsterDecks[2]!.abilities = summon('imp')
+    expect(createGate(data, NO_DISCOVERIES).listMonsters().map((m) => m.id)).toEqual(['goblin'])
+    const gate = createGate(data, { ...NO_DISCOVERIES, completedScenarios: ['1'] })
+    expect(gate.listMonsters().map((m) => m.id)).toEqual(['goblin', 'troll', 'wraith', 'imp'])
+    expect(content(gate.scenario('2')).monsters).toEqual(['troll'])
+  })
+
   it('include those that spawn by a rule or wait in a section', () => {
     const gate = gateWith({ reveals: [{ kind: 'scenario', id: '3' }] })
     expect(gate.listMonsters().map((m) => m.id).sort()).toEqual(['goblin', 'imp', 'wraith'])

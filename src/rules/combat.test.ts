@@ -25,6 +25,8 @@ import {
   setMonsterInitiative,
   setObjectiveNote,
   startTurns,
+  summonMonster,
+  waitsForNextRound,
   type CombatState,
 } from './combat.ts'
 
@@ -175,6 +177,60 @@ describe('a fight', () => {
     state = setCondition(state, summon.key, 'muddle', true)
     state = endTurn(state)
     expect(state.figures.find((f) => f.key === summon.key)?.conditions.map((c) => c.id)).toEqual(['muddle'])
+  })
+
+  describe('a monster summoned by another', () => {
+    const rat = { monsterId: 'rat', rank: 'normal' as const, adjustment: '', maxHp: 4, standees: 6 }
+    const imp = { ...rat, monsterId: 'imp', maxHp: 5 }
+    // Order: hero-1 (18), imp (30), hero-2 (42).
+    const impTurn = () => endTurn(startTurns(withInitiatives(fight())))
+    const turnsLeft = (from: CombatState) => {
+      const turns: string[] = []
+      let state = from
+      for (; state.phase === 'turns'; state = endTurn(state)) turns.push(currentTurn(state)!.id)
+      return { turns, state }
+    }
+
+    it('enters with the standee drawn; a new type waits for the next round, and then has its own turn', () => {
+      const state = summonMonster(impTurn(), rat, 3)
+      expect(monsters(state).at(-1)).toMatchObject({ key: 'rat#3', standee: 3, hp: 4, summonedRound: 1 })
+      const rats = roundOrder(state).find((t) => t.id === 'rat')!
+      expect(waitsForNextRound(state, rats)).toBe(true)
+      const round = turnsLeft(state)
+      expect(round.turns).toEqual(['imp', 'hero-2'])
+      expect(missingInitiatives(round.state)).toContain('rat')
+      const next = startTurns(setMonsterInitiative(withInitiatives(round.state), 'rat', 50))
+      expect(waitsForNextRound(next, roundOrder(next).find((t) => t.id === 'rat')!)).toBe(false)
+      expect(turnsLeft(next).turns).toEqual(['hero-1', 'imp', 'hero-2', 'rat'])
+    })
+
+    it('of a type in play waits alone: the others act, and its conditions do not count down', () => {
+      let state = summonMonster(startTurns(withInitiatives(fight())), imp, 3)
+      state = setCondition(setCondition(endTurn(state), 'imp#3', 'muddle', true), 'imp#2', 'muddle', true)
+      state = endTurn(state)
+      const left = (key: string) => state.figures.find((f) => f.key === key)?.conditions.map((c) => c.turnEndsLeft)
+      expect([left('imp#2'), left('imp#3')]).toEqual([[1], [1]])
+      // With only the new one left, the turn of the type does not come.
+      let alone = summonMonster(startTurns(withInitiatives(fight())), imp, 3)
+      for (const key of ['imp#1', 'imp#2']) alone = damage(alone, key, 99)
+      expect(turnsLeft(alone).turns).toEqual(['hero-1', 'hero-2'])
+    })
+
+    it('does not enter twice with the same standee, takes the one of a defeated monster and may enter hurt', () => {
+      const state = impTurn()
+      expect(summonMonster(state, imp, 2)).toBe(state)
+      const taken = summonMonster(damage(state, 'imp#2', 99), imp, 2, 3)
+      expect(monsters(taken).filter((m) => m.standee === 2)).toMatchObject([{ hp: 3, maxHp: 5, summonedRound: 1 }])
+      expect(monsters(summonMonster(state, imp, 3, 40)).at(-1)).toMatchObject({ hp: 5 })
+    })
+
+    it('holds back the victory', () => {
+      const goal = { text: 'Matem todos os inimigos', rooms: [{ id: '1:1', boss: false }] }
+      let state = summonMonster(startTurns(withInitiatives(fight())), rat, 1)
+      for (const key of ['imp#1', 'imp#2']) state = damage(state, key, 99)
+      expect(goalStanding(state, goal)).toBeUndefined()
+      expect(goalStanding(damage(state, 'rat#1', 99), goal)).toBe('met')
+    })
   })
 
   it('two summons never share a key, not even from two phones at once', () => {

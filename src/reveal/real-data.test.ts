@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { killGoal } from '../rules/goal.ts'
+import { monsterStats, monsterSummons, summonedIds } from '../rules/monsters.ts'
 import { roomAccess } from '../rules/rooms.ts'
 import { loadGameData, NO_DISCOVERIES, openGate, type Revealed } from './index.ts'
 
@@ -67,6 +68,17 @@ describe('real data, new campaign', async () => {
     const ids = (kind: string) => data.scenarios.filter((s) => killGoal(data.goals[s.id]) === kind)
     expect(ids('all')).toHaveLength(18)
     expect(ids('revealed').map((s) => s.rooms?.filter((r) => r.monster?.some((m) => m.type === 'boss')).length)).toEqual([1])
+  })
+
+  it('17 monsters summon others, always with a card, a number of standees and a health the app knows', () => {
+    const summoners = data.monsters.map((m) => ({ ...m, abilityDeck: data.monsterDecks.find((d) => d.name === m.deckName) })).filter((m) => summonedIds(m).length > 0)
+    expect(summoners).toHaveLength(17)
+    expect(summoners.filter((m) => [2, 3, 4].some((n) => monsterSummons(m, n).length === 0))).toHaveLength(0)
+    const summoned = [...new Set(summoners.flatMap(summonedIds))].map((id) => data.monsters.find((m) => m.name === id))
+    const playable = summoned.filter(
+      (m) => m?.count !== undefined && [0, 1, 2, 3, 4, 5, 6, 7].every((level) => (['normal', 'elite'] as const).every((rank) => monsterStats(m, level, rank, { C: 2, L: level })?.health !== undefined)),
+    )
+    expect(playable).toHaveLength(summoned.length)
   })
 
   it('keeps the sections of the solo scenarios, which are another book, out of the campaign', () => {

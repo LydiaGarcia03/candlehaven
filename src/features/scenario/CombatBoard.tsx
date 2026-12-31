@@ -9,10 +9,12 @@ import {
   goalStanding,
   hasFighters,
   isDefeated,
+  justArrived,
   roundOrder,
   setElement,
   setExhausted,
   setMonsterInitiative,
+  waitsForNextRound,
   type CombatTurn,
   type Figure,
   type HeroFigure,
@@ -46,19 +48,23 @@ import { OUTCOME_WORD } from './useEndAgreement.ts'
 
 type Open = { kind: 'figure'; key: string } | { kind: 'character'; key: string } | { kind: 'attack'; key: string } | { kind: 'condition'; key: string; condition: ConditionId } | { kind: 'tally'; key: string; field: 'xp' | 'coins' }
 
+/** A monster (`key`) that one of the type `by` summoned. */
+type Arrival = { by: string; key: string }
+
 /** The fight: the turn in the candle-colored block, the others in order, elements and "Encerrar turno". */
 export function CombatBoard() {
   const { state, act, gate, monsterContext } = useCombat()
   const [open, setOpen] = useState<Open>()
   const [rule, setRule] = useState<ConditionId>()
   const [lastAttack, setLastAttack] = useState<LastAttack>()
+  const [arrivals, setArrivals] = useState<Arrival[]>([])
   useKeepScreenOn(true)
 
   const order = roundOrder(state)
   const turn = currentTurn(state)
   const waiting = order.filter((t) => t.id !== turn?.id && !state.acted.includes(t.id))
   const done = order.filter((t) => t.id !== turn?.id && state.acted.includes(t.id))
-  const lastTurn = !waiting.some(hasFighters)
+  const lastTurn = !waiting.some((t) => hasFighters(state, t))
   const goal = scenarioGoal(gate, state.scenarioId, monsterContext.characterCount)
   const outcome = endTurn(state, goal).outcome
   const turnName = turn ? (turn.kind === 'hero' ? turn.hero.name : monsterLabel(gate, turn.id)) : ''
@@ -94,7 +100,7 @@ export function CombatBoard() {
           <Button main tone="ink" onClick={() => passTurn(goal)}>
             {outcome ? `Encerrar com ${OUTCOME_WORD[outcome]}` : lastTurn ? 'Encerrar rodada' : `Encerrar turno de ${turnName}`}
           </Button>
-          {/* Monsters summoned by monsters are only on the table: the app cannot tell they are still there. */}
+          {/* A monster brought by a rule of the scenario, or summoned and not told to the app, is only on the table. */}
           {outcome === 'victory' && (
             <Button variant="text" onClick={() => passTurn()}>
               Ainda há monstro: encerrar só a rodada
@@ -103,12 +109,12 @@ export function CombatBoard() {
         </>
       }
     >
-      {turn && <TurnBlock turn={turn} current onOpen={setOpen} />}
+      {turn && <TurnBlock turn={turn} current arrivals={arrivals} onOpen={setOpen} />}
       {waiting.map((t) => (
-        <TurnBlock key={t.id} turn={t} onOpen={setOpen} />
+        <TurnBlock key={t.id} turn={t} arrivals={arrivals} onOpen={setOpen} />
       ))}
       {done.map((t) => (
-        <TurnBlock key={t.id} turn={t} acted onOpen={setOpen} />
+        <TurnBlock key={t.id} turn={t} acted arrivals={arrivals} onOpen={setOpen} />
       ))}
 
       {open?.kind === 'figure' && figure && (
@@ -118,6 +124,7 @@ export function CombatBoard() {
           // The block of the hero whose turn it is has this button already.
           onCharacter={turn?.kind === 'hero' && turn.hero.key === figure.key ? undefined : () => setOpen({ kind: 'character', key: figure.key })}
           onAttack={() => setOpen({ kind: 'attack', key: figure.key })}
+          onSummoned={(key) => figure.kind === 'monster' && setArrivals((list) => [...list.filter((a) => a.key !== key), { by: figure.monsterId, key }])}
         />
       )}
       {open?.kind === 'character' && hero && <HeroSheet hero={hero} onClose={() => setOpen(undefined)} />}
@@ -153,7 +160,7 @@ export function CombatBoard() {
   )
 }
 
-function TurnBlock({ turn, current = false, acted = false, onOpen }: { turn: CombatTurn; current?: boolean; acted?: boolean; onOpen: (open: Open) => void }) {
+function TurnBlock({ turn, current = false, acted = false, arrivals, onOpen }: { turn: CombatTurn; current?: boolean; acted?: boolean; arrivals: Arrival[]; onOpen: (open: Open) => void }) {
   // A hero whose turn it is not fits in one line: name, initiative and health.
   const row = turn.kind === 'hero' && !current
   const className = `flex flex-col ${row ? 'gap-2' : 'gap-3'} ${acted ? 'opacity-60' : ''}`
@@ -171,7 +178,7 @@ function TurnBlock({ turn, current = false, acted = false, onOpen }: { turn: Com
           )}
         </>
       ) : (
-        <MonsterBlock turn={turn} current={current} onOpen={onOpen} />
+        <MonsterBlock turn={turn} current={current} arrivals={arrivals.filter((a) => a.by === turn.id)} onOpen={onOpen} />
       )}
       {current && <WoundReminders figures={turn.kind === 'hero' ? [turn.hero, ...turn.summons] : turn.standees} />}
     </>
@@ -187,16 +194,12 @@ function TurnBlock({ turn, current = false, acted = false, onOpen }: { turn: Com
   )
 }
 
-function BlockTitle({ name, initiative, current, onMore }: { name: string; initiative: number | string; current: boolean; onMore?: () => void }) {
+function BlockTitle({ name, when, current }: { name: string; when: string; current: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-2">
-      <h2 className={`min-w-0 flex-1 font-display break-words ${current ? 'text-hero-name font-bold' : 'text-name font-medium'}`}>{name}</h2>
-      <span className={`shrink-0 text-strong font-bold ${current ? '' : 'text-accent'}`}>Iniciativa {initiative}</span>
-      {onMore && (
-        <IconButton tone={current ? 'onHero' : 'ground'} aria-label={`Mais de ${name}`} onClick={onMore}>
-          <MoreIcon />
-        </IconButton>
-      )}
+    // With the largest text the initiative goes below the name instead of breaking its words.
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <h2 className={`min-w-min flex-1 font-display break-words ${current ? 'text-hero-name font-bold' : 'text-name font-medium'}`}>{name}</h2>
+      <span className={`shrink-0 text-strong font-bold ${current ? '' : 'text-accent'}`}>{when}</span>
     </div>
   )
 }
@@ -307,13 +310,15 @@ function SummonRow({ summon, current, onOpen }: { summon: SummonFigure; current:
   )
 }
 
-function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { kind: 'monster' }>; current: boolean; onOpen: (open: Open) => void }) {
+function MonsterBlock({ turn, current, arrivals, onOpen }: { turn: Extract<CombatTurn, { kind: 'monster' }>; current: boolean; arrivals: Arrival[]; onOpen: (open: Open) => void }) {
   const { act, gate, monsterContext, state } = useCombat()
   const tapHp = useTapHp()
   const [asking, setAsking] = useState(false)
   const name = monsterLabel(gate, turn.id)
-  const missing = state.monsterGroups[turn.id]?.initiative === undefined
+  const waits = waitsForNextRound(state, turn)
+  const missing = !waits && state.monsterGroups[turn.id]?.initiative === undefined
   const stats = groupStats(gate, turn.standees, monsterContext)
+  const arrived = state.figures.filter((f) => justArrived(state, f) && arrivals.some((a) => a.key === f.key))
   return (
     <>
       {missing ? (
@@ -324,7 +329,7 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
           </Button>
         </div>
       ) : (
-        <BlockTitle name={name} initiative={turn.initiative} current={current} />
+        <BlockTitle name={name} when={waits ? `Age na rodada ${state.round + 1}` : `Iniciativa ${turn.initiative}`} current={current} />
       )}
       {asking && (
         <NumberPad
@@ -358,11 +363,16 @@ function MonsterBlock({ turn, current, onOpen }: { turn: Extract<CombatTurn, { k
             hp={m.hp}
             maxHp={m.maxHp}
             conditions={m.conditions.map((c) => c.id)}
+            summoned={justArrived(state, m) ? 'now' : m.summonedRound !== undefined ? 'before' : undefined}
             onChange={(delta) => tapHp(m, delta)}
             onOpen={() => onOpen({ kind: 'figure', key: m.key })}
           />
         ))}
       </div>
+      {/* Its own block may be out of sight, further down the list. */}
+      <p role="status" className="text-support font-bold empty:hidden">
+        {arrived.length > 0 && `Entrou em jogo: ${arrived.map((f) => figureName(gate, f)).join('; ')}`}
+      </p>
       {state.round === 1 && <p className={`text-small ${current ? '' : 'text-ink-soft'}`}>Segure − ou + para repetir. Toque no meio para o menu, com condições.</p>}
     </>
   )
@@ -392,7 +402,7 @@ function TallyChip({ hero, field, current, onOpen }: { hero: HeroFigure; field: 
 function WoundReminders({ figures }: { figures: Figure[] }) {
   const { act, state, gate } = useCombat()
   const [applied, setApplied] = useState<string[]>([])
-  const wounded = figures.filter((f) => !isDefeated(f) && f.conditions.some((c) => c.id === 'wound') && !applied.includes(`${state.round}:${f.key}`))
+  const wounded = figures.filter((f) => !isDefeated(f) && !justArrived(state, f) && f.conditions.some((c) => c.id === 'wound') && !applied.includes(`${state.round}:${f.key}`))
   return wounded.map((f) => (
     <div key={f.key} className="flex items-center justify-between gap-3 rounded-base bg-ground p-3 text-ink">
       <p className="text-support">

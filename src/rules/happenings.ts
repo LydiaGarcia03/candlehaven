@@ -18,6 +18,7 @@ export type Happening =
   | { type: 'defeated' | 'exhausted'; who: Who }
   | { type: 'condition'; who: Who; condition: ConditionId }
   | { type: 'summoned'; name: string; by: string }
+  | { type: 'arrived'; who: Who }
   | { type: 'element'; element: ElementId }
   | { type: 'ended'; outcome: 'victory' | 'defeat' }
 
@@ -35,6 +36,8 @@ export function happenings(before: CombatState | undefined, after: CombatState):
     const old = was.get(key)
     if (!old) {
       if (f.kind === 'summon') list.push({ type: 'summoned', name: f.name, by: heroes(after).find((h) => h.key === f.summonerKey)?.name ?? '' })
+      // The monsters of a room are told by its door.
+      if (f.kind === 'monster' && f.summonedRound !== undefined) list.push({ type: 'arrived', who: whoIs(f) })
       continue
     }
     const who = whoIs(f)

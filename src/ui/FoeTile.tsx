@@ -10,6 +10,8 @@ export interface FoeTileProps {
   maxHp: number
   /** Active conditions, small, in a line at the bottom. */
   conditions?: readonly ConditionId[]
+  /** Summoned by another monster: `now`, in this round, when it does not act yet. It never drops a coin. */
+  summoned?: 'now' | 'before'
   /** − or +. Holding repeats it. */
   onChange: (delta: -1 | 1) => void
   /** The middle: open the menu with conditions, exact damage and full stats. */
@@ -17,24 +19,28 @@ export interface FoeTileProps {
 }
 
 const KINDS = { normal: 'Normal', elite: 'Elite', boss: 'Chefe' } as const
-/** As many symbols as fit in the line on a 360 px screen. */
+/** As many symbols as fit in the line on a 360 px screen, alone and next to "Não age". */
 const MAX_SYMBOLS = 5
+const MAX_BESIDE_TEXT = 2
 
 /**
  * A monster standee, two per row: − down the whole left side, + down the whole right side, the menu in the middle.
  * Every tile has the same size, with conditions or without. Elite or normal is written, never shown by color alone.
  * At 0 it stays, faded, until the turn ends.
  */
-export function FoeTile({ number, rank, hp, maxHp, conditions = [], onChange, onOpen }: FoeTileProps) {
+export function FoeTile({ number, rank, hp, maxHp, conditions = [], summoned, onChange, onOpen }: FoeTileProps) {
   const name = `${KINDS[rank]} ${number}`
   const defeated = hp <= 0
   const active = defeated ? [] : conditions
-  const symbols = active.length > MAX_SYMBOLS ? active.slice(0, MAX_SYMBOLS - 1) : active
+  const waits = summoned === 'now' && !defeated
+  const room = waits ? MAX_BESIDE_TEXT : MAX_SYMBOLS
+  const symbols = active.length > room ? active.slice(0, room - 1) : active
+  const state = defeated ? `derrotado${summoned ? ', sem moeda' : ''}` : `${hp} de vida${waits ? ', não age nesta rodada' : ''}`
   const open = usePress({ onPress: onOpen, onHold: onOpen })
   return (
     <div
       role="group"
-      aria-label={[name, defeated ? 'derrotado' : `${hp} de vida`, ...active.map((id) => CONDITION_LABELS[id])].join(', ')}
+      aria-label={[name, state, ...active.map((id) => CONDITION_LABELS[id])].join(', ')}
       className={`relative grid grid-cols-[48px_1fr_48px] rounded-base text-on-accent ${rank === 'normal' ? 'bg-ink' : 'bg-elite'} ${defeated ? 'opacity-60' : ''}`}
     >
       <Side side="left" label={`Tirar 1 de vida de ${name}`} idle={defeated} onPress={() => onChange(-1)} />
@@ -47,7 +53,8 @@ export function FoeTile({ number, rank, hp, maxHp, conditions = [], onChange, on
           {hp}
         </span>
         <span className="mt-1 flex h-[22px] items-center gap-[3px] text-small font-bold">
-          {defeated && 'Derrotado'}
+          {defeated && (summoned ? 'Sem moeda' : 'Derrotado')}
+          {waits && (active.length > 0 ? 'Não age' : 'Não age ainda')}
           {symbols.map((id) => (
             <ConditionIcon key={id} id={id} size="tile" />
           ))}

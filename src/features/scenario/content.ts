@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { campaignDiscoveries } from '../../db/campaigns.ts'
 import { openGate, type Discoveries, type Gate, type RevealKind, type RevealRef, type ScenarioView } from '../../reveal/index.ts'
 import { isDefeated, type CombatState, type Figure, type MonsterFigure, type NewMonster, type ScenarioGoal } from '../../rules/combat.ts'
-import { monsterStats, roomSpawns, type MonsterRank, type MonsterStats } from '../../rules/monsters.ts'
+import { monsterStats, monsterSummons, roomSpawns, type MonsterRank, type MonsterStats, type MonsterSummon } from '../../rules/monsters.ts'
 import { levelEffects } from '../../rules/scenario-level.ts'
 import { CONDITION_LABELS, MONSTER_EFFECT_LABELS, TERM_LABELS, type ConditionId } from '../../content/glossary.ts'
 import type { GameAction } from '../../data/schema.ts'
@@ -137,6 +137,18 @@ export function statsFor(gate: Gate, monsterId: string, rank: MonsterRank, ctx: 
   return stats && { ...stats, flying: m.content.flying === true, texts: m.content.texts }
 }
 
+/** The standees the box has of this monster. */
+export function standeesInBox(gate: Gate, monsterId: string): number {
+  const m = gate.monster(monsterId)
+  return m.locked ? 10 : (m.content.count ?? 10)
+}
+
+/** What this monster can summon, the most likely first. Empty for most of them. */
+export function summonsBy(gate: Gate, monsterId: string, ctx: MonsterContext): MonsterSummon[] {
+  const m = gate.monster(monsterId)
+  return m.locked ? [] : monsterSummons(m.content, ctx.characterCount)
+}
+
 /** A monster whose health formula the app does not understand: the table enters it. */
 export interface UnknownHealth {
   monsterId: string
@@ -155,7 +167,6 @@ export function roomMonsters(
   const monsters: NewMonster[] = []
   const unknown: UnknownHealth[] = []
   for (const spawn of room.spawns) {
-    const gm = gate.monster(spawn.monsterId)
     const stats = statsFor(gate, spawn.monsterId, spawn.rank, ctx)
     const key = `${spawn.monsterId}:${spawn.rank}`
     const hp = stats?.health ?? enteredHealth[key]
@@ -170,7 +181,7 @@ export function roomMonsters(
       rank: spawn.rank,
       adjustment: spawn.adjustment,
       maxHp: hp,
-      standees: gm.locked ? 10 : (gm.content.count ?? 10),
+      standees: standeesInBox(gate, spawn.monsterId),
     })
   }
   return { monsters, unknown }

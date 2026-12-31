@@ -8,7 +8,7 @@ import { applyCondition, endTurn as endConditionTurn, heal, removeCondition, typ
 import { INERT_BOARD, waneAll, type ElementBoard, type ElementId, type ElementState } from './elements.ts'
 import { killGoal } from './goal.ts'
 import { LONG_REST_INITIATIVE, standeeOrder, turnOrder, type HeroTurn, type MonsterTurn } from './initiative.ts'
-import type { MonsterRank } from './monsters.ts'
+import { nextStandees, type MonsterRank } from './monsters.ts'
 import type { Difficulty } from './scenario-level.ts'
 
 /**
@@ -55,6 +55,8 @@ export interface MonsterFigure extends FigureBase {
   standee: number
   /** Adjustment from the scenario book, e.g. "+1". */
   adjustment: string
+  /** The round another monster summoned it: it does not act in that round, nor drops a coin. Absent for the ones of a room. */
+  summonedRound?: number
 }
 
 export interface SummonFigure extends FigureBase {
@@ -183,8 +185,12 @@ export const monsters = (state: CombatState) => state.figures.filter((f): f is M
 /** A monster at 0 stays on the screen, out of the fight, until the turn ends: the others do not move under the finger. */
 export const isDefeated = (f: Figure) => f.kind === 'monster' && f.hp <= 0
 const withoutDefeated = (state: CombatState): CombatState => (state.figures.some(isDefeated) ? { ...state, figures: state.figures.filter((f) => !isDefeated(f)) } : state)
+/** Summoned in this round, by a hero or by a monster: it only acts from the next one on. */
+export const justArrived = (state: CombatState, f: Figure) => f.kind !== 'hero' && f.summonedRound === state.round
 /** Whether there is still someone to act in this turn. */
-export const hasFighters = (turn: CombatTurn) => turn.kind === 'hero' || turn.standees.some((m) => !isDefeated(m))
+export const hasFighters = (state: CombatState, turn: CombatTurn) => turn.kind === 'hero' || turn.standees.some((m) => !isDefeated(m) && !justArrived(state, m))
+/** Everyone left of this type was summoned in this round: it has no turn until the next one. */
+export const waitsForNextRound = (state: CombatState, turn: CombatTurn) => !hasFighters(state, turn) && turn.kind === 'monster' && turn.standees.some((m) => !isDefeated(m))
 export const summonsOf = (state: CombatState, heroKey: string) =>
   state.figures.filter((f): f is SummonFigure => f.kind === 'summon' && f.summonerKey === heroKey)
 
@@ -219,7 +225,7 @@ export function roundOrder(state: CombatState): CombatTurn[] {
 export function currentTurn(state: CombatState): CombatTurn | undefined {
   if (state.phase !== 'turns') return undefined
   const order = roundOrder(state)
-  return order.find((t) => t.id === state.activeTurn) ?? order.find((t) => !state.acted.includes(t.id) && hasFighters(t))
+  return order.find((t) => t.id === state.activeTurn) ?? order.find((t) => !state.acted.includes(t.id) && hasFighters(state, t))
 }
 
 /** Every hero is out: exhausted, or at 0. */
@@ -267,12 +273,14 @@ export function missingInitiatives(state: CombatState): string[] {
   return [...missingHeroes, ...missingMonsters]
 }
 
+/** The figures that act in a turn: not the ones summoned in this round. */
+const actingKeys = (state: CombatState, turn: CombatTurn): string[] =>
+  (turn.kind === 'hero' ? [turn.hero, ...turn.summons] : turn.standees).filter((f) => !justArrived(state, f)).map((f) => f.key)
+
 /** Whether a figure is acting right now: conditions applied now last through its next turn too. */
 function isActing(state: CombatState, key: string): boolean {
   const turn = currentTurn(state)
-  if (!turn) return false
-  if (turn.kind === 'hero') return turn.hero.key === key || turn.summons.some((s) => s.key === key)
-  return turn.standees.some((m) => m.key === key)
+  return turn !== undefined && actingKeys(state, turn).includes(key)
 }
 
 // ------------------------------------------------------------------ changes
@@ -384,11 +392,7 @@ export function endTurn(state: CombatState, goal?: ScenarioGoal): CombatState {
   if (state.phase !== 'turns') return state
   // None when the last one to act left in the middle of their turn: only the round is left to end.
   const turn = currentTurn(state)
-  const keys = !turn
-    ? []
-    : turn.kind === 'hero'
-      ? [turn.hero.key, ...turn.summons.filter((s) => s.summonedRound < state.round).map((s) => s.key)]
-      : turn.standees.map((m) => m.key)
+  const keys = turn ? actingKeys(state, turn) : []
   const afterTurn: CombatState = withoutDefeated({
     ...state,
     acted: turn ? [...state.acted, turn.id] : state.acted,
@@ -432,26 +436,45 @@ export function addMonsters(state: CombatState, newMonsters: readonly NewMonster
   // The standees of the defeated are free again.
   let next = withoutDefeated(state)
   for (const m of newMonsters) {
-    const inUse = monsters(next).filter((x) => x.monsterId === m.monsterId).map((x) => x.standee)
-    const free = Array.from({ length: m.standees }, (_, i) => i + 1).find((n) => !inUse.includes(n))
-    if (free === undefined) continue
-    const figure: MonsterFigure = {
-      kind: 'monster',
-      key: `${m.monsterId}#${free}`,
-      monsterId: m.monsterId,
-      rank: m.rank,
-      standee: free,
-      adjustment: m.adjustment,
-      hp: m.maxHp,
-      maxHp: m.maxHp,
-      conditions: [],
-    }
-    const groups = next.monsterGroups[m.monsterId]
-      ? next.monsterGroups
-      : { ...next.monsterGroups, [m.monsterId]: { tieBreak: Object.keys(next.monsterGroups).length } }
-    next = { ...next, figures: [...next.figures, figure], monsterGroups: groups }
+    const [free] = nextStandees(standeesInUse(next, m.monsterId), 1, m.standees)
+    if (free !== undefined) next = placeMonster(next, m, free)
   }
   return next
+}
+
+/** The standees of this type on the board. The defeated leave theirs free. */
+export const standeesInUse = (state: CombatState, monsterId: string) =>
+  monsters(state).filter((m) => m.monsterId === monsterId && !isDefeated(m)).map((m) => m.standee)
+
+/** The key of a monster: its type and its standee, one of each on the board. */
+export const monsterKey = (monsterId: string, standee: number) => `${monsterId}#${standee}`
+
+function placeMonster(state: CombatState, m: NewMonster, standee: number, arrival: Partial<MonsterFigure> = {}): CombatState {
+  const figure: MonsterFigure = {
+    kind: 'monster',
+    key: monsterKey(m.monsterId, standee),
+    monsterId: m.monsterId,
+    rank: m.rank,
+    standee,
+    adjustment: m.adjustment,
+    hp: m.maxHp,
+    maxHp: m.maxHp,
+    conditions: [],
+    ...arrival,
+  }
+  const groups = state.monsterGroups[m.monsterId]
+    ? state.monsterGroups
+    : { ...state.monsterGroups, [m.monsterId]: { tieBreak: Object.keys(state.monsterGroups).length } }
+  return { ...state, figures: [...state.figures, figure], monsterGroups: groups }
+}
+
+/**
+ * A monster summoned by another, with the standee drawn (docs/regras.md, "Monstros"). `hp`: when it enters with less than its
+ * maximum. With that standee already on the board nothing changes: someone else has just put it there.
+ */
+export function summonMonster(state: CombatState, monster: NewMonster, standee: number, hp = monster.maxHp): CombatState {
+  if (standeesInUse(state, monster.monsterId).includes(standee)) return state
+  return placeMonster(withoutDefeated(state), monster, standee, { hp: Math.min(monster.maxHp, Math.max(1, hp)), summonedRound: state.round })
 }
 
 /** The standee actually drawn has another number: swap it (with the one using it, if any). */
@@ -463,8 +486,8 @@ export function changeStandee(state: CombatState, key: string, standee: number):
     ...state,
     figures: state.figures.map((f) => {
       if (f.kind !== 'monster') return f
-      if (f.key === key) return { ...f, standee, key: `${f.monsterId}#${standee}` }
-      if (other && f.key === other.key) return { ...f, standee: figure.standee, key: `${f.monsterId}#${figure.standee}` }
+      if (f.key === key) return { ...f, standee, key: monsterKey(f.monsterId, standee) }
+      if (other && f.key === other.key) return { ...f, standee: figure.standee, key: monsterKey(f.monsterId, figure.standee) }
       return f
     }),
   }

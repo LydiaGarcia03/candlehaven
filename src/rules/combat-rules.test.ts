@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyCondition, endTurn, heal, removeCondition } from './conditions.ts'
 import { evaluateFormula } from './formula.ts'
 import { LONG_REST_INITIATIVE, standeeOrder, turnOrder, type Turn } from './initiative.ts'
-import { monsterStats, nextStandees, roomSpawns, type MonsterStatsSource } from './monsters.ts'
+import { monsterStats, monsterSummons, nextStandees, roomSpawns, summonedIds, type MonsterStatsSource } from './monsters.ts'
 import { scenarioResults } from './scenario-end.ts'
 import { levelEffects, recommendedLevel } from './scenario-level.ts'
 
@@ -86,6 +86,31 @@ describe('monsters', () => {
     expect(nextStandees([], 2)).toEqual([1, 2])
     expect(nextStandees([1, 3], 2)).toEqual([2, 4])
     expect(nextStandees([1, 2, 3], 3, 4)).toEqual([4])
+  })
+})
+
+describe('what a monster summons', () => {
+  const summon = (...monsters: object[]) => ({ type: 'summon', value: 'monsterStandee', valueObject: monsters.map((monster) => ({ monster })) })
+  const deck = (...actions: object[]) => ({ abilityDeck: { abilities: [{ actions: [{ type: 'move', value: 1 }] }, { actions: actions as { type: string }[] }] } })
+
+  it('comes from its cards, once per type, even inside another action', () => {
+    const cards = deck({ type: 'custom', subActions: [summon({ name: 'imp', type: 'normal' })] }, summon({ name: 'imp', type: 'elite' }, { name: 'rat', type: 'elite', health: 'H' }))
+    expect(monsterSummons(cards, 2)).toEqual([
+      { monsterId: 'imp', rank: 'normal', sharesHealth: false },
+      { monsterId: 'rat', rank: 'elite', sharesHealth: true },
+    ])
+  })
+
+  it('of a boss comes from its special actions, for the number of characters', () => {
+    const boss = { baseStat: { special: [[summon({ name: 'rat', player2: 'normal', player4: 'elite' })], [summon({ name: 'imp', player4: 'normal' })]] } }
+    expect(monsterSummons(boss, 2)).toEqual([{ monsterId: 'rat', rank: 'normal', sharesHealth: false }])
+    expect(monsterSummons(boss, 4).map((s) => [s.monsterId, s.rank])).toEqual([['rat', 'elite'], ['imp', 'normal']])
+    expect(summonedIds(boss)).toEqual(['rat', 'imp'])
+  })
+
+  it('is nothing for the others, nor for a summon that is not a monster', () => {
+    expect(monsterSummons({}, 2)).toEqual([])
+    expect(monsterSummons(deck({ type: 'summon', value: 'algo' }, { type: 'summon', valueObject: [{ objective: { name: 'x' } }] }), 2)).toEqual([])
   })
 })
 

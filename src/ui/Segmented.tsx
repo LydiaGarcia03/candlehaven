@@ -5,6 +5,8 @@ export interface SegmentedOption<T extends string> {
   label: ReactNode
   /** Accessible name when the label is not text (e.g. a color swatch). */
   ariaLabel?: string
+  /** Shown, but not to be chosen. */
+  disabled?: boolean
   style?: CSSProperties
   className?: string
 }
@@ -42,7 +44,9 @@ export function Segmented<T extends string>({
     const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0
     if (!step) return
     event.preventDefault()
-    const next = (index + step + options.length) % options.length
+    let next = index
+    do next = (next + step + options.length) % options.length
+    while (options[next]?.disabled && next !== index)
     const option = options[next]
     if (!option) return
     onChange(option.value)
@@ -68,11 +72,12 @@ export function Segmented<T extends string>({
             role="radio"
             aria-checked={selected}
             aria-label={option.ariaLabel}
+            disabled={option.disabled}
             tabIndex={selected || (noneSelected && index === 0) ? 0 : -1}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => onKeyDown(event, index)}
             style={option.style}
-            className={`min-h-touch rounded-base border-[3px] px-2 py-2 font-bold ${
+            className={`min-h-touch rounded-base border-[3px] px-2 py-2 font-bold disabled:opacity-40 ${
               selected ? 'border-ink' : 'border-transparent'
             } ${optionClassName} ${option.className ?? ''}`}
           >

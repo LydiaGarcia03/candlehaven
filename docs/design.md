@@ -128,7 +128,7 @@ vida; as condições vão em símbolos de 22 px, numa linha embaixo, com espaço
 esquerda inteira tira 1 de vida (−) e a direita inteira cura 1 (+): 48 px de largura, acendem por completo ao toque, e segurar repete. Tocar ou
 segurar no meio abre o menu: dano e cura exatos, condições, atributos completos e o lápis ao lado do nome, que troca o número da miniatura.
 Toques seguidos no mesmo monstro contam como uma ação só no Desfazer. Em 0, fica apagado, com "Derrotado", até o fim do turno: os outros não
-mudam de lugar debaixo do dedo.
+mudam de lugar debaixo do dedo. Invocado por outro monstro: "Não age ainda" na rodada em que entra (só "Não age" ao lado de condições) e, em 0, "Sem moeda".
 
 **`Chip`**: 48 px de altura, raio 6 px. Ligado: preenchido com `ink`. Desligado: só contorno de 2 px.
 
@@ -206,6 +206,10 @@ conta e as 9 cartas comuns; modificadores adicionais, bônus, perfurar e condiç
 
 **Menu da figura**: painel que abre ao tocar no meio do monstro ou no nome do herói. Monstro: nome, "Elite 2" embaixo com o lápis ao lado, a faixa de atributos, divisória, vida
 com botões de 60 px, "Dano", "Cura" e "Derrotado" numa linha só, as condições e o efeito das que estão ativas. Herói e invocação seguem a mesma ordem, sem a faixa.
+Monstro que invoca: "+ Invocar", em `ink`, acima das condições. Abre o painel "Invocar" com quem vem, Normal ou Elite e o número da miniatura (as que já
+estão em jogo ficam apagadas), tudo preenchido com os dados do jogo, e "Colocar em jogo". Se ele pode invocar mais de um tipo, os nomes viram opções no topo.
+Para trazer outro, toca-se em "+ Invocar" de novo. O bloco de quem invocou diz "Entrou em jogo: ..." até o fim da rodada. Tipo que só tem invocados
+novos mostra "Age na rodada 4" no lugar da iniciativa.
 O clique do toque que abre um painel nunca vale para o que apareceu debaixo do dedo (`dropStrayClick`).
 
 **Iniciativa**: uma linha por herói, com duas caixas de número (a primeira marcada, é a que vale) e o botão "99" do descanso longo;

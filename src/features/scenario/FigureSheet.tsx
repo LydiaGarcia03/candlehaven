@@ -15,16 +15,17 @@ import {
 import { Button } from '../../ui/Button.tsx'
 import { ConditionTiles } from '../../ui/ConditionTiles.tsx'
 import { HpControl } from '../../ui/HpControl.tsx'
-import { IconButton, PencilIcon, PersonIcon } from '../../ui/icons.tsx'
+import { IconButton, PencilIcon, PersonIcon, PlusIcon } from '../../ui/icons.tsx'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { itemText, itemViews, usageText } from '../character/items.ts'
 import { attackersOf } from './attackers.ts'
 import { useCombat } from './combat-context.ts'
-import { figureName, monsterLabel, rankLabel, statsFor } from './content.ts'
+import { figureName, monsterLabel, rankLabel, statsFor, summonsBy } from './content.ts'
 import { useHpBuzz } from './device.ts'
 import { MonsterStatsStrip } from './MonsterStatsStrip.tsx'
 import { Stepper } from './Stepper.tsx'
+import { SummonMonster } from './SummonMonster.tsx'
 import { useTapHp } from './tap-hp.ts'
 
 type Pad = 'damage' | 'heal' | 'standee' | 'summon'
@@ -32,14 +33,28 @@ type Pad = 'damage' | 'heal' | 'standee' | 'summon'
 /**
  * Everything about one figure: health, damage and heal totals, conditions, stats and leaving the board.
  * `onCharacter`: opens the hero's sheet. Left out when the board already shows the button for it.
+ * `onSummoned`: this monster brought another, by its key.
  */
-export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure: Figure; onClose: () => void; onCharacter?: () => void; onAttack: () => void }) {
+export function FigureSheet({
+  figure,
+  onClose,
+  onCharacter,
+  onAttack,
+  onSummoned,
+}: {
+  figure: Figure
+  onClose: () => void
+  onCharacter?: () => void
+  onAttack: () => void
+  onSummoned: (key: string) => void
+}) {
   const { act, gate, state, monsterContext } = useCombat()
   const buzz = useHpBuzz()
   const tapHp = useTapHp()
   const [pad, setPad] = useState<Pad>()
   const name = figureName(gate, figure)
   const stats = figure.kind === 'monster' ? statsFor(gate, figure.monsterId, figure.rank, monsterContext) : undefined
+  const summons = figure.kind === 'monster' && figure.hp > 0 ? summonsBy(gate, figure.monsterId, monsterContext) : []
   const has = (id: ConditionId) => figure.conditions.some((c) => c.id === id)
   const poisoned = has('poison')
 
@@ -108,6 +123,12 @@ export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure
         {state.mode === 'calculated' && figure.hp > 0 && attackersOf(state, figure).length > 0 && (
           <Button tone="ink" onClick={onAttack}>
             Calcular ataque
+          </Button>
+        )}
+        {summons.length > 0 && (
+          <Button tone="ink" onClick={() => setPad('summon')}>
+            <PlusIcon />
+            Invocar
           </Button>
         )}
 
@@ -191,6 +212,18 @@ export function FigureSheet({ figure, onClose, onCharacter, onAttack }: { figure
           onClose={() => setPad(undefined)}
           onConfirm={(n) => {
             act(`${name}: miniatura ${n}`, (s) => changeStandee(s, figure.key, n))
+            setPad(undefined)
+            onClose()
+          }}
+        />
+      )}
+      {pad === 'summon' && figure.kind === 'monster' && summons.length > 0 && (
+        <SummonMonster
+          summoner={figure}
+          summons={summons}
+          onClose={() => setPad(undefined)}
+          onDone={(key) => {
+            onSummoned(key)
             setPad(undefined)
             onClose()
           }}

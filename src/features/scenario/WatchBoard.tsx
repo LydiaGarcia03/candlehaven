@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { CONDITION_EFFECTS } from '../../content/conditions.ts'
 import { CONDITION_LABELS, type ConditionId } from '../../content/glossary.ts'
 import { getShare } from '../../db/sync-store.ts'
-import { currentTurn, endTurn, goalStanding, heroes, heroTallies, isDefeated, roundOrder, type CombatTurn, type Figure } from '../../rules/combat.ts'
+import { currentTurn, endTurn, goalStanding, heroes, heroTallies, isDefeated, justArrived, roundOrder, waitsForNextRound, type CombatTurn, type Figure } from '../../rules/combat.ts'
 import { ELEMENTS } from '../../rules/elements.ts'
 import { scenarioResults } from '../../rules/scenario-end.ts'
 import { Button } from '../../ui/Button.tsx'
@@ -163,7 +163,7 @@ function TurnRow({ turn, current, acted, onOpen }: { turn: CombatTurn; current: 
     value = turn.standees.filter((m) => !isDefeated(m)).length
     unit = 'em jogo'
     const missing = state.monsterGroups[turn.id]?.initiative === undefined
-    line = choosing ? [] : [missing ? 'Sem iniciativa ainda' : `Iniciativa ${turn.initiative}`]
+    line = choosing ? [] : [waitsForNextRound(state, turn) ? `Age na rodada ${state.round + 1}` : missing ? 'Sem iniciativa ainda' : `Iniciativa ${turn.initiative}`]
   }
   const body = (
     <>
@@ -191,7 +191,7 @@ function TurnRow({ turn, current, acted, onOpen }: { turn: CombatTurn; current: 
 type OnRule = (condition: ConditionId) => void
 
 function TurnDetails({ turn, onRule, onCharacter }: { turn: CombatTurn; onRule: OnRule; onCharacter: (heroKey: string) => void }) {
-  const { gate, monsterContext } = useCombat()
+  const { state, gate, monsterContext } = useCombat()
   if (turn.kind === 'hero') {
     const { hero, summons } = turn
     const items = itemViews(gate, hero.items ?? [])
@@ -230,7 +230,7 @@ function TurnDetails({ turn, onRule, onCharacter }: { turn: CombatTurn; onRule: 
   return (
     <>
       {standees.map((m) => (
-        <FigureLine key={m.key} figure={m} title={`${rankLabel(m.rank)} ${m.standee}: ${m.hp} / ${m.maxHp} de vida`} onRule={onRule} />
+        <FigureLine key={m.key} figure={m} title={`${rankLabel(m.rank)} ${m.standee}: ${m.hp} / ${m.maxHp} de vida${justArrived(state, m) ? ', não age nesta rodada' : ''}`} onRule={onRule} />
       ))}
       {ranks.map((rank) => {
         const stats = statsFor(gate, turn.id, rank, monsterContext)

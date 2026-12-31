@@ -38,6 +38,8 @@ export function happeningText(gate: Gate, scenarioId: string, h: Happening): str
       return `${name(gate, h.who)} recebeu ${CONDITION_LABELS[h.condition]}`
     case 'summoned':
       return h.by ? `${h.by} invocou ${h.name}` : `${h.name} entrou em jogo`
+    case 'arrived':
+      return `Entrou em jogo: ${name(gate, h.who)}`
     case 'element':
       return `${ELEMENT_LABELS[h.element]}: forte`
     default:
