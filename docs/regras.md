@@ -5,8 +5,8 @@ Referência para `src/rules/` e para a consulta rápida do app. Toda tabela e f�
 ## Glossário
 
 Termos do manual em português (Galápagos, terceira impressão). O app usa sempre estes. Para nomes e regras, o manual vale mais
-que a fonte de dados (Gloomhaven Secretariat); depois dele, as fotos das cartas da caixa (Malandra, completa) e as cartas do Bruto em
-português (tradução de fã); por último, a fonte de dados. O ID é o nome usado em `src/data/gh/`.
+que a fonte de dados (Gloomhaven Secretariat); depois dele, as fotos das cartas da caixa (Malandra e Bruto, completas);
+por último, a fonte de dados. O PDF das cartas iniciais do Bruto é tradução de fã: não use. O ID é o nome usado em `src/data/gh/`.
 
 | ID | No app | ID | No app |
 |---|---|---|---|

@@ -5,7 +5,7 @@
 import { CONDITION_LABELS, ELEMENT_LABELS, TERM_LABELS } from '../../content/glossary.ts'
 import type { GameAction } from '../../data/schema.ts'
 import type { AbilityCardView } from '../../reveal/index.ts'
-import { renderMarkup } from '../../ui/markup.ts'
+import { BONUS_LABELS, renderMarkup } from '../../ui/markup.ts'
 
 export interface AreaHex {
   x: number
@@ -126,7 +126,7 @@ function label(a: GameAction, texts: Texts): string {
   const word = VALUE_LABELS[a.type]
   if (word !== undefined) {
     if (value === '') return word
-    if (a.valueType === 'add' || a.valueType === 'plus' || a.valueType === 'addition') return `+${written(value, texts)} ${word}`
+    if (a.valueType === 'add' || a.valueType === 'plus' || a.valueType === 'addition') return `+${written(value, texts)} ${BONUS_LABELS[a.type] ?? word}`
     if (a.valueType === 'minus') return `−${written(value, texts)} ${word}`
     return `${word} ${written(value, texts)}`
   }
@@ -214,6 +214,12 @@ function lines(actions: readonly GameAction[], texts: Texts): CardLine[] {
       if (a.type === 'concatenation') {
         // Marks side by side on the card (XP, persistent, spaces, lost): one line each here.
         const marks = children.every((c) => c.type === 'card' || c.type === 'concatenationSpacer')
+        // "Imobilizar e Empurrar 1": actions joined by "and" are one, so that what follows is about all of them.
+        const [and, count] = String(a.value ?? '').split(':')
+        if (and === 'and') {
+          const n = Number(count ?? children.length)
+          return [{ kind: 'main', text: joined(children.slice(0, n).map((c) => sentence(c, texts)), ' e ') }, ...lines(children.slice(n), texts)]
+        }
         // An action printed next to an element or to its XP keeps its own line and its big letters.
         const action = children[0]
         if (marks || (action && MAIN.has(action.type) && action.valueType === undefined)) return lines(children, texts)

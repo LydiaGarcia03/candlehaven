@@ -26,7 +26,7 @@ describe('an ability card in words', () => {
         { type: 'element', value: 'fire' },
       ]),
     )
-    expect(half.lines.map((l) => l.kind !== 'area' && l.text)).toEqual(['Ataque 2', 'Consome Gelo: +1 Ataque', 'Cria Fogo'])
+    expect(half.lines.map((l) => l.kind !== 'area' && l.text)).toEqual(['Ataque 2', 'Consome Gelo: +1 ao Ataque', 'Cria Fogo'])
   })
 
   it('writes texts of the card, following the ones they name', () => {
@@ -61,6 +61,14 @@ describe('an ability card in words', () => {
       { kind: 'main', text: 'Invisível' },
       { kind: 'sub', text: 'Próprio' },
       { kind: 'sub', text: 'Cria Escuridão' },
+    ])
+  })
+
+  it('keeps actions joined by "and" together, with the target of both after them', () => {
+    const both = [{ type: 'condition', value: 'immobilize' }, { type: 'push', value: 1 }, { type: 'specialTarget', value: 'enemyAdjacent' }]
+    expect(top(card([{ type: 'concatenation', value: 'and:2', subActions: both }])).lines).toEqual([
+      { kind: 'main', text: 'Imobilizar e Empurrar 1' },
+      { kind: 'sub', text: 'Vise um inimigo adjacente' },
     ])
   })
 

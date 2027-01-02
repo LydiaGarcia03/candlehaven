@@ -27,7 +27,7 @@ const ACTION_LABELS: Record<string, string> = {
 }
 
 /** What a bonus adds to. The card prints only the symbol, so the word is written out. */
-const BONUS_LABELS: Record<string, string> = { attack: 'ao Ataque', move: 'ao Movimento', range: 'ao Alcance', heal: 'à Cura' }
+export const BONUS_LABELS: Record<string, string> = { attack: 'ao Ataque', move: 'ao Movimento', range: 'ao Alcance', heal: 'à Cura' }
 
 export function renderMarkup(text: string, options: MarkupOptions = {}): string {
   return text
