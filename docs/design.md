@@ -243,7 +243,7 @@ Com um combate em andamento, o botão leva a ele. Quem só acompanha vê o objet
 (monte de cartas desenhado, nome e duas linhas): "Cartas da mão" e "Modificadores"; vantagens adicionais em velas; itens com "Ir à loja";
 missão pessoal tracejada, com "Segure para ver"; sem missão, o mesmo bloco pede o número da carta, com "Desfazer" depois.
 
-**De quem é a personagem**: no destaque, embaixo do XP, uma linha de 14 px com toque de 48 px: "É a sua personagem?" ou, marcada, o check e "Sua personagem". Tocar
+**De quem é a personagem**: no destaque, embaixo do XP, uma linha de 14 px com toque de 48 px: "É o seu personagem?" ou, marcada, o check e "Seu personagem". Tocar
 de novo desfaz. Na própria, a missão vira "Sua missão pessoal", com um olho, e abre com um toque, sem aviso, também na ficha do combate. Fica só no aparelho.
 
 Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; a vantagem se

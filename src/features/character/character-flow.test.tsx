@@ -126,12 +126,12 @@ describe('a new character', () => {
     // A number no card has: no quest text is read.
     await updateCharacter(id, () => ({ personalQuest: '999' }))
     renderAt(`/personagens/${id}`)
-    fireEvent.click(await screen.findByRole('button', { name: 'É a sua personagem?' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'É o seu personagem?' }))
     fireEvent.click(await screen.findByRole('button', { name: /^Sua missão pessoal/ }))
     fireEvent.click(within(await screen.findByRole('dialog', { name: /^Missão pessoal/ })).getByRole('button', { name: 'Fechar' }))
     expect((await db.settings.toArray())[0]?.myCharacters).toEqual([id])
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sua personagem' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Seu personagem' }))
     expect(await screen.findByRole('button', { name: /^Missão pessoal/ })).toHaveTextContent('Segure para ver')
   })
 

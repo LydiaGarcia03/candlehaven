@@ -109,7 +109,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
         {/* A small line with a full touch area: the margins take back its height. */}
         <button type="button" aria-pressed={mine} onClick={() => void setMyCharacter(c.id, !mine)} className="-mt-2 -mb-4 flex min-h-touch items-center gap-1.5 self-start pr-3 text-left text-small">
           {mine && <SmallCheck />}
-          <span className={mine ? '' : 'underline underline-offset-3'}>{mine ? 'Sua personagem' : 'É a sua personagem?'}</span>
+          <span className={mine ? '' : 'underline underline-offset-3'}>{mine ? 'Seu personagem' : 'É o seu personagem?'}</span>
         </button>
         {levelUp && !following && (
           <>
