@@ -19,6 +19,7 @@ describe('markup in game texts', () => {
 
   it('writes the marks of item cards', () => {
     expect(renderMarkup('Adicione %game.action.move.valueSign:2% ao movimento.')).toBe('Adicione +2 ao movimento.')
+    expect(renderMarkup('Adicione %game.action.attack.valueSign:2% e ganhe %game.card.experience:1%.')).toBe('Adicione +2 ao Ataque e ganhe 1 de XP.')
     expect(renderMarkup('Recupere %game.card.recover% uma carta e %game.action.heal:3%.')).toBe('Recupere uma carta e Curar 3.')
     expect(renderMarkup('Um %game.attackmodifier.double% vira %game.attackmodifier.plus0%.')).toBe('Um 2x vira +0.')
     expect(renderMarkup('Consuma %game.element.consume.fire%.')).toBe('Consuma Fogo.')

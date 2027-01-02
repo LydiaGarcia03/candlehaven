@@ -26,10 +26,15 @@ const ACTION_LABELS: Record<string, string> = {
   fly: TERM_LABELS.fly,
 }
 
+/** What a bonus adds to. The card prints only the symbol, so the word is written out. */
+const BONUS_LABELS: Record<string, string> = { attack: 'ao Ataque', move: 'ao Movimento', range: 'ao Alcance', heal: 'à Cura' }
+
 export function renderMarkup(text: string, options: MarkupOptions = {}): string {
   return text
     // A word printed in the class color: the word itself comes after the colon.
     .replace(/%data\.characterColored\.[^%:]+:([^%]+)%/g, '$1')
+    // A bonus says what it adds to, unless the text already does: "+2 ao movimento".
+    .replace(/%game\.action\.(\w+)\.valueSign:[^%]+%(?!\s*(?:ao|à)\s)/g, (mark, id: string) => (BONUS_LABELS[id] ? `${mark} ${BONUS_LABELS[id]}` : mark))
     .replace(/%([^%\s]+(?::\s+[^%\s]+)?)%/g, (_, token: string) => renderToken(token, options))
     .replace(/[ \t]{2,}/g, ' ')
     .trim()
@@ -61,7 +66,6 @@ function renderToken(token: string, { resolveData }: MarkupOptions): string {
       if (id === 'consume' || id === 'create') return ELEMENT_LABELS[detail as keyof typeof ELEMENT_LABELS] ?? 'qualquer elemento'
       return ELEMENT_LABELS[id as keyof typeof ELEMENT_LABELS] ?? id
     case 'action':
-      // A bonus: "adicione +2 ao movimento".
       if (detail === 'valueSign') return Number(value) > 0 ? `+${value}` : (value ?? '').replace('-', '−')
       return withValue(ACTION_LABELS[id] ?? id)
     default:

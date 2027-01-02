@@ -6,7 +6,7 @@ import { cardChoices } from '../../rules/character.ts'
 import { Button } from '../../ui/Button.tsx'
 import { Panel } from '../../ui/Panel.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
-import { cardLevel, maxHp } from './content.ts'
+import { cardInitiative, cardLevel, maxHp } from './content.ts'
 
 /** Level up in town: the new maximum health and one new card of the new level or lower. `onDone` goes on to the perk. */
 export function LevelUpSheet({ character: c, view, onDone, onClose }: { character: CharacterRow; view: ClassView; onDone: () => void; onClose: () => void }) {
@@ -122,7 +122,7 @@ function CardChoices({
               {cardLevel(card)}
             </span>
             <span className="min-w-0 flex-1 font-bold">{card.label}</span>
-            <span className="text-support">iniciativa {card.initiative}</span>
+            <span className="text-support">iniciativa {cardInitiative(card)}</span>
           </button>
         )
       })}

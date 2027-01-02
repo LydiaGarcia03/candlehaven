@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { AbilityCardView, ClassView } from '../../reveal/index.ts'
 import { cardHalf, type AreaHex, type CardLine } from './card-text.ts'
-import { cardLevel } from './content.ts'
+import { cardInitiative, cardLevel } from './content.ts'
 
 /** The hand in one look: initiative, name and what each half does. Tap opens the card. */
 export function CardList({ cards, onOpen }: { cards: readonly AbilityCardView[]; onOpen: (cardId: number) => void }) {
@@ -24,10 +24,13 @@ export function CardLineText({ card }: { card: AbilityCardView }) {
     <>
       <span className="w-11 shrink-0 text-center font-display text-name font-bold text-accent tabular-nums">
         <span className="sr-only">Iniciativa </span>
-        {card.initiative}
+        {cardInitiative(card)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-strong font-bold break-words">{card.label}</span>
+        <span className="flex items-baseline gap-2">
+          <span className="min-w-0 flex-1 text-strong font-bold break-words">{card.label}</span>
+          <span className="shrink-0 text-support text-ink-soft">Nível {cardLevel(card)}</span>
+        </span>
         <span className="line-clamp-2 text-support text-ink-soft">
           {cardHalf(card, 'top').summary} · {cardHalf(card, 'bottom').summary}
         </span>
@@ -86,12 +89,12 @@ export function CardCarousel({ cards, view, start }: { cards: readonly AbilityCa
           <button
             key={card.cardId}
             type="button"
-            aria-label={`${card.label}, iniciativa ${card.initiative}`}
+            aria-label={`${card.label}, iniciativa ${cardInitiative(card)}`}
             aria-pressed={i === index}
             onClick={() => jump(i)}
             className={`min-h-touch rounded-base border-2 font-display text-main font-bold tabular-nums ${i === index ? 'border-ink bg-ink text-on-accent' : 'border-outline text-ink'}`}
           >
-            {card.initiative}
+            {cardInitiative(card)}
           </button>
         ))}
       </div>
@@ -111,9 +114,9 @@ export function AbilityCard({ card, view }: { card: AbilityCardView; view: Class
     >
       <h3 className={`bg-(--class-color) px-3 pt-0.5 pb-2 font-display text-name font-bold break-words ${isLight(view.color) ? 'text-on-accent' : 'text-ink'}`}>{card.label}</h3>
       <Half label="Cima" lines={cardHalf(card, 'top').lines} />
-      <div className="flex items-center" role="img" aria-label={`Iniciativa ${card.initiative}`}>
+      <div className="flex items-center" role="img" aria-label={`Iniciativa ${cardInitiative(card)}`}>
         <span className="h-1.5 flex-1 bg-(--class-color)" />
-        <span className="flex size-[4.5rem] shrink-0 items-center justify-center rounded-full bg-ground font-display text-hp font-bold text-ink tabular-nums">{card.initiative}</span>
+        <span className="flex size-[4.5rem] shrink-0 items-center justify-center rounded-full bg-ground font-display text-hp font-bold text-ink tabular-nums">{cardInitiative(card)}</span>
         <span className="h-1.5 flex-1 bg-(--class-color)" />
       </div>
       <Half label="Baixo" lines={cardHalf(card, 'bottom').lines} />

@@ -13,7 +13,8 @@ describe('an ability card in words', () => {
     const half = top(card([{ type: 'attack', value: 3, subActions: [{ type: 'range', value: 2 }, { type: 'condition', value: 'poison' }, { type: 'specialTarget', value: 'enemiesAdjacent' }] }]))
     expect(half.lines).toEqual([
       { kind: 'main', text: 'Ataque 3' },
-      { kind: 'sub', text: 'Alcance 2, Veneno, todos os inimigos adjacentes' },
+      { kind: 'sub', text: 'Alcance 2, Veneno' },
+      { kind: 'sub', text: 'Vise todos os inimigos adjacentes' },
     ])
     expect(half.summary).toBe('Ataque 3')
   })
@@ -43,9 +44,23 @@ describe('an ability card in words', () => {
     const marks = ['persistent', 'slot', 'slotXp:1', 'slot', 'slotXp:1', 'lost'].map((value) => ({ type: 'card', value }))
     expect(top(card([{ type: 'move', value: 1 }, { type: 'concatenation', subActions: marks }], { lost: true })).lines).toEqual([
       { kind: 'main', text: 'Mover 1' },
-      { kind: 'sub', text: '4 espaços, com XP no 2º e 4º' },
+      { kind: 'sub', text: '4 espaços, com 1 de XP no 2º e 4º' },
       { kind: 'note', text: 'Persistente: fica na mesa.' },
       { kind: 'note', text: 'Depois de usar, a carta é perdida.' },
+    ])
+  })
+
+  it('says how much XP a single space gives', () => {
+    const marks = ['persistent', 'slotXp:2', 'lost'].map((value) => ({ type: 'card', value }))
+    expect(top(card([{ type: 'concatenation', subActions: marks }])).lines[0]).toEqual({ kind: 'sub', text: '1 espaço, com 2 de XP' })
+  })
+
+  it('keeps an action in big letters when an element is printed next to it', () => {
+    const half = top(card([{ type: 'concatenation', subActions: [{ type: 'condition', value: 'invisible', subActions: [{ type: 'specialTarget', value: 'self' }] }, { type: 'element', value: 'dark' }] }]))
+    expect(half.lines).toEqual([
+      { kind: 'main', text: 'Invisível' },
+      { kind: 'sub', text: 'Próprio' },
+      { kind: 'sub', text: 'Cria Escuridão' },
     ])
   })
 

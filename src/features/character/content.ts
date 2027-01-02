@@ -15,6 +15,9 @@ export function maxHp(view: ClassView, level: number): number | undefined {
   return view.stats.find((s) => s.level === level)?.health
 }
 
+/** As printed: always two digits. */
+export const cardInitiative = (card: AbilityCardView): string => String(card.initiative).padStart(2, '0')
+
 export function cardLevel(card: AbilityCardView): string {
   return card.level === 'X' ? 'X' : String(card.level)
 }

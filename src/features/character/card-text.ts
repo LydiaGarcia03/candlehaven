@@ -36,16 +36,16 @@ const VALUE_LABELS: Record<string, string> = {
 /** Actions that open a half of the card, in big letters. */
 const MAIN = new Set(['attack', 'move', 'heal', 'loot', 'shield', 'retaliate', 'push', 'pull', 'condition', 'summon'])
 /** Short details that share one line: "Alcance 3, Imobilizar". */
-const SHORT = new Set(['range', 'target', 'condition', 'pierce', 'push', 'pull', 'jump', 'fly', 'specialTarget'])
+const SHORT = new Set(['range', 'target', 'condition', 'pierce', 'push', 'pull', 'jump', 'fly'])
 
 const TARGETS: Record<string, string> = {
-  self: 'em si',
-  enemies: 'todos os inimigos',
-  enemyAdjacent: 'um inimigo adjacente',
-  enemiesAdjacent: 'todos os inimigos adjacentes',
-  enemiesMovedThrough: 'todos os inimigos atravessados',
-  enemiesRange: 'todos os inimigos a até {0}',
-  enemiesRangeExact: 'todos os inimigos a exatamente {0}',
+  self: 'próprio',
+  enemies: 'vise todos os inimigos',
+  enemyAdjacent: 'vise um inimigo adjacente',
+  enemiesAdjacent: 'vise todos os inimigos adjacentes',
+  enemiesMovedThrough: 'vise todos os inimigos atravessados',
+  enemiesRange: 'vise todos os inimigos a até {0}',
+  enemiesRangeExact: 'vise todos os inimigos a exatamente {0}',
   allyAdjacent: 'um aliado adjacente',
   alliesAdjacent: 'todos os aliados adjacentes',
   alliesEnemies: 'todos os aliados e inimigos',
@@ -92,14 +92,18 @@ function elementNames(value: string): string {
 const isCard = (a: GameAction, name: string) => a.type === 'card' && String(a.value).split(':')[0] === name
 const isSlot = (a: GameAction) => isCard(a, 'slot') || isCard(a, 'slotXp')
 
-/** "6 espaços, com XP no 2º, 4º e 6º". */
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** "6 espaços, com 1 de XP no 2º, 4º e 6º". */
 function slotsText(slots: readonly GameAction[]): string {
   const count = `${slots.length} ${slots.length === 1 ? 'espaço' : 'espaços'}`
   const paid = slots.flatMap((a, i) => (isCard(a, 'slotXp') ? [`${i + 1}º`] : []))
   if (paid.length === 0) return count
-  if (paid.length === slots.length) return `${count}, com XP em ${slots.length === 1 ? 'uso' : 'cada um'}`
+  // Every paid space of a card gives the same XP.
+  const xp = `${String(slots.find((a) => isCard(a, 'slotXp'))?.value).split(':')[1] ?? 1} de XP`
+  if (paid.length === slots.length) return `${count}, com ${xp}${slots.length === 1 ? '' : ' em cada um'}`
   const last = paid.pop()
-  return `${count}, com XP no ${paid.length > 0 ? `${paid.join(', ')} e ${last}` : last}`
+  return `${count}, com ${xp} no ${paid.length > 0 ? `${paid.join(', ')} e ${last}` : last}`
 }
 
 function summonText(a: GameAction, texts: Texts): string {
@@ -188,13 +192,14 @@ function areas(a: GameAction): CardLine[] {
   return (a.subActions ?? []).flatMap(areas)
 }
 
-/** What hangs from a main action: short details in one line, texts and conditions of use in their own. */
+/** What hangs from a main action: short details in one line, whom it targets in the next, texts and conditions of use in their own. */
 function details(actions: readonly GameAction[], texts: Texts): CardLine[] {
   const short = joined(actions.filter((a) => SHORT.has(a.type)).map((a) => sentence(a, texts)))
   const others = actions
-    .filter((a) => !SHORT.has(a.type) && a.type !== 'area')
+    .filter((a) => !SHORT.has(a.type) && a.type !== 'area' && a.type !== 'specialTarget')
     .map((a): CardLine => ({ kind: a.type === 'custom' ? 'text' : 'sub', text: sentence(a, texts) }))
-  return [...(short ? [{ kind: 'sub', text: short } as const] : []), ...others]
+  const targets = actions.filter((a) => a.type === 'specialTarget').map((a): CardLine => ({ kind: 'sub', text: sentence(a, texts) }))
+  return [...(short ? [{ kind: 'sub', text: short } as const] : []), ...targets, ...others]
 }
 
 function lines(actions: readonly GameAction[], texts: Texts): CardLine[] {
@@ -209,7 +214,9 @@ function lines(actions: readonly GameAction[], texts: Texts): CardLine[] {
       if (a.type === 'concatenation') {
         // Marks side by side on the card (XP, persistent, spaces, lost): one line each here.
         const marks = children.every((c) => c.type === 'card' || c.type === 'concatenationSpacer')
-        if (marks) return lines(children, texts)
+        // An action printed next to an element or to its XP keeps its own line and its big letters.
+        const action = children[0]
+        if (marks || (action && MAIN.has(action.type) && action.valueType === undefined)) return lines(children, texts)
         return [{ kind: 'sub', text: sentence(a, texts) }, ...areas(a)]
       }
       if (MAIN.has(a.type)) {
@@ -220,7 +227,9 @@ function lines(actions: readonly GameAction[], texts: Texts): CardLine[] {
       return [{ kind: 'sub', text: sentence(a, texts) }, ...areas(a)]
     }),
     ...(slots ? [{ kind: 'sub', text: slots } as const] : []),
-  ].filter((line) => line.kind === 'area' || line.text !== '')
+  ]
+    .filter((line) => line.kind === 'area' || line.text !== '')
+    .map((line) => (line.kind === 'sub' ? { ...line, text: capital(line.text) } : line))
 }
 
 export interface CardHalf {

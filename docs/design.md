@@ -305,7 +305,7 @@ número da carta de missão pessoal, sem mostrar o texto. O jogador se escolhe e
 já vem contado e pode ser corrigido.
 
 **Cartas da mão**: lista com caixas de marcar, por iniciativa, filtro "Todas / Na mão / Fora" e o contador fixo embaixo. A caixa escolhe; tocar no nome
-abre a carta grande.
+abre a carta grande. O nível da carta (1 a 9 ou X) fica à direita do nome, aqui e na ficha do combate.
 
 **Regras**: busca no topo e, embaixo, a lista dos 8 assuntos (nome e uma linha de apoio), no lugar dos botões da imagem. Digitar troca a
 lista pelas regras encontradas; quando a busca bate com outro nome, a linha diz "Também: desarme". Sem resultado, oferece os assuntos.
