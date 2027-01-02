@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createDb, SETTINGS_ID } from './database.ts'
-import { readSettings, saveSettings } from './settings.ts'
+import { readSettings, saveSettings, setMyCharacter } from './settings.ts'
 import { DEFAULT_SETTINGS, parseSettings } from './settings-schema.ts'
 
 let counter = 0
@@ -36,6 +36,7 @@ describe('settings in the database', () => {
       candleColor: 'amber',
       keepScreenOn: true,
       vibrate: false,
+      myCharacters: [],
     })
   })
 
@@ -45,6 +46,17 @@ describe('settings in the database', () => {
     await saveSettings({ candleColor: 'blue' }, db)
     expect(await readSettings(db)).toEqual({ ...DEFAULT_SETTINGS, font: 'classic', candleColor: 'blue' })
     expect(await db.settings.get(SETTINGS_ID)).toMatchObject({ id: SETTINGS_ID, font: 'classic' })
+  })
+
+  it('remembers whose character it is, each once, without touching the preferences', async () => {
+    const db = freshDb()
+    await saveSettings({ font: 'classic' }, db)
+    await setMyCharacter('a', true, db)
+    await setMyCharacter('b', true, db)
+    await setMyCharacter('a', true, db)
+    expect(await readSettings(db)).toEqual({ ...DEFAULT_SETTINGS, font: 'classic', myCharacters: ['b', 'a'] })
+    await setMyCharacter('b', false, db)
+    expect((await readSettings(db)).myCharacters).toEqual(['a'])
   })
 
   it('rejects an invalid value without storing it', async () => {

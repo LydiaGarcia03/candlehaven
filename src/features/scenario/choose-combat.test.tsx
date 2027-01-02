@@ -35,12 +35,63 @@ describe('the combat tab without a fight', () => {
     await tap('link', 'Iniciar combate')
     expect(await screen.findByText('Vale para a campanha')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe(`/combate/campanha/${campaign}`)
-    await tap('link', 'Trocar')
+    await tap('link', 'Voltar a Combate')
     await waitFor(() => expect(router.state.location.pathname).toBe('/combate'))
     await tap('link', 'Iniciar combate')
     await tap('button', 'Começar o cenário 1')
     expect(await screen.findByRole('button', { name: /^Rodada 1.*Mesa de sexta$/ })).toBeInTheDocument()
     expect((await currentRun())?.campaignId).toBe(campaign)
+  })
+
+  it('changes the scenario in a panel, which also unlocks one by number', async () => {
+    await campaignWithBrute()
+    open('/combate')
+    await tap('link', 'Iniciar combate')
+    await tap('button', /^1.*Cenário inicial.*Trocar$/)
+    const panel = within(await screen.findByRole('dialog', { name: 'Escolher cenário' }))
+    fireEvent.click(panel.getByRole('button', { name: /^1/, pressed: true }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await tap('button', /Trocar$/)
+    await tap('button', 'Liberar cenário pelo número')
+    expect(await screen.findByRole('dialog', { name: 'Liberar cenário' })).toBeInTheDocument()
+  })
+
+  it('from the list of the campaign: the goal, then the fight, or a casual one when already won', async () => {
+    const { campaign } = await campaignWithBrute()
+    let router = open(`/campanha/${campaign}/cenarios`)
+    await tap('button', /^1.*Cenário inicial$/)
+    expect(within(await screen.findByRole('dialog')).getByText('Objetivo')).toBeInTheDocument()
+    await tap('link', 'Começar combate')
+    expect(await screen.findByRole('button', { name: 'Começar o cenário 1' })).toBeEnabled()
+    expect(router.state.location.search).toBe('?cenario=1')
+    cleanup()
+
+    await db.scenarioProgress.put({ campaignId: campaign, scenarioId: '1', notes: '', status: 'completed', wonAt: 1 })
+    router = open(`/campanha/${campaign}/cenarios`)
+    await tap('button', /^1.*Vencido$/)
+    expect(screen.queryByRole('link', { name: 'Começar combate' })).toBeNull()
+    await tap('link', 'Jogar no modo casual')
+    expect(await screen.findByText('Modo casual: vale só para esta partida')).toBeInTheDocument()
+    expect(await screen.findByText('Já liberado na campanha')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/combate/avulso')
+  })
+
+  it('an address never reveals a scenario the campaign does not know', async () => {
+    const { campaign } = await campaignWithBrute()
+    open(`/combate/avulso?cenario=40&campanha=${campaign}`)
+    expect(await screen.findByText('Nenhum cenário escolhido')).toBeInTheDocument()
+    await tap('button', 'Bruto')
+    expect(screen.getByRole('button', { name: 'Começar combate avulso' })).toBeDisabled()
+  })
+
+  it('with a fight under way, the list leads to it', async () => {
+    const { campaign, hero } = await campaignWithBrute()
+    const heroes = [{ characterId: hero, classId: 'brute', name: 'Bruna', level: 1, maxHp: 10 }]
+    await startRun(createCombat({ scenarioId: '1', mode: 'tracking', level: 1, difficulty: 'normal', solo: false, heroes }), campaign)
+    open(`/campanha/${campaign}/cenarios`)
+    await tap('button', /^1.*Cenário inicial$/)
+    expect(await screen.findByRole('link', { name: 'Ir para o combate' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Começar combate' })).toBeNull()
   })
 
   it('without a campaign, offers the one-off fight and no borrowed characters', async () => {

@@ -12,6 +12,7 @@ import { byInitiative, classView } from '../character/content.ts'
 import { itemText, itemViews, usageText } from '../character/items.ts'
 import { perkText, type PerkData } from '../character/perk-text.ts'
 import { PersonalQuestBlock } from '../character/PersonalQuest.tsx'
+import { useSettings } from '../settings/useSettings.ts'
 import { useCombat } from './combat-context.ts'
 
 type Step = 'sheet' | 'cards' | number
@@ -23,6 +24,7 @@ type Step = 'sheet' | 'cards' | number
 export function HeroSheet({ hero, onClose }: { hero: HeroFigure; onClose: () => void }) {
   const { gate } = useCombat()
   const character = useLiveQuery(async () => (hero.characterId ? ((await getCharacter(hero.characterId)) ?? null) : null), [hero.characterId])
+  const { myCharacters } = useSettings()
   const [step, setStep] = useState<Step>('sheet')
   const scroll = useRef<HTMLDivElement>(null)
   /** Where the list was when a card opened over it. */
@@ -164,7 +166,7 @@ export function HeroSheet({ hero, onClose }: { hero: HeroFigure; onClose: () => 
             </Panel>
           )}
 
-          {character?.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={character.personalQuest} owner={character.player || character.name} />}
+          {character?.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={character.personalQuest} owner={character.player || character.name} mine={myCharacters.includes(character.id)} />}
         </>
       )}
     </Sheet>

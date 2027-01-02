@@ -122,6 +122,14 @@ export const DownIcon = () => (
   </Icon>
 )
 
+/** Something only its owner looks at. */
+export const EyeIcon = () => (
+  <Icon size={28}>
+    <path d="M2 12c2.5-4.5 6-7 10-7s7.5 2.5 10 7c-2.5 4.5-6 7-10 7s-7.5-2.5-10-7z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icon>
+)
+
 /** Gold, next to a price. */
 export const CoinIcon = () => (
   <Icon>

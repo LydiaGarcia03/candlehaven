@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { Gate } from '../../reveal/index.ts'
 import { Button } from '../../ui/Button.tsx'
 import { buttonClasses } from '../../ui/buttonClasses.ts'
+import { EyeIcon } from '../../ui/icons.tsx'
 import { renderMarkup } from '../../ui/markup.ts'
 import { NumberPad } from '../../ui/NumberPad.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
@@ -60,9 +61,9 @@ export function MissingQuestBlock({ gate, onQuest }: { gate: Gate; onQuest: (que
 
 /**
  * Only the owner sees the personal quest: hold to see it. A tap (or the keyboard) asks first,
- * so nobody reads it by accident over a shoulder.
+ * so nobody reads it by accident over a shoulder. On the device of its owner (`mine`), one tap shows it.
  */
-export function PersonalQuestBlock({ gate, questId, owner, retireTo }: { gate: Gate; questId: string; owner: string; retireTo?: string | undefined }) {
+export function PersonalQuestBlock({ gate, questId, owner, mine, retireTo }: { gate: Gate; questId: string; owner: string; mine: boolean; retireTo?: string | undefined }) {
   const [asking, setAsking] = useState(false)
   const [showing, setShowing] = useState(false)
   const press = usePress({ onPress: () => setAsking(true), onHold: () => setShowing(true), holdMs: SEE_HOLD_MS })
@@ -70,7 +71,17 @@ export function PersonalQuestBlock({ gate, questId, owner, retireTo }: { gate: G
 
   return (
     <div className="rounded-base border-2 border-dashed border-outline">
-      {asking ? (
+      {mine ? (
+        <button type="button" aria-haspopup="dialog" onClick={() => setShowing(true)} className="flex w-full items-center gap-3 p-4 text-left text-ink">
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-name font-bold">Sua missão pessoal</span>
+            <span className="block text-support text-ink-soft">Toque para ver</span>
+          </span>
+          <span className="shrink-0 text-accent">
+            <EyeIcon />
+          </span>
+        </button>
+      ) : asking ? (
         <div role="group" aria-label="Ver a missão pessoal?" className="flex flex-col gap-2 p-4">
           <p className="text-body">Ver a missão pessoal de {owner}? Só a pessoa que joga com este personagem deve ler.</p>
           <div className="grid grid-cols-2 gap-2">

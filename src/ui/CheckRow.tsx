@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { CheckMark } from './CheckMark.tsx'
 
 export interface CheckRowProps {
   checked: boolean
@@ -8,7 +9,7 @@ export interface CheckRowProps {
   disabled?: boolean
 }
 
-/** A full-width checkbox line: the box on the left, the name and a line of support text. */
+/** A full-width checkbox line: the mark on the left, the name and a line of support text. */
 export function CheckRow({ checked, onToggle, title, children, disabled = false }: CheckRowProps) {
   return (
     <button
@@ -19,12 +20,7 @@ export function CheckRow({ checked, onToggle, title, children, disabled = false 
       onClick={onToggle}
       className="flex min-h-main w-full items-center gap-3 py-2 text-left text-ink"
     >
-      <span
-        aria-hidden="true"
-        className={`flex size-7 shrink-0 items-center justify-center rounded-base border-2 font-bold ${checked ? 'border-accent bg-accent text-on-accent' : 'border-outline'}`}
-      >
-        {checked ? '✓' : ''}
-      </span>
+      <CheckMark on={checked} />
       <span className="min-w-0 flex-1">
         <span className="block text-strong font-bold break-words">{title}</span>
         {children && <span className="block text-support text-ink-soft">{children}</span>}

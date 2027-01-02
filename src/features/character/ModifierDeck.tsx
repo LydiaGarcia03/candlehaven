@@ -9,6 +9,7 @@ import { BASE_DECK_SIZE, modifierDeck, PLAYER_NUMBERS, type DeckPerk } from '../
 import { Button } from '../../ui/Button.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useFollowing } from '../share/following.ts'
+import { CardsBlockText } from './CardsBlock.tsx'
 import { itemViews, slotLookup } from './items.ts'
 import { cardDetail, ignoresItemEffects, type PerkData } from './perk-text.ts'
 
@@ -28,17 +29,13 @@ export function ModifierDeckBlock({ character: c, view, onOpen }: { character: C
   const deck = modifierDeck(view.perks as DeckPerk[], c.perks)
   const out = BASE_DECK_SIZE - deck.baseCount
   return (
-    <button type="button" onClick={onOpen} className="flex items-center gap-3 rounded-base bg-surface px-4 py-3 text-left text-ink">
-      <NumberBadge number={c.playerNumber} />
-      <span className="min-w-0 flex-1">
-        <span className="block font-display text-name font-bold break-words">Baralho de modificadores</span>
+    <button type="button" onClick={onOpen} className="text-left">
+      <CardsBlockText pile="+1" title="Modificadores">
+        <span className="block text-support text-ink-soft">De ataque · {cardsText(deck.total)}</span>
         <span className="block text-support text-ink-soft">
-          {c.playerNumber ? `Jogador ${c.playerNumber}` : 'Sem número de jogador'} · {cardsText(deck.total)}
+          {c.playerNumber ? `Jogador ${c.playerNumber}` : 'Sem número'}, {deck.addedCount + out === 0 ? 'igual ao baralho base' : `${deck.addedCount} da classe, ${out} do base ${out === 1 ? 'saiu' : 'saíram'}`}
         </span>
-        <span className="block text-support text-ink-soft">
-          {deck.addedCount + out === 0 ? 'Ainda igual ao baralho base' : `${deck.addedCount} da classe, ${out} do base ${out === 1 ? 'saiu' : 'saíram'}`}
-        </span>
-      </span>
+      </CardsBlockText>
     </button>
   )
 }

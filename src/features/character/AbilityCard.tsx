@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { AbilityCardView, ClassView } from '../../reveal/index.ts'
 import { cardHalf, type AreaHex, type CardLine } from './card-text.ts'
 import { cardInitiative, cardLevel } from './content.ts'
@@ -39,66 +39,30 @@ export function CardLineText({ card }: { card: AbilityCardView }) {
   )
 }
 
-/** One card at a time: swipe sideways, or tap an initiative to jump to its card. */
+/** One card at a time: swipe sideways (or the arrow keys) for the next one, whose edge shows. */
 export function CardCarousel({ cards, view, start }: { cards: readonly AbilityCardView[]; view: ClassView; start: number }) {
   const strip = useRef<HTMLDivElement>(null)
-  const [index, setIndex] = useState(() => Math.max(0, cards.findIndex((c) => c.cardId === start)))
-  const first = useRef(index)
-  /** The card a tap is scrolling to: the ones passing by do not count. A finger on the strip ends it. */
-  const target = useRef<number | undefined>(undefined)
-
-  const leftOf = (i: number) => {
-    const el = strip.current
-    const card = el?.children[i] as HTMLElement | undefined
-    const zero = el?.children[0] as HTMLElement | undefined
-    return card && zero ? card.offsetLeft - zero.offsetLeft : 0
-  }
+  const first = useRef(Math.max(0, cards.findIndex((c) => c.cardId === start)))
 
   useLayoutEffect(() => {
-    if (strip.current) strip.current.scrollLeft = leftOf(first.current)
+    const el = strip.current
+    const card = el?.children[first.current] as HTMLElement | undefined
+    const zero = el?.children[0] as HTMLElement | undefined
+    if (el && card && zero) el.scrollLeft = card.offsetLeft - zero.offsetLeft
   }, [])
 
-  const jump = (i: number) => {
-    setIndex(i)
-    target.current = i
-    const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-    strip.current?.scrollTo?.({ left: leftOf(i), behavior: calm ? 'auto' : 'smooth' })
-  }
-
-  const onScroll = () => {
-    const at = strip.current?.scrollLeft ?? 0
-    let nearest = 0
-    for (let i = 1; i < cards.length; i++) if (Math.abs(leftOf(i) - at) < Math.abs(leftOf(nearest) - at)) nearest = i
-    // At the far right the last card may not reach the left edge.
-    const el = strip.current
-    if (el && el.scrollWidth > el.clientWidth && at >= el.scrollWidth - el.clientWidth - 2) nearest = cards.length - 1
-    if (target.current !== undefined && target.current !== nearest) return
-    target.current = undefined
-    setIndex(nearest)
-  }
-
   return (
-    <>
-      <div ref={strip} onScroll={onScroll} onPointerDown={() => (target.current = undefined)} className="-mx-screen flex shrink-0 grow snap-x snap-mandatory scroll-px-screen gap-2.5 overflow-x-auto px-screen [scrollbar-width:none]">
-        {cards.map((card) => (
-          <AbilityCard key={card.cardId} card={card} view={view} />
-        ))}
-      </div>
-      <div role="group" aria-label="Ir para a carta" className="grid grid-cols-5 gap-2">
-        {cards.map((card, i) => (
-          <button
-            key={card.cardId}
-            type="button"
-            aria-label={`${card.label}, iniciativa ${cardInitiative(card)}`}
-            aria-pressed={i === index}
-            onClick={() => jump(i)}
-            className={`min-h-touch rounded-base border-2 font-display text-main font-bold tabular-nums ${i === index ? 'border-ink bg-ink text-on-accent' : 'border-outline text-ink'}`}
-          >
-            {cardInitiative(card)}
-          </button>
-        ))}
-      </div>
-    </>
+    <div
+      ref={strip}
+      role="group"
+      aria-label="Cartas, uma ao lado da outra"
+      tabIndex={0}
+      className="-mx-screen flex shrink-0 grow snap-x snap-mandatory scroll-px-screen gap-2.5 overflow-x-auto px-screen [scrollbar-width:none]"
+    >
+      {cards.map((card) => (
+        <AbilityCard key={card.cardId} card={card} view={view} />
+      ))}
+    </div>
   )
 }
 

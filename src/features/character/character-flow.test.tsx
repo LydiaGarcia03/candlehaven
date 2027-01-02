@@ -14,7 +14,7 @@ function renderAt(path: string) {
 }
 
 afterEach(async () => {
-  await Promise.all([db.campaigns.clear(), db.reveals.clear(), db.characters.clear(), db.scenarioProgress.clear(), db.runs.clear(), db.runHistory.clear()])
+  await Promise.all([db.campaigns.clear(), db.reveals.clear(), db.characters.clear(), db.scenarioProgress.clear(), db.runs.clear(), db.runHistory.clear(), db.settings.clear()])
 })
 
 async function newBrute() {
@@ -92,7 +92,7 @@ describe('a new character', () => {
     const other = await createCharacter(campaign!.id, { player: 'Bia', name: 'Outro', classId: 'brute', level: 1 })
     await setPlayerNumber(other, 3)
     await updateCharacter(id, () => ({ checkmarks: 3 }))
-    fireEvent.click(await screen.findByRole('button', { name: /Baralho de modificadores.*20 cartas/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Modificadores.*20 cartas/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Escolher número' }))
     expect(await screen.findByRole('button', { name: 'Jogador 3, usado por Outro' })).toBeDisabled()
     await setPlayerNumber(id, 3)
@@ -118,6 +118,21 @@ describe('a new character', () => {
     fireEvent.click(boxes[0]!)
     await waitFor(async () => expect((await db.characters.get(id))?.hand).toHaveLength(1))
     expect(screen.getByText(/^1 de \d+ na mão$/)).toBeInTheDocument()
+  })
+
+  it('asks before showing the personal quest, except on the device of its owner', async () => {
+    const campaign = await createCampaign('Mesa')
+    const id = await createCharacter(campaign, { player: 'Ana', name: 'Bruna', classId: 'brute', level: 1 })
+    // A number no card has: no quest text is read.
+    await updateCharacter(id, () => ({ personalQuest: '999' }))
+    renderAt(`/personagens/${id}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'É a sua personagem?' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Sua missão pessoal/ }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /^Missão pessoal/ })).getByRole('button', { name: 'Fechar' }))
+    expect((await db.settings.toArray())[0]?.myCharacters).toEqual([id])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sua personagem' }))
+    expect(await screen.findByRole('button', { name: /^Missão pessoal/ })).toHaveTextContent('Segure para ver')
   })
 
   it('goes into a campaign fight with the campaign characters', async () => {

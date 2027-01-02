@@ -15,6 +15,8 @@ export const settingsSchema = z.object({
   candleColor: z.enum(CANDLE_COLOR_OPTIONS),
   keepScreenOn: z.boolean(),
   vibrate: z.boolean(),
+  /** IDs of the characters of whoever owns this device. */
+  myCharacters: z.array(z.string()),
 })
 
 export type Settings = z.infer<typeof settingsSchema>
@@ -25,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   candleColor: 'amber',
   keepScreenOn: true,
   vibrate: false,
+  myCharacters: [],
 }
 
 /**
@@ -44,5 +47,6 @@ export function parseSettings(stored: unknown): Settings {
     candleColor: pick('candleColor'),
     keepScreenOn: pick('keepScreenOn'),
     vibrate: pick('vibrate'),
+    myCharacters: pick('myCharacters'),
   }
 }

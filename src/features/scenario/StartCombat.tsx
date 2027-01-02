@@ -32,8 +32,8 @@ import { AskHealth } from './AskHealth.tsx'
 import { BorrowHero } from './BorrowHero.tsx'
 import { borrowedLine, type BorrowedHero } from './borrowed.ts'
 import { heroMaxHp, roomMonsters, runDiscoveries, scenarioRooms, useGate, type UnknownHealth } from './content.ts'
-import { PlaceBar } from './FightPlace.tsx'
 import { MODE_HINTS, MODE_OPTIONS } from './modes.ts'
+import { PlaceAndScenario, ScenarioPicker, type ScenarioOption } from './ScenarioChoice.tsx'
 import { Stepper } from './Stepper.tsx'
 
 const DIFFICULTY_LABELS: Record<Difficulty, string> = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', veryHard: 'Muito difícil' }
@@ -58,33 +58,39 @@ const MAX_HEROES = 4
 export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?: string; fromCampaign?: boolean } = {}) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  // Back from the road event, with the scenario chosen before it.
+  // The scenario tapped on the campaign's list, or the one chosen before the road event.
   const [params] = useSearchParams()
+  const asked = params.get('cenario') ?? undefined
+  /** One-off fights: the campaign whose list this one came from, to play again a scenario it has won. */
+  const replayOf = campaignId ? undefined : (params.get('campanha') ?? undefined)
   const visit = useVisit(campaignId ?? '')
   const [skippedRoad, setSkippedRoad] = useState(false)
   const [reveals, setReveals] = useState<RevealRef[]>([])
-  const localGate = useGate(useMemo(() => runDiscoveries(reveals), [reveals]))
-  const campaignScenarios = useCampaignScenarios(campaignId ?? '')
+  const campaignScenarios = useCampaignScenarios(campaignId ?? replayOf ?? '')
+  // Only what that campaign has already revealed comes along: the address alone reveals nothing.
+  const known = replayOf && asked && campaignScenarios && !campaignScenarios.gate.scenario(asked).locked ? asked : undefined
+  const fightReveals = useMemo<RevealRef[]>(() => (known === undefined ? reveals : [{ kind: 'scenario', id: known }, ...reveals]), [known, reveals])
+  const localGate = useGate(useMemo(() => runDiscoveries(fightReveals), [fightReveals]))
   const campaign = useLiveQuery(async () => (campaignId ? ((await getCampaign(campaignId)) ?? null) : null), [campaignId])
   const characters = useLiveQuery(async (): Promise<CharacterRow[]> => (campaignId ? campaignCharacters(campaignId) : []), [campaignId])
   const waiting = useLiveQuery(async () => (campaignId ? waitingEvents(campaignId) : []), [campaignId])
   const [withEvents, setWithEvents] = useState(true)
   const hasCharacters = useLiveQuery(() => hasActiveCharacters()) ?? false
   const gate = campaignId ? campaignScenarios?.gate : localGate
-  const [pickedScenario, setScenarioId] = useState<string | undefined>(params.get('cenario') ?? undefined)
+  const [pickedScenario, setScenarioId] = useState<string | undefined>(asked)
   const [drafts, setDrafts] = useState<HeroDraft[]>([])
   const [benched, setBenched] = useState<string[]>([])
   const [difficulty, setDifficulty] = useState<Difficulty>('normal')
   const [solo, setSolo] = useState(false)
   const [mode, setMode] = useState<CombatMode>('tracking')
   const [levelOverride, setLevelOverride] = useState<number>()
-  const [asking, setAsking] = useState<'number' | { reveal: string } | undefined>()
+  const [asking, setAsking] = useState<'scenario' | 'number' | { reveal: string } | undefined>()
   const [borrowing, setBorrowing] = useState(false)
   const [notice, setNotice] = useState<string>()
   const [equipping, setEquipping] = useState<string>()
   const [pending, setPending] = useState<{ state: CombatState; unknown: UnknownHealth[] }>()
 
-  if (!gate || !characters || !waiting || (campaignId && (!campaign || !visit))) {
+  if (!gate || !characters || !waiting || (campaignId && (!campaign || !visit)) || (replayOf && !campaignScenarios)) {
     return (
       <Screen title="Começar combate">
         <p className="text-body text-ink-soft" role="status">
@@ -94,8 +100,15 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
     )
   }
 
-  const openIds = campaignScenarios?.rows.filter((r) => r.situation === 'open').map((r) => r.id) ?? []
-  const scenarios = gate.listScenarios().filter((s) => !campaignId || openIds.includes(s.id))
+  const openRows = campaignScenarios?.rows.filter((r) => r.situation === 'open') ?? []
+  const openIds = openRows.map((r) => r.id)
+  const oneOffNote = (id: string) => (id === known ? 'Já liberado na campanha' : reveals.some((r) => r.id === id) ? 'Liberado pelo número' : 'Cenário inicial')
+  const scenarios: ScenarioOption[] = campaignId ? openRows : gate.listScenarios().map((s) => ({ id: s.id, name: s.content.name, note: oneOffNote(s.id) }))
+  const back = replayOf
+    ? { to: `/campanha/${replayOf}/cenarios`, label: 'Voltar aos cenários' }
+    : campaignId && fromCampaign
+      ? { to: `/campanha/${campaignId}`, label: 'Voltar à campanha' }
+      : { to: '/combate', label: 'Voltar a Combate' }
   const scenarioId = pickedScenario ?? (campaignId ? (scenarios[0]?.id ?? '') : '1')
   const slotOf = slotLookup(gate)
   const heroes: HeroDraft[] = campaignId
@@ -138,7 +151,7 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
         maxHp: h.borrowed?.maxHp ?? heroMaxHp(gate, h.classId, h.level) ?? 1,
         ...(h.items ? { items: h.items } : {}),
       })),
-      reveals: [...reveals, ...heroes.flatMap((h) => h.borrowed?.reveals ?? [])],
+      reveals: [...fightReveals, ...heroes.flatMap((h) => h.borrowed?.reveals ?? [])],
     })
     if (withEvents) for (const { applied } of waiting) if (applied) state = startWith(state, applied.party, applied.next)
     const ctx = { level, solo, characterCount: heroes.length }
@@ -176,34 +189,14 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
   }
 
   return (
-    <Screen
-      title="Começar combate"
-      {...(campaignId && fromCampaign ? { back: { to: `/campanha/${campaignId}`, label: 'Voltar à campanha' } } : {})}
-    >
-      <PlaceBar campaignName={campaign?.name} />
-      <Panel className="flex flex-col gap-3">
-        <h2 className="text-strong font-bold">Cenário</h2>
-        {scenarios.length === 0 ? (
-          <p className="text-body">Nenhum cenário para jogar agora.</p>
-        ) : (
-          <Segmented
-            label="Cenário"
-            columns={1}
-            options={scenarios.map((s) => ({ value: s.id, label: `${s.id}. ${s.content.name}` }))}
-            value={scenarioId}
-            onChange={setScenarioId}
-            optionClassName="bg-ground text-ink text-left"
-          />
-        )}
-        <Button variant="secondary" onClick={() => setAsking('number')}>
-          Liberar cenário pelo número
-        </Button>
-        {notice && (
-          <p className="text-support text-ink-soft" role="status">
-            {notice}
-          </p>
-        )}
-      </Panel>
+    <Screen title="Começar combate" back={back}>
+      <PlaceAndScenario
+        campaignName={campaign?.name}
+        chosen={scenarios.find((s) => s.id === scenarioId)}
+        others={scenarios.filter((s) => s.id !== scenarioId).length}
+        notice={notice}
+        onChange={() => setAsking('scenario')}
+      />
 
       {campaignId && (road === 'read' || (road === 'needed' && !skippedRoad)) && (
         <EventCall campaignId={campaignId} type="road" play={visit?.road} gate={gate} back={{ to: `${pathname}?cenario=${scenarioId}`, label: 'Montar o combate' }}>
@@ -385,6 +378,19 @@ export function StartCombat({ campaignId, fromCampaign = false }: { campaignId?:
           full={drafts.length >= MAX_HEROES}
           onPick={(h) => setDrafts((list) => [...list, { characterId: h.characterId, classId: h.classId, name: h.name, level: h.level, items: h.items, borrowed: h }])}
           onClose={() => setBorrowing(false)}
+        />
+      )}
+      {asking === 'scenario' && (
+        <ScenarioPicker
+          options={scenarios}
+          chosen={scenarioId}
+          onPick={(id) => {
+            setScenarioId(id)
+            setNotice(undefined)
+            setAsking(undefined)
+          }}
+          onNumber={() => setAsking('number')}
+          onClose={() => setAsking(undefined)}
         />
       )}
       {asking === 'number' && (

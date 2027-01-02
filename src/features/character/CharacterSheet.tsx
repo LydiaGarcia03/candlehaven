@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { advanceToCampaignProsperity, getCampaign, getCharacter, setPersonalQuest, updateCharacter } from '../../db/campaigns.ts'
 import type { CharacterRow } from '../../db/database.ts'
+import { setMyCharacter } from '../../db/settings.ts'
+import type { ClassView } from '../../reveal/index.ts'
 import {
   canLevelUp,
   checkmarksToNextPerk,
@@ -13,20 +15,22 @@ import {
   xpForLevel,
   CHECKMARKS_PER_PERK,
 } from '../../rules/campaign.ts'
-import { markedPerks, pendingCards } from '../../rules/character.ts'
+import { cardPool, markedPerks, pendingCards } from '../../rules/character.ts'
 import { useBack } from '../../ui/back.ts'
 import { BackLink } from '../../ui/BackLink.tsx'
 import { Button } from '../../ui/Button.tsx'
-import { buttonClasses } from '../../ui/buttonClasses.ts'
 import { Candle } from '../../ui/Candle.tsx'
+import { SmallCheck } from '../../ui/CheckMark.tsx'
 import { Notice } from '../../ui/Notice.tsx'
 import { HeroPanel, Panel } from '../../ui/Panel.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
+import { useSettings } from '../settings/useSettings.ts'
 import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
-import { classView, maxHp } from './content.ts'
+import { CardsBlockText } from './CardsBlock.tsx'
+import { byInitiative, cardInitiative, classView, maxHp } from './content.ts'
 import { ItemsBlock } from './ItemsBlock.tsx'
 import { CardPickSheet, LevelDebts, LevelUpSheet } from './LevelUp.tsx'
 import { ModifierDeckBlock, ModifierDeckSheet } from './ModifierDeck.tsx'
@@ -55,6 +59,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
   const gate = useCampaignGate(c.campaignId)
   const following = useFollowing(c.campaignId)
   const campaign = useLiveQuery(() => getCampaign(c.campaignId), [c.campaignId])
+  const mine = useSettings().myCharacters.includes(c.id)
   const [open, setOpen] = useState<Open>()
   /** The card just recorded here, while it can be taken back. */
   const [newQuest, setNewQuest] = useState<string>()
@@ -101,9 +106,14 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
             {xpBar}
           </button>
         )}
+        {/* A small line with a full touch area: the margins take back its height. */}
+        <button type="button" aria-pressed={mine} onClick={() => void setMyCharacter(c.id, !mine)} className="-mt-2 -mb-4 flex min-h-touch items-center gap-1.5 self-start pr-3 text-left text-small">
+          {mine && <SmallCheck />}
+          <span className={mine ? '' : 'underline underline-offset-3'}>{mine ? 'Sua personagem' : 'É a sua personagem?'}</span>
+        </button>
         {levelUp && !following && (
           <>
-            <Button tone="ground" className="mt-1" onClick={() => setOpen('levelUp')}>
+            <Button tone="ground" className="mt-3" onClick={() => setOpen('levelUp')}>
               Subir para o nível {c.level + 1}
             </Button>
             <p className="text-support">Só na cidade, entre cenários.</p>
@@ -130,8 +140,12 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
         <Tile value={c.gold} label="de ouro" onClick={following ? undefined : () => setOpen('gold')} />
       </div>
 
+      <section aria-label="Cartas" className="flex flex-col gap-2">
+        <h2 className="-mb-1 text-support font-bold text-ink-soft">Cartas</h2>
+        {(!following || (c.hand && c.hand.length > 0)) && <HandBlock character={c} view={view} />}
+        <ModifierDeckBlock character={c} view={view} onOpen={() => setOpen('deck')} />
+      </section>
       <PerksBlock character={c} onOpen={() => setOpen('perks')} />
-      <ModifierDeckBlock character={c} view={view} onOpen={() => setOpen('deck')} />
 
       <ItemsBlock character={c} />
 
@@ -147,11 +161,7 @@ function CharacterView({ character: c }: { character: CharacterRow }) {
       {c.personalQuest !== undefined && c.personalQuest === newQuest && !following && (
         <Notice text={`Missão pessoal: carta ${newQuest}.`} onUndo={() => void setPersonalQuest(c.id, undefined)} />
       )}
-      {c.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={c.personalQuest} owner={c.player || c.name} retireTo={following ? undefined : `/personagens/${c.id}/aposentadoria`} />}
-
-      {(!following || (c.hand && c.hand.length > 0)) && <Link to={`/personagens/${c.id}/cartas`} className={buttonClasses({ variant: 'secondary' })}>
-        {c.hand && c.hand.length > 0 ? `Cartas da mão: ${c.hand.length} de ${view.handSize}` : `Escolher as ${view.handSize} cartas da mão`}
-      </Link>}
+      {c.personalQuest !== undefined && <PersonalQuestBlock gate={gate} questId={c.personalQuest} owner={c.player || c.name} mine={mine} retireTo={following ? undefined : `/personagens/${c.id}/aposentadoria`} />}
 
       {open === 'xp' && (
         <Sheet title={`XP de ${c.name}`} onClose={() => setOpen(undefined)}>
@@ -190,6 +200,24 @@ function Tile({ value, label, onClick }: { value: number | string; label: string
     <button type="button" onClick={onClick} className="rounded-base bg-surface px-3 py-2 text-left text-ink">
       {body}
     </button>
+  )
+}
+
+/** The ability cards taken to the scenario: how many, and how fast and slow they are. */
+function HandBlock({ character: c, view }: { character: CharacterRow; view: ClassView }) {
+  const hand = c.hand ?? []
+  const cards = byInitiative(cardPool(view.abilities, c.cards).filter((card) => hand.includes(String(card.cardId))))
+  const first = cards[0]
+  const last = cards.at(-1)
+  return (
+    <Link to={`/personagens/${c.id}/cartas`}>
+      <CardsBlockText pile={String(hand.length)} title="Cartas da mão">
+        <span className="block text-support text-ink-soft">{hand.length === 0 ? `Escolha ${view.handSize} para levar` : `${hand.length} de ${view.handSize} escolhidas`}</span>
+        {first && last && (
+          <span className="block text-support text-ink-soft">{first === last ? `Iniciativa ${cardInitiative(first)}` : `Iniciativas de ${cardInitiative(first)} a ${cardInitiative(last)}`}</span>
+        )}
+      </CardsBlockText>
+    </Link>
   )
 }
 

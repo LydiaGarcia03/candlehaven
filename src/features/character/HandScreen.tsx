@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { getCharacter, updateCharacter } from '../../db/campaigns.ts'
 import { cardPool, pendingCards, toggleHandCard } from '../../rules/character.ts'
+import { CheckMark } from '../../ui/CheckMark.tsx'
 import { Screen } from '../../ui/Screen.tsx'
 import { Segmented } from '../../ui/Segmented.tsx'
 import { useCampaignGate } from '../campaign/content.ts'
@@ -69,14 +70,7 @@ export function HandScreen() {
                 onClick={() => void updateCharacter(character.id, (row) => ({ hand: [...toggleHandCard(row.hand ?? [], id, view.handSize)] }))}
                 className={`flex min-h-main w-touch shrink-0 items-center text-ink ${following ? '' : 'disabled:opacity-50'}`}
               >
-                <span
-                  className={`flex size-7 shrink-0 items-center justify-center rounded-base border-2 font-bold ${
-                    on ? 'border-accent bg-accent text-on-accent' : 'border-outline'
-                  }`}
-                  aria-hidden="true"
-                >
-                  {on ? '✓' : ''}
-                </span>
+                <CheckMark on={on} />
               </button>
               <button type="button" aria-haspopup="dialog" onClick={() => setCard(card.cardId)} className="flex min-h-main min-w-0 flex-1 items-center gap-2 py-2 text-left text-ink">
                 <CardLineText card={card} />

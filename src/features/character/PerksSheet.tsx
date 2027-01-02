@@ -5,6 +5,7 @@ import type { ClassView } from '../../reveal/index.ts'
 import { checkmarksToNextPerk, minCheckmarks, perksEarned, perksFromCheckmarks, CHECKMARKS_PER_PERK, MAX_CHECKMARK_PERKS } from '../../rules/campaign.ts'
 import { markedPerks, tapPerkBox } from '../../rules/character.ts'
 import { Button } from '../../ui/Button.tsx'
+import { CheckMark } from '../../ui/CheckMark.tsx'
 import { Sheet } from '../../ui/Sheet.tsx'
 import { useFollowing } from '../share/following.ts'
 import { Stepper } from '../scenario/Stepper.tsx'
@@ -56,8 +57,8 @@ export function PerksSheet({ character: c, view, onDeck, onClose }: { character:
                   const blocked = !on && marked >= earned
                   if (following) {
                     return (
-                      <span key={box} role="img" aria-label={on ? 'Marcada' : 'Não marcada'} className={`flex size-11 items-center justify-center rounded-base border-2 font-bold ${on ? 'border-accent bg-accent text-on-accent' : 'border-outline'}`}>
-                        {on ? '✓' : ''}
+                      <span key={box} role="img" aria-label={on ? 'Marcada' : 'Não marcada'} className="flex">
+                        <CheckMark on={on} large />
                       </span>
                     )
                   }
@@ -73,11 +74,9 @@ export function PerksSheet({ character: c, view, onDeck, onClose }: { character:
                         setChange(deckChangeText(perk as PerkData, boxes, c.playerNumber))
                         void updateCharacter(c.id, (row) => ({ perks: [...tapPerkBox(row.perks, index, box, perk.count, earned)] }))
                       }}
-                      className={`flex size-11 items-center justify-center rounded-base border-2 font-bold disabled:opacity-40 ${
-                        on ? 'border-accent bg-accent text-on-accent' : 'border-outline text-ink'
-                      }`}
+                      className="flex rounded-full disabled:opacity-40"
                     >
-                      {on ? '✓' : ''}
+                      <CheckMark on={on} large />
                     </button>
                   )
                 })}

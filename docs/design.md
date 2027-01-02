@@ -150,7 +150,8 @@ Leitor de tela e teclado: um toque abre a pergunta "Revelar?" com confirmar e ca
 
 **`CoinIcon`**: moeda de traço, sempre ao lado do preço.
 
-**`CheckRow`**: linha inteira como caixa de marcar, com nome e uma linha de apoio. **`Notice`**: o que acabou de acontecer, com "Desfazer".
+**`CheckMark`**: marcado é um círculo cheio em `accent` com um check de traço arredondado; vazio, só o círculo em `outline`. Vale em tudo o que se marca;
+nunca o caractere ✓, que muda com a fonte do aparelho. **`CheckRow`**: linha inteira para marcar, com o `CheckMark`, nome e uma linha de apoio. **`Notice`**: o que acabou de acontecer, com "Desfazer".
 
 **`BottomNav`**: Campanha, Personagens, Combate, Regras. Bloco `surface` com 4 colunas; o item atual tem fundo `accent`. Ícones de traço de 2 px.
 Some na tela de combate de quem joga, para dar lugar ao "Encerrar turno". Volta-se à campanha pelo título da rodada.
@@ -177,7 +178,8 @@ botão de atacar. O título do grupo de monstros traz, por tipo em jogo, ataque,
 
 **Combate sem partida em andamento**: "Onde vai ser?". A campanha mais recente em destaque com "Iniciar combate"; as outras em blocos `surface`;
 embaixo, "Combate avulso", que diz ser o modo casual do manual, com "Montar combate avulso". Campanha que a pessoa só acompanha não oferece começar. Sem campanha, o avulso é o destaque.
-Ao montar, uma faixa com contorno diz onde vai ser e se vale para a campanha ou só para a partida, com "Trocar". Durante o combate, a bandeira com o
+Ao montar, um bloco só: em cima, onde vai ser e se vale para a campanha ou só para a partida, apenas para ler; embaixo, o cenário, com "Trocar". A linha
+inteira abre o painel "Escolher cenário": tocar num deles escolhe e fecha; "Liberar cenário pelo número" só aparece ali. Para mudar de campanha, volta-se. Durante o combate, a bandeira com o
 nome da campanha, ou as espadas com "Combate avulso (modo casual)", fica abaixo do cenário. No avulso, "Usar personagem das campanhas" abre a lista por campanha:
 o herói vai com nível, itens e cartas da ficha. Nada do combate volta para ela, a não ser que a mesa aplique no fim.
 
@@ -185,8 +187,8 @@ o herói vai com nível, itens e cartas da ficha. Nada do combate volta para ela
 1. Ficha: nível, XP, vida, cartas na mão, ouro, itens levados, vantagens adicionais marcadas e missão pessoal, com "Segure para ver".
 2. Cartas da mão, por iniciativa: número, nome e o resumo das duas metades. Herói novo de combate avulso: as cartas de nível 1 e X da classe;
    acima do nível 1, também as de cada nível até o dele, em grupos, e quantas levar. A ficha lista as vantagens adicionais que ele pode escolher.
-3. Uma carta por vez, como a impressa: metade de cima, iniciativa no meio, metade de baixo, borda na cor da classe. Deslizar passa para a próxima;
-   os números embaixo pulam para a carta. As cartas só lembram: não se escolhe nem se gasta carta aqui.
+3. Uma carta por vez, como a impressa: metade de cima, iniciativa no meio, metade de baixo, borda na cor da classe. A carta ocupa a altura toda.
+   Deslizar passa para a próxima, que aparece na borda; para ir a uma distante, volta-se à lista. As cartas só lembram: não se escolhe nem se gasta carta aqui.
 
 **Objetivo do cenário** (no painel da rodada): o texto do livro de cenários, com "Modificar" ao lado do título. Modificado, mostra o da mesa, o do
 livro em texto de apoio e "Voltar ao do livro". Sem o texto do livro, "Escrever". Quem só acompanha apenas lê.
@@ -233,16 +235,21 @@ painel vazio, e quem sair dele em branco não fica na lista. O botão diz quanto
 pode ficar em branco: sem nome de personagem, vale o da classe.
 **Campos de texto e escolhas**: um campo por linha, na largura toda, para caber nome comprido. Nunca a lista nativa do celular (`<select>`) nem controle de arrastar.
 
-**Cenários da campanha**: grupos "Para jogar", "Vencidos" e "Bloqueados", com número, nome e de onde veio. Bloqueado diz só
-"Falta cumprir um requisito". Embaixo, fixo, "Liberar cenário pelo número": teclado e `HoldToReveal`, com "Desfazer" depois.
+**Cenários da campanha**: grupos "Para jogar", "Vencidos" e "Bloqueados", com número, nome, de onde veio e uma seta. Bloqueado diz só
+"Falta cumprir um requisito". Tocar abre um painel com o objetivo e "Começar combate"; no vencido, "Jogar no modo casual", que monta um combate avulso com ele.
+Com um combate em andamento, o botão leva a ele. Quem só acompanha vê o objetivo, sem botão. Embaixo, fixo, "Liberar cenário pelo número": teclado e `HoldToReveal`, com "Desfazer" depois.
 
-**Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; vantagens adicionais em velas; itens com "Ir à loja";
+**Personagem**: nome, nível e barra de XP em destaque; vida, cartas na mão e ouro; "Cartas", com dois blocos iguais
+(monte de cartas desenhado, nome e duas linhas): "Cartas da mão" e "Modificadores"; vantagens adicionais em velas; itens com "Ir à loja";
 missão pessoal tracejada, com "Segure para ver"; sem missão, o mesmo bloco pede o número da carta, com "Desfazer" depois.
+
+**De quem é a personagem**: no destaque, embaixo do XP, uma linha de 14 px com toque de 48 px: "É a sua personagem?" ou, marcada, o check e "Sua personagem". Tocar
+de novo desfaz. Na própria, a missão vira "Sua missão pessoal", com um olho, e abre com um toque, sem aviso, também na ficha do combate. Fica só no aparelho.
 
 Quando o XP chega ao próximo nível, o destaque ganha "Subir para o nível N" (nova vida máxima e uma carta nova; a vantagem se
 marca depois). Subir de nível pede a carta e em seguida a vantagem. O que ficou para trás aparece em "Falta escolher", na ficha e nas cartas da mão. As velas das vantagens são as marcas de objetivo, 3 por vantagem. Abaixo da prosperidade, um bloco oferece ir ao nível dela.
 
-**Baralho de modificadores** (na ficha, abaixo das vantagens): bloco com o número do jogador (1 a 4) num quadrado `ink`, o total de cartas e o
+**Baralho de modificadores** (na ficha, em "Cartas"): bloco "Modificadores" com o total de cartas, o número do jogador (1 a 4) e o
 que mudou. Tocar abre a lista: cartas da classe com seus efeitos, depois as do baralho base, com "eram 5" em `accent` onde mudou. Sai sozinho das
 vantagens marcadas; não se edita carta por carta. Ao marcar ou desmarcar uma vantagem, um bloco `ink` fixo no topo diz que cartas tirar e pôr no
 baralho da mesa. Número de outro personagem ativo da campanha fica desligado, com o nome de quem usa. É só acompanhamento: não entra no combate.
@@ -304,7 +311,7 @@ que não há evento. Ler a carta volta para cá, com o mesmo cenário. As doaç�
 número da carta de missão pessoal, sem mostrar o texto. O jogador se escolhe em botões com os nomes da campanha, mais "Outra pessoa"; "Já aposentou"
 já vem contado e pode ser corrigido.
 
-**Cartas da mão**: lista com caixas de marcar, por iniciativa, filtro "Todas / Na mão / Fora" e o contador fixo embaixo. A caixa escolhe; tocar no nome
+**Cartas da mão**: lista para marcar, por iniciativa, filtro "Todas / Na mão / Fora" e o contador fixo embaixo. O círculo escolhe; tocar no nome
 abre a carta grande. O nível da carta (1 a 9 ou X) fica à direita do nome, aqui e na ficha do combate.
 
 **Regras**: busca no topo e, embaixo, a lista dos 8 assuntos (nome e uma linha de apoio), no lugar dos botões da imagem. Digitar troca a
